@@ -1,12 +1,15 @@
 import {test,expect,type WebSocketRoute} from '@playwright/test';
+test.beforeEach(async({page})=>{
+  await page.addInitScript(()=>sessionStorage.setItem('prodigy-journey-live-identity',JSON.stringify({type:'student',studentId:'child',token:'test',name:'Child'})));
+  await page.route('**/me',r=>r.fulfill({json:{type:'student',studentId:'child',name:'Child'}}));
+});
 
 test('a new pinned graph leaves earlier video and writing outside its column',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.route('https://www.youtube.com/**',route=>route.fulfill({contentType:'text/html',body:'Lesson video'}));
   let socket:WebSocketRoute;
   await page.routeWebSocket('**/model-content',ws=>{socket=ws;});
-  await page.goto('/');
-  await page.getByRole('button',{name:'Start learning'}).click();
+  await page.goto('/test-session');
   await page.getByLabel('Tutor address').fill('ws://localhost:32004/model-content');
   await page.getByRole('button',{name:'Connect to tutor',exact:true}).click();
   await expect(page.locator('.connection')).toContainText('Connected');

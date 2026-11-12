@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import mongoose from 'mongoose';
 import { connectDb } from './db.js';
+import { garage, initializeGarage } from './garage/routes.js';
 import { Subject, Strand, Unit, Topic, Concept, Resource, Question } from './models/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -20,10 +21,14 @@ app.use((_req, res, next) => {
 });
 app.options('*', (_req, res) => { res.sendStatus(204); });
 
-app.use(express.json());
-app.use('/interactive-models', express.static(fileURLToPath(new URL('../../resources/interactive-models/', import.meta.url)), {
-  setHeaders: res => res.setHeader('Access-Control-Allow-Origin', '*'),
-}));
+app.use(express.json({ limit: '4mb' }));
+app.use('/garage', garage);
+app.use('/api/garage', garage);
+// Shared compatibility URLs; diagram definitions live in diagrams/library.
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/interactive-models/')) return next();
+  import(new URL('../../../../diagrams/resources.mjs', import.meta.url).href).then(module => module.resourcesMiddleware(req, res, next)).catch(next);
+});
 
 type AsyncHandler = (req: express.Request, res: express.Response, next: express.NextFunction) => Promise<unknown>;
 function wrap(fn: AsyncHandler): express.RequestHandler {
@@ -314,9 +319,9 @@ app.get('/admin/questions/:id', wrap(async (req, res) => {
 }));
 
 // Serve admin SPA (production build)
-const adminDist = join(__dirname, '../../../admin/dist');
+const adminDist = join(__dirname, '../../admin/dist');
 app.use('/admin', express.static(adminDist, { index: 'index.html' }));
-app.get('/admin/*path', (_req, res) => res.sendFile(join(adminDist, 'index.html')));
+app.get('/admin/*', (_req, res) => res.sendFile(join(adminDist, 'index.html')));
 
 // ── Error handler ─────────────────────────────────────────────────────────────
 
@@ -329,6 +334,7 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 
 async function main() {
   await connectDb();
+  await initializeGarage();
   app.listen(PORT, () => {
     console.log(`Prodigy CMS running on http://localhost:${PORT}`);
   });

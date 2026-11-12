@@ -1,0 +1,15 @@
+import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
+import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js';
+import {GarageClient} from './shared/client.mjs';
+import {register as resources} from './modules/resources/index.mjs';
+import {register as questions} from './modules/questions/index.mjs';
+import {register as objectives} from './modules/objectives/index.mjs';
+import {register as progressions} from './modules/content-progression/index.mjs';
+import {register as khan} from './modules/external-sources/khan-academy/index.mjs';
+import {register as diagrams} from './modules/diagrams/index.mjs';
+const server=new McpServer({name:'prodigy-content',version:'0.1.0'});
+const api=new GarageClient();
+for(const register of [resources,questions,objectives,progressions])register(server,api);
+khan(server);
+diagrams(server);
+await server.connect(new StdioServerTransport());

@@ -1,0 +1,5 @@
+import type {ComponentType} from 'react';
+import type {DiagramReference} from './reference';
+export type Values=Record<string,any>;
+export type DiagramProps={config:Values;state:Values;onState:(state:Values)=>void;onEvent:(event:Values)=>boolean;enabled?:boolean;active?:boolean;instanceId?:string};
+export type DiagramDefinition={id:string;title:string;description:string;size:{width:number;height:number};fields:{key:string;label:string;type?:'text'|'select'|'textarea';options?:string[]}[];defaults:Record<string,string>;examples:{title:string;values:Record<string,string>}[];actions:{id:string;title:string}[];reference:DiagramReference;Renderer:ComponentType<DiagramProps>;validate:(values:Record<string,string>)=>Values;initial:(config:Values)=>Values;parseSyntax:(source:string)=>{values:Record<string,string>;action?:string};syntax:(values:Record<string,string>)=>string;act:(action:string,config:Values,state:Values,context:{signal:AbortSignal;setState:(state:Values)=>void;emit:(event:Values)=>void})=>Promise<{config?:Values;state:Values;values?:Record<string,string>}>};

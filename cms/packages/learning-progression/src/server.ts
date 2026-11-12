@@ -129,7 +129,7 @@ app.put('/students/:studentId/class-assignments/:classId', wrap(async (req, res)
   for (const a of assignments) {
     if (typeof a.subjectId !== 'string' || typeof a.topicId !== 'string') continue;
     try {
-      const subjectInfo = await cmsGetRaw(`/topics/${encodeURIComponent(a.topicId)}/subject`);
+      const subjectInfo = await cmsGetRaw(`/garage/topics/${encodeURIComponent(a.topicId)}/subject`);
       if (subjectInfo.subjectId !== a.subjectId) {
         return res.status(400).json({
           error: `Topic '${a.topicId}' belongs to subject '${subjectInfo.subjectId}', not '${a.subjectId}'`,
@@ -240,7 +240,7 @@ async function verifyStudentAccess(req: express.Request, studentId: string): Pro
 // ── CMS helpers ────────────────────────────────────────────────────────────────
 
 async function cmsGetConcepts(topicId: string): Promise<ConceptSummary[]> {
-  const r = await fetch(`${CMS_URL_LP}/topics/${encodeURIComponent(topicId)}/concepts`, { signal: AbortSignal.timeout(8000) });
+  const r = await fetch(`${CMS_URL_LP}/garage/topics/${encodeURIComponent(topicId)}/concepts`, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`CMS concepts for topic '${topicId}' → ${r.status}`);
   const docs: any[] = await r.json();
   return docs.map((d: any) => ({
@@ -253,7 +253,7 @@ async function cmsGetConcepts(topicId: string): Promise<ConceptSummary[]> {
 
 async function cmsGetTopicTitle(topicId: string): Promise<string> {
   try {
-    const r = await fetch(`${CMS_URL_LP}/admin/topics/${encodeURIComponent(topicId)}`, { signal: AbortSignal.timeout(5000) });
+    const r = await fetch(`${CMS_URL_LP}/garage/nodes/${encodeURIComponent(topicId)}`, { signal: AbortSignal.timeout(5000) });
     if (!r.ok) return topicId;
     const d: any = await r.json();
     return d.title ?? topicId;

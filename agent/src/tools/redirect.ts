@@ -67,7 +67,7 @@ export async function redirectToPrereq(
   }
 
   // Fetch prereq concept and build its plan
-  const prereqConcept = await cms.get<Concept>(`/concepts/${prereqConceptId}`);
+  const prereqConcept = await cms.get<Concept>(`/garage/concepts/${prereqConceptId}`);
   const { plan: prereqPlan, models: prereqModels } = buildConceptPlan(prereqConcept, prereqNodeState);
 
   // Patch origin session with resumeFromStep so returnToOrigin can fast-forward the plan
@@ -127,7 +127,7 @@ export async function returnToOrigin(ctx: AgentContext, knownOriginId?: string):
   if (!originNode) return false;
 
   // Fetch origin concept and find origin session first — they determine which plan to restore.
-  const originConcept = await cms.get<Concept>(`/concepts/${originConceptId}`);
+  const originConcept = await cms.get<Concept>(`/garage/concepts/${originConceptId}`);
 
   // Find the origin session by studentId + conceptId + status=started.
   const originSessions = await lp.get<Session[]>(

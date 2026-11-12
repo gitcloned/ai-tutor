@@ -96,7 +96,7 @@ Open Canvas at `http://127.0.0.1:32000` and connect to `ws://127.0.0.1:32004`. V
 
 ## Importing content (KA)
 
-Khan Academy content import pipeline lives in `scripts/ka-import/`. See [System docs](docs are in `/Users/ashishjain/Documents/Projects/Projects/prodigy/system.md`) for the 3-step pipeline.
+The standalone [Khan Academy scraper](scripts/ka-import/README.md) saves organised content to `scripts/ka-import/exports/`.
 
 ---
 

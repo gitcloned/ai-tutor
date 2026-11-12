@@ -1,0 +1,43 @@
+{
+  "id": "spherical-mirror",
+  "version": 1,
+  "kind": "activity",
+  "renderer": "spherical-mirror",
+  "title": "Spherical Mirror",
+  "whenToUse": "Use for stepwise ray-optics explanation or a student prediction. Ask mode hides the solution. Set /mode: ask for assessment; do not reveal steps before an independent attempt. optics-attempt reports answer, correct (client-reported), assisted and config. Verify the result; assisted=true is not independent mastery evidence. Reflection asks the angle when rotation is zero, otherwise the signed ray turn. Spherical-mirror answers use Cartesian signed image distance. Refraction supports a total-internal-reflection answer.",
+  "studentEvents": [
+    "optics-attempt"
+  ],
+  "examples": [
+    {
+      "description": "Ask an independent prediction. Reveal one step only when help is needed.",
+      "example": "model: spherical-mirror\n/mode: ask\n/mirror: concave\n/focal-length: 10\n/object-distance: 15\n/object-height: 4\n/normal: show"
+    },
+    {
+      "description": "Reveal the next solution step in the current scene.",
+      "example": "model: spherical-mirror\n/action: reveal-next"
+    },
+    {
+      "description": "Reveal the complete solution after the attempt.",
+      "example": "model: spherical-mirror\n/action: reveal"
+    },
+    {
+      "description": "Explore by changing a slider.",
+      "example": "model: spherical-mirror\n/mode: explore"
+    },
+    {
+      "description": "Clear attempts and revealed steps in ask mode.",
+      "example": "model: spherical-mirror\n/action: reset"
+    }
+  ],
+  "parameters": [
+    "mode",
+    "mirror",
+    "focal-length",
+    "object-distance",
+    "object-height",
+    "normal",
+    "action",
+    "id"
+  ]
+}

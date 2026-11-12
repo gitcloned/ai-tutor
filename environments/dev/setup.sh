@@ -489,6 +489,9 @@ ENVEOF
   log "Installing agent dependencies..."
   cd "$REPO_DIR/agent" && pnpm install
 
+  log "Installing shared diagram dependencies..."
+  cd "$REPO_DIR/diagrams" && pnpm install --frozen-lockfile
+
   log "Installing canvas dependencies..."
   cd "$REPO_DIR/canvas" && pnpm install
 

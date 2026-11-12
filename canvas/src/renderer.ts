@@ -7,12 +7,13 @@ import { sanitizeDiagram } from './diagram';
 import { delay } from './playback';
 import { playModel } from './models/playModel';
 import type { ModelShape } from './models/ModelShape';
+import {renderDiagram,type DiagramShape} from './models/DiagramShape';
 import {renderFunctionGraph,type FunctionGraphShape} from './models/FunctionGraphShape';
 import type {TLShape} from 'tldraw';
 import {Questions} from './questions';
 import { activityCamera, cameraShift, resolvePlacement, textStyle, questionText, writingFrames, WRITE_CHARACTER_DELAY_MS } from './layout';
 
-const isTeachingModel=(s:TLShape):s is ModelShape|FunctionGraphShape|PracticeShape=>(s.type==='model3d'||s.type==='function-graph')&&s.meta.unpinned!==true;
+const isTeachingModel=(s:TLShape):s is ModelShape|FunctionGraphShape|DiagramShape|PracticeShape=>(s.type==='model3d'||s.type==='function-graph'||s.type==='diagram')&&s.meta.unpinned!==true;
 
 export class CanvasRenderer {
   follow=true;
@@ -94,7 +95,7 @@ export class CanvasRenderer {
       // Anchor to the current discussion, not the leftmost shape in the whole
       // notebook. Archived graphs otherwise push each new graph farther left.
       const focused=this.focused?this.editor.getShape(this.focused):undefined;
-      const discussion=focused&&focused.type!=='function-graph'&&focused.type!=='model3d'
+      const discussion=focused&&focused.type!=='function-graph'&&focused.type!=='model3d'&&focused.type!=='diagram'
         ?this.questions.rowBounds(focused.id)??this.editor.getShapePageBounds(focused.id):null;
       point.x=(discussion?.x??260)-w-40;
       return point;
@@ -200,7 +201,8 @@ export class CanvasRenderer {
       const question=this.editor.getCurrentPageShapes().find((s):s is PracticeShape=>s.type==='practice-question'&&s.meta.unpinned!==true);
       if(question&&block.attrs.action!=='remove')this.editor.updateShape<PracticeShape>({id:question.id,type:question.type,props:{w:560}});
       this.questions.start('end');
-      renderFunctionGraph(this.editor,block,(w,h)=>this.locate(block,w,h),id=>this.focus(id));
+      if(block.content==='function-graph')renderFunctionGraph(this.editor,block,(w,h)=>this.locate(block,w,h),id=>this.focus(id));
+      else await renderDiagram(this.editor,block,signal,(w,h)=>this.locate(block,w,h),id=>this.focus(id));
       if(block.attrs.action==='remove')this.releaseModelLayout();
       return;
     }

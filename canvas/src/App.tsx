@@ -26,8 +26,9 @@ import { Notebook } from './Notebook';
 import {initialTutorUrl,successfulTutors} from './tutorUrl';
 import {StudentWork,type MediaInput} from './studentWork';
 import { ModelShapeUtil } from './models/ModelShape';
+import {DiagramShapeUtil} from './models/DiagramShape';
 import {FunctionGraphShapeUtil,GraphActivityContext} from './models/FunctionGraphShape';
-const modelShapeUtils=[PracticeQuestionUtil,PageStackUtil,LessonEmbedUtil,LessonVideoUtil,McqShapeUtil,ModelShapeUtil,FunctionGraphShapeUtil,QuestionFrameUtil.configure({getCustomDisplayValues:(_editor,shape)=>shape.meta.kind==='question'?{fillColor:'transparent',strokeColor:'transparent',headingFillColor:'transparent',headingStrokeColor:'transparent',headingTextColor:'transparent',showColorsFillColor:'transparent',showColorsStrokeColor:'transparent',showColorsHeadingFillColor:'transparent',showColorsHeadingStrokeColor:'transparent',showColorsHeadingTextColor:'transparent'}:{}})];
+const modelShapeUtils=[PracticeQuestionUtil,PageStackUtil,LessonEmbedUtil,LessonVideoUtil,McqShapeUtil,DiagramShapeUtil,ModelShapeUtil,FunctionGraphShapeUtil,QuestionFrameUtil.configure({getCustomDisplayValues:(_editor,shape)=>shape.meta.kind==='question'?{fillColor:'transparent',strokeColor:'transparent',headingFillColor:'transparent',headingStrokeColor:'transparent',headingTextColor:'transparent',showColorsFillColor:'transparent',showColorsStrokeColor:'transparent',showColorsHeadingFillColor:'transparent',showColorsHeadingStrokeColor:'transparent',showColorsHeadingTextColor:'transparent'}:{}})];
 function applyCanvasTheme(editor:Editor) {
   const theme=editor.getTheme('default');
   if(theme)editor.updateTheme({...theme,fontSize:18,colors:{...theme.colors,light:{...theme.colors.light,green:{...theme.colors.light.green,solid:'#416653',fill:'#416653'}}}});

@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --port 32003",
+    "dev": "vite --port 32004",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --port 32003"
+    "preview": "vite preview --port 32004"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.56.0",

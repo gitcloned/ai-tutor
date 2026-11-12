@@ -245,33 +245,8 @@ app.post('/students', wrap(async (req, res) => {
 
       await Enrollment.create({ classroomId: pClass.id, studentId: student.id });
 
-      // Use provided topics or grade-based defaults from CMS
-      let selectedTopics = Array.isArray(topics) ? topics : [];
-      if (selectedTopics.length === 0 && grade) {
-        const gradeNum = normaliseGradeNumber(grade);
-        if (gradeNum !== null) {
-          try {
-            const curriculum = await fetch(
-              `${CMS_URL}/curriculum?grade=${gradeNum}`,
-              { signal: AbortSignal.timeout(8000) }
-            ).then(r => r.json()) as any[];
-            // Take recommended topics from the first subject
-            for (const subj of curriculum) {
-              for (const strand of subj.strands ?? []) {
-                for (const unit of strand.units ?? []) {
-                  for (const topic of unit.topics ?? []) {
-                    if (topic.recommended && topic.id) {
-                      selectedTopics.push({ subjectId: subj.subjectId, topicId: topic.id });
-                    }
-                  }
-                }
-              }
-            }
-          } catch (err: any) {
-            console.error(`[parent-setup] CMS grade-default fetch failed: ${err.message}`);
-          }
-        }
-      }
+      // Use provided topics (selected from Garage in the topic picker)
+      const selectedTopics = Array.isArray(topics) ? topics : [];
 
       if (selectedTopics.length > 0) {
         for (const t of selectedTopics) {
@@ -690,7 +665,7 @@ app.put('/classrooms/:id/topics', wrap(async (req, res) => {
   const validated: Array<{ subjectId: string; topicId: string }> = [];
   for (const t of topics) {
     if (typeof t.subjectId !== 'string' || typeof t.topicId !== 'string') continue;
-    const cmsRes = await fetch(`${CMS_URL}/topics/${encodeURIComponent(t.topicId)}/subject`, { signal: AbortSignal.timeout(8000) });
+    const cmsRes = await fetch(`${CMS_URL}/garage/topics/${encodeURIComponent(t.topicId)}/subject`, { signal: AbortSignal.timeout(8000) });
     if (!cmsRes.ok) return res.status(400).json({ error: `Topic '${t.topicId}' not found in curriculum` });
     const { subjectId: cmsSubjectId } = await cmsRes.json() as { subjectId: string };
     if (cmsSubjectId !== t.subjectId) {
@@ -778,7 +753,7 @@ app.get('/students/:id/classes/:classId/topics', wrap(async (req, res) => {
     assignments.map(async (a: any) => {
       let title = a.topicId;
       try {
-        const cmsRes = await fetch(`${CMS_URL}/admin/topics/${encodeURIComponent(a.topicId)}`, { signal: AbortSignal.timeout(5000) });
+        const cmsRes = await fetch(`${CMS_URL}/garage/nodes/${encodeURIComponent(a.topicId)}`, { signal: AbortSignal.timeout(5000) });
         if (cmsRes.ok) { const t: any = await cmsRes.json(); title = t.title ?? a.topicId; }
       } catch { /* best effort */ }
       return { topicId: a.topicId, subjectId: a.subjectId, title };

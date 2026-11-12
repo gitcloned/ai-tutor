@@ -10,7 +10,7 @@ export async function getHome(studentId:string):Promise<LearningHome>{
   // During rollout LP may return IDs without curriculum labels. Resolve labels
   // once from CMS; progression and continuation remain entirely owned by LP.
   if(home.subjects.some(s=>!s.title||s.topics.some(t=>!t.title))){
-    const curriculum=await request<CurriculumSubject[]>('/curriculum',undefined,'cms');
+    const curriculum=await request<CurriculumSubject[]>('/garage/curriculum',undefined,'cms');
     home.subjects=home.subjects.map(s=>{
       const source=curriculum.find(c=>c.subjectId===s.subjectId);
       if(!source)throw new Error('A subject is still being set up. Please try again shortly.');
@@ -24,7 +24,7 @@ export async function getHome(studentId:string):Promise<LearningHome>{
   const titles=new Map<string,Promise<string>>();
   const label=async(next:Extract<NextLearning,{status:'continue'}>)=>{
     if(next.conceptTitle)return next;
-    if(!titles.has(next.conceptId))titles.set(next.conceptId,request<{title:string}>('/concepts/'+encodeURIComponent(next.conceptId),undefined,'cms').then(c=>c.title).catch(()=>'Current lesson'));
+    if(!titles.has(next.conceptId))titles.set(next.conceptId,request<{title:string}>('/garage/concepts/'+encodeURIComponent(next.conceptId),undefined,'cms').then(c=>c.title).catch(()=>'Current lesson'));
     return {...next,conceptTitle:await titles.get(next.conceptId)};
   };
   await Promise.all(home.subjects.flatMap(s=>s.topics).filter(t=>t.status==='in_progress').map(async topic=>{

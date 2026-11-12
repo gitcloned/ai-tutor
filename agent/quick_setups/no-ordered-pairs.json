@@ -3,8 +3,8 @@
   "grade": "Grade 7",
   "flushSessions": true,
   "concepts": [
-    { "concept": "algebraic-expression-basics", "state": "mastered" },
-    { "concept": "2-variable-linear-equations-graphs", "state": "mastered" },
-    { "concept": "checking-ordered-pair-solutions-to-equations-1", "state": "learning" }
+    { "concept": "2ed1389e-2d88-4ff6-8261-b3604acdbcb0", "state": "mastered" },
+    { "concept": "5c41ad79-89bc-4632-8338-054edc413993", "state": "mastered" },
+    { "concept": "879cebf2-c78b-45ee-8dbe-2bfda824b4bc", "state": "learning" }
   ]
 }

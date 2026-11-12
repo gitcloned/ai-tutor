@@ -9,7 +9,7 @@ export interface ImageBlob { data: string; mimeType: string; }
  * All fields are optional; at least one must be present.
  */
 export interface StudentInput {
-  activity?: GraphPointInput | ChoiceSelectedInput;
+  activity?: GraphPointInput | ChoiceSelectedInput | OpticsAttemptInput;
   text?:   string;
   audio?:  AudioBlob;
   images?: ImageBlob[];
@@ -30,3 +30,5 @@ export interface ProcessedInput {
 export interface ChoiceSelectedInput {
   type:'choice-selected';questionId:string;choice:string;text:string;correct?:boolean;
 }
+
+export interface OpticsAttemptInput {type:'optics-attempt';model:string;activityId:string;answer:number|'tir'|'infinity';correct:boolean;assisted:boolean;config:Record<string,unknown>;}

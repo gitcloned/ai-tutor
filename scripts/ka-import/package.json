@@ -4,7 +4,11 @@
   "type": "module",
   "private": true,
   "dependencies": {
-    "mongodb": "^7.6.0",
     "playwright": "^1.62.1"
+  },
+  "description": "Standalone Khan Academy public-page filesystem scraper",
+  "scripts": {
+    "scrape": "node scrape-files.mjs",
+    "test": "node --test scrape-files.test.mjs"
   }
 }

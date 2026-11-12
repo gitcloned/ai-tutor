@@ -1,6 +1,6 @@
 import { expect,it } from 'vitest';
 import { cubePositions,validateModel,project } from '../src/models/model';
-import manifest from '../../cms/packages/resources/3d-models/cuboid-volume-01/manifest.json';
+import manifest from '../../diagrams/library/unit-cubes/manifest.json';
 import { BlockAdapter } from '../src/protocol';
 it('preserves 24 distinct unit cubes through every rearrangement',()=>{
   const model=validateModel(manifest);

@@ -1,0 +1,18 @@
+{
+  "id": "svg",
+  "version": 1,
+  "kind": "diagram",
+  "renderer": "svg",
+  "title": "SVG diagram",
+  "whenToUse": "Preview a static illustration, geometric construction or labelled figure from SVG markup.",
+  "studentEvents": [],
+  "capabilities": ["static-illustration", "geometry", "labels"],
+  "parameters": ["source"],
+  "examples": [
+    {
+      "description": "Render SVG markup as a diagram.",
+      "example": "svg: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 560 360\"><circle cx=\"280\" cy=\"180\" r=\"80\" fill=\"none\" stroke=\"#287867\"/></svg>"
+    }
+  ],
+  "actions": []
+}

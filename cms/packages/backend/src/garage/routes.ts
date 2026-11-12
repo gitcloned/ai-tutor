@@ -1,0 +1,311 @@
+import { Router, type RequestHandler } from 'express';
+import mongoose from 'mongoose';
+import { readdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { kinds, validateShape, validateLinks, planErrors, type Kind, type RecordData } from './validation.js';
+
+export const garage: Router = Router();
+const dbName = process.env.CONTENT_GARAGE_DB_NAME ?? 'prodigy_cms';
+if (dbName === (process.env.DB_NAME ?? 'prodigy')) throw new Error('Content Garage must use a separate database.');
+const db = () => mongoose.connection.useDb(dbName, { useCache: true });
+const collection = (kind: Kind) => db().collection(`garage_${kind}`);
+const contentRoot = fileURLToPath(new URL('../../../../content/', import.meta.url));
+const handle = (fn: (req: any, res: any) => Promise<any>): RequestHandler => (req, res, next) => { fn(req, res).catch(next); };
+async function allRecords() {
+  return Object.fromEntries(await Promise.all(kinds.map(async k => [k, await collection(k).find({}, { projection: { _id: 0 } }).toArray()]))) as Record<Kind, RecordData[]>;
+}
+garage.get('/workspace', handle(async (_req, res) => res.json({ database: dbName, ...(await allRecords()) })));
+garage.get('/sources', handle(async (_req, res) => {
+  const dirs = await readdir(contentRoot, { withFileTypes: true });
+  const sources = await Promise.all(dirs.filter(d => d.isDirectory()).map(async d => {
+    const files = await readdir(join(contentRoot, d.name));
+    return files.includes('teach.md') || files.includes('probe.md') ? d.name : null;
+  }));
+  res.json(sources.filter(Boolean).sort());
+}));
+garage.post('/import', handle(async (req, res) => {
+  const { slug, progressionId } = req.body;
+  if (typeof slug !== 'string' || !/^[\w-]+$/.test(slug)) return res.status(400).json({ error: 'Select a source concept.' });
+  const all = await allRecords();
+  if (!all.progressions.some(p => p.id === progressionId)) return res.status(400).json({ error: 'Choose a progression.' });
+  const nodeId = randomUUID();
+  const conceptId = randomUUID();
+  let title = slug.replaceAll('-', ' ');
+  const resources: RecordData[] = []; const plans: RecordData[] = [];
+  const filenames: Record<string, [string, string]> = { assess: ['probe.md', 'assessing'], learn: ['teach.md', 'learning'], master: ['mastery.md', 'mastering'] };
+  for (const [phase, [file, state]] of Object.entries(filenames)) {
+    let markdown: string;
+    try { markdown = await readFile(join(contentRoot, slug, file), 'utf8'); } catch (e: any) { if (e.code === 'ENOENT') continue; throw e; }
+    let questions: any[] = [];
+    try { questions = JSON.parse(await readFile(join(contentRoot, slug, 'questions', `${state}.json`), 'utf8')); } catch (e: any) { if (e.code !== 'ENOENT') throw e; }
+    const ids: string[] = [];
+    for (const q of questions) {
+      const id = randomUUID(); ids.push(id);
+      resources.push({ id, title: q.stem.slice(0, 100), type: 'question', language: 'en', tags: [slug], data: q });
+    }
+    plans.push({ id: randomUUID(), title: `${title} · ${phase}`, nodeId, phase, markdown, outline: '', scratchpad: '', questionResources: ids });
+  }
+  if (!plans.length) return res.status(400).json({ error: 'No supported plans found for this source.' });
+  const firstTitle = plans.find(p => p.phase === 'learn')?.markdown.match(/^# (?:Teaching Plan|Teach|Teaching):\s*(.+)$/m)?.[1];
+  if (firstTitle) { title = firstTitle; for (const p of plans) p.title = `${title} · ${p.phase}`; }
+  const stamp = new Date().toISOString();
+  const concept = { id: conceptId, title, resources: resources.map(r => r.id), description: '', updatedAt: stamp };
+  const node = { id: nodeId, title, slug, kind: 'concept', progressionId, conceptId, parentId: null, order: all.nodes.filter(n => n.progressionId === progressionId).length, phases: plans.map(p => p.phase), prerequisites: [], resources: concept.resources, updatedAt: stamp };
+  if (resources.length) await collection('resources').insertMany(resources.map(r => ({ ...r, updatedAt: stamp })));
+  await collection('concepts').insertOne(concept);
+  await collection('nodes').insertOne(node);
+  await collection('plans').insertMany(plans.map(p => ({ ...p, updatedAt: stamp })));
+  res.status(201).json(node);
+}));
+// A portable file bundle, never a write into the runtime content directory.
+garage.get('/export/:id', handle(async (req, res) => {
+  const all = await allRecords();
+  const progression = all.progressions.find(p => p.id === req.params.id);
+  if (!progression) return res.status(404).json({ error: 'Progression not found.' });
+  const nodes = all.nodes.filter(n => n.progressionId === progression.id);
+  const plans = all.plans.filter(p => nodes.some(n => n.id === p.nodeId));
+  const errors: string[] = [];
+  const files: Record<string, string> = {};
+  const slugs = new Set<string>();
+  for (const n of nodes) errors.push(...validateLinks('nodes', n, all));
+  for (const p of plans) errors.push(...validateLinks('plans', p, all));
+  if (errors.length) return res.status(422).json({ error: errors.join('\n') });
+  for (const node of nodes) {
+    if (node.kind !== 'concept') continue;
+    const slug = node.slug || node.id;
+    if (!/^[\w-]+$/.test(slug) || slugs.has(slug)) { errors.push(`${node.title}: choose a unique file-safe slug.`); continue; }
+    slugs.add(slug);
+    for (const phase of node.phases) if (!plans.some(p => p.nodeId === node.id && p.phase === phase)) errors.push(`${node.title}: missing ${phase} plan.`);
+    for (const plan of plans.filter(p => p.nodeId === node.id)) {
+      errors.push(...planErrors(plan));
+      if (plan.phase === 'getExamReady') { errors.push(`${node.title}: Get exam ready is authorable, but the current file-based runtime has no matching plan loader yet.`); continue; }
+      const name = { assess: 'probe', learn: 'teach', master: 'mastery' }[plan.phase as string];
+      files[`${slug}/${name}.md`] = plan.markdown;
+      const qs: any[] = [];
+      for (const id of plan.questionResources) {
+        const resource = all.resources.find(r => r.id === id)!;
+        if (resource.type === 'question') qs.push({ ...resource.data, id: resource.id });
+        else for (const item of resource.data.items) {
+          const question = all.resources.find(r => r.id === item.questionId)!;
+          qs.push({ ...question.data, id: question.id, ...(item.points != null ? { score: item.points } : {}), ...(item.timeSeconds != null ? { timeSeconds: item.timeSeconds } : {}) });
+        }
+      }
+      if (new Set(qs.map(q => q.id)).size !== qs.length) errors.push(`${plan.title}: a question is selected more than once.`);
+      const state = { assess: 'assessing', learn: 'learning', master: 'mastering' }[plan.phase as string];
+      files[`${slug}/questions/${state}.json`] = JSON.stringify(qs.map((q, i) => ({ ...q, order: i + 1 })), null, 2);
+    }
+  }
+  if (!nodes.some(n => n.kind === 'concept')) errors.push('Add at least one concept node.');
+  for (const plan of plans) for (const match of plan.markdown.matchAll(/^redirect:\s*(\S+)/gm)) {
+    if (!slugs.has(match[1])) errors.push(`${plan.title}: redirect ${match[1]} is outside this export. Import or add that concept first.`);
+  }
+  if (errors.length) return res.status(422).json({ error: errors.join('\n') });
+  const conceptIds = new Set(nodes.map(n => n.conceptId));
+  const resourceIds = new Set(nodes.flatMap(n => n.resources));
+  for (const r of all.resources) if (resourceIds.has(r.id) && ['quiz', 'practice-test'].includes(r.type)) for (const item of r.data.items) resourceIds.add(item.questionId);
+  res.json({ format: 'prodigy-content-garage/v1', progression, nodes, concepts: all.concepts.filter(c => conceptIds.has(c.id)), resources: all.resources.filter(r => resourceIds.has(r.id)), plans, files });
+}));
+// ── Assignable nodes for topic picker ────────────────────────────────────────
+// Returns all Garage nodes grouped by objective, with pre-computed topicId and
+// subjectId so the canvas picker can assign without extra lookups.
+garage.get('/assignable', handle(async (_req, res) => {
+  const [objectives, progressions, nodes] = await Promise.all([
+    db().collection('garage_objectives').find({}).toArray(),
+    db().collection('garage_progressions').find({}).toArray(),
+    db().collection('garage_nodes').find({}).toArray(),
+  ]) as [any[], any[], any[]];
+
+  const nodeById = new Map(nodes.map(n => [n.id, n]));
+
+  function rootOf(id: string): string {
+    let cur = nodeById.get(id);
+    while (cur?.parentId && cur.groupType !== 'subject') cur = nodeById.get(cur.parentId);
+    return cur?.id ?? id;
+  }
+
+  function pathOf(id: string): string[] {
+    const parts: string[] = [];
+    let cur = nodeById.get(id)?.parentId ? nodeById.get(nodeById.get(id).parentId) : null;
+    while (cur) { parts.unshift(cur.title || cur.id); cur = cur.parentId ? nodeById.get(cur.parentId) : null; }
+    return parts;
+  }
+
+  const result = objectives.map(obj => {
+    const progIds = new Set(progressions.filter(p => p.objectiveId === obj.id).map(p => p.id));
+    const assignable = nodes
+      .filter(n => progIds.has(n.progressionId))
+      .map(n => ({
+        id:        n.id,
+        title:     n.title || n.id,
+        kind:      n.kind,
+        parentId:  n.parentId ?? null,
+        order:     n.order ?? 0,
+        phases:    n.phases ?? [],
+        path:      pathOf(n.id),
+        topicId:   n.id,
+        subjectId: rootOf(n.id),
+      }));
+    return { id: obj.id, title: obj.title, nodes: assignable };
+  });
+
+  res.json(result);
+}));
+
+// ── Curriculum tree ───────────────────────────────────────────────────────────
+// Returns the Garage node hierarchy in the same CurriculumSubject[] shape the
+// Canvas label resolver expects. Include leaves and branches so both new leaf
+// assignments and existing chapter assignments resolve their labels.
+garage.get('/curriculum', handle(async (_req, res) => {
+  const nodes = await db().collection('garage_nodes').find({}).toArray() as any[];
+  const byId = new Map(nodes.map(n => [n.id, n]));
+
+  // Every Garage node can identify an assignment.
+  const topicIds = new Set(
+    nodes.map(n => n.id)
+  );
+
+  // For each topic, walk up the tree to find its subject root
+  const subjectMap = new Map<string, { subjectId: string; title: string; topics: { id: string; title: string }[] }>();
+  for (const topicId of topicIds) {
+    const topicNode = byId.get(topicId);
+    if (!topicNode) continue;
+    let cur: any = topicNode;
+    let subject: any = cur;
+    while (cur) {
+      if (cur.groupType === 'subject' || !cur.parentId) { subject = cur; break; }
+      cur = byId.get(cur.parentId);
+    }
+    if (!subjectMap.has(subject.id)) {
+      subjectMap.set(subject.id, {
+        subjectId: subject.id,
+        title: subject.title || subject.id,
+        topics: [],
+      });
+    }
+    subjectMap.get(subject.id)!.topics.push({ id: topicNode.id, title: topicNode.title || topicNode.id });
+  }
+
+  // Wrap into CurriculumSubject[] shape (one flat strand per subject)
+  const curriculum = [...subjectMap.values()].map(s => ({
+    subjectId: s.subjectId,
+    title: s.title,
+    strands: [{ id: s.subjectId, title: s.title, units: [{ id: s.subjectId, title: s.title, topics: s.topics }] }],
+  }));
+  res.json(curriculum);
+}));
+
+// ── Agent adapter routes ──────────────────────────────────────────────────────
+// These expose Garage data in the shape the AI tutor agent expects.
+// Call sites: /garage/concepts/:id  /garage/topics/:id/concepts  /garage/topics/:id/subject
+
+garage.get('/nodes/:id', handle(async (req, res) => {
+  const node = await db().collection('garage_nodes').findOne({ id: req.params.id });
+  if (!node) return res.status(404).json({ error: 'Node not found' });
+  res.json({ id: node.id, title: node.title });
+}));
+
+garage.get('/concepts/:id', handle(async (req, res) => {
+  const nodes = db().collection('garage_nodes');
+  const node = await nodes.findOne({ id: req.params.id });
+  if (!node) return res.status(404).json({ error: 'Not found' });
+  // Next sibling by order (used by session-manager for goTo link)
+  const nextSibling = await nodes.findOne(
+    { parentId: node.parentId, kind: 'concept', order: { $gt: node.order } },
+    { sort: { order: 1 } },
+  );
+  res.json({
+    id:               node.id,
+    slug:             node.slug ?? node.id,
+    title:            node.title,
+    topic:            node.parentId,
+    supportedPhases:  node.phases ?? [],
+    nextConcepts:     nextSibling ? [nextSibling.id] : [],
+    prerequisites:    node.prerequisites ?? [],
+  });
+}));
+
+garage.get('/topics/:id/concepts', handle(async (req, res) => {
+  // An assignment is a Garage node: a leaf teaches itself; a branch teaches
+  // its descendants in hierarchy order. Keep existing chapter assignments valid.
+  const all = await db().collection('garage_nodes').find({}).toArray();
+  const nodes: any[] = [];
+  const seen = new Set<string>();
+  function visit(id: string) {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const node = all.find(n => n.id === id);
+    if (!node) return;
+    if (node.kind === 'concept') { nodes.push(node); return; }
+    all.filter(n => n.parentId === id)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id.localeCompare(b.id))
+      .forEach(n => visit(n.id));
+  }
+  visit(req.params.id);
+  res.json(nodes.map((n: any, order: number) => ({
+    order,
+    id:              n.id,
+    slug:            n.slug ?? n.id,
+    title:           n.title,
+    topic:           n.parentId,
+    supportedPhases: n.phases ?? [],
+    nextConcepts:    [],
+    prerequisites:   n.prerequisites ?? [],
+  })));
+}));
+
+garage.get('/topics/:id/subject', handle(async (req, res) => {
+  const nodes = db().collection('garage_nodes');
+  let nodeId: string = req.params.id;
+  for (let depth = 0; depth < 10; depth++) {
+    const node = await nodes.findOne({ id: nodeId });
+    if (!node) return res.status(404).json({ error: 'Node not found' });
+    if (node.groupType === 'subject' || node.parentId == null) {
+      return res.json({ subjectId: node.id });
+    }
+    nodeId = node.parentId;
+  }
+  res.status(404).json({ error: 'Subject ancestor not found within tree depth' });
+}));
+
+// Shared validation for authoring clients, including MCP; does not save content.
+garage.post('/validate/:kind', handle(async (req, res) => {
+  const kind = req.params.kind as Kind;
+  if (!kinds.includes(kind)) return res.sendStatus(404);
+  const doc = req.body as RecordData;
+  const errors = validateShape(kind, doc);
+  if (!errors.length) errors.push(...validateLinks(kind, doc, await allRecords()));
+  if (kind === 'plans' && typeof doc.markdown === 'string') errors.push(...planErrors(doc));
+  res.json({ valid: errors.length === 0, errors });
+}));
+garage.put('/:kind/:id', handle(async (req, res) => {
+  const kind = req.params.kind as Kind;
+  if (!kinds.includes(kind)) return res.sendStatus(404);
+  const { _id, updatedAt, ...body } = req.body;
+  const doc = { ...body, id: req.params.id } as RecordData;
+  const errors = validateShape(kind, doc);
+  if (!errors.length) errors.push(...validateLinks(kind, doc, await allRecords()));
+  if (errors.length) return res.status(422).json({ error: errors.join('\n') });
+  const current = await collection(kind).findOne({ id: doc.id });
+  const saved = { ...doc, updatedAt: new Date().toISOString() };
+  if (current) {
+    const result = await collection(kind).replaceOne({ id: doc.id, updatedAt }, saved);
+    if (!result.matchedCount) return res.status(409).json({ error: 'This document changed elsewhere. Reload it before saving.' });
+  } else {
+    try { await collection(kind).insertOne(saved); } catch (e: any) { if (e.code === 11000) return res.status(409).json({ error: 'This ID already exists. Reload and try again.' }); throw e; }
+  }
+  res.json(saved);
+}));
+garage.delete('/:kind/:id', handle(async (req, res) => {
+  const kind = req.params.kind as Kind;
+  if (!kinds.includes(kind)) return res.sendStatus(404);
+  const all = await allRecords(); const id = req.params.id;
+  const refs = [...all.progressions.filter(d => d.objectiveId === id), ...all.nodes.filter(d => d.id !== id && (d.progressionId === id || d.conceptId === id || d.parentId === id || d.resources.includes(id) || d.prerequisites.some((p: any) => p.nodeId === id))), ...all.concepts.filter(d => d.resources.includes(id)), ...all.plans.filter(d => d.nodeId === id || d.questionResources.includes(id)), ...all.resources.filter(d => d.data?.items?.some((i: any) => i.questionId === id))];
+  if (refs.length) return res.status(409).json({ error: `Still used by: ${refs.map(r => r.title).join(', ')}. Remove those references first.` });
+  await collection(kind).deleteOne({ id }); res.json({ deleted: true });
+}));
+export async function initializeGarage() {
+  for (const kind of kinds) await collection(kind).createIndex({ id: 1 }, { unique: true });
+  await collection('plans').createIndex({ nodeId: 1, phase: 1 }, { unique: true });
+}

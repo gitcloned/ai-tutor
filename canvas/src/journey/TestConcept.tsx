@@ -14,7 +14,7 @@ export default function TestConcept(){
   const [topics,setTopics]=useState<{id:string;title:string}[]>([]),[topic,setTopic]=useState('');
   const [concepts,setConcepts]=useState<Concept[]>([]),[concept,setConcept]=useState<Concept|null>(null);
   const [stage,setStage]=useState(''),[search,setSearch]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
-  useEffect(()=>{let active=true;request<CurriculumSubject[]>('/curriculum',undefined,'cms').then(data=>{if(active){setTopics(data.flatMap(s=>s.strands.flatMap(st=>st.units.flatMap(u=>u.topics.map(t=>({id:t.id,title:`${s.title} · ${t.title}`}))))));setLoading(false);}}).catch(e=>{if(active){setError(e.message);setLoading(false);}});return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;request<CurriculumSubject[]>('/garage/curriculum',undefined,'cms').then(data=>{if(active){setTopics(data.flatMap(s=>s.strands.flatMap(st=>st.units.flatMap(u=>u.topics.map(t=>({id:t.id,title:`${s.title} · ${t.title}`}))))));setLoading(false);}}).catch(e=>{if(active){setError(e.message);setLoading(false);}});return()=>{active=false;};},[]);
   useEffect(()=>{setConcept(null);setStage('');setConcepts([]);if(!topic)return;let active=true;setLoading(true);setError('');request<Concept[]>('/test-concepts?topicId='+encodeURIComponent(topic),undefined,'agent').then(data=>{if(active){setConcepts(data);setLoading(false);}}).catch(e=>{if(active){setError(e.message);setLoading(false);}});return()=>{active=false;};},[topic]);
   return <div className="j-form">
     <p>Launch a fresh session without changing any student’s progress.</p>

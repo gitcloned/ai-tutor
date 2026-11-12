@@ -24,7 +24,15 @@ export class InputParser {
 
     if (input.activity) {
       const a = input.activity;
-      if(a.type==='choice-selected'){
+      if(a.type==='optics-attempt'){
+        if(!['plane-reflection','spherical-mirror','plane-refraction'].includes(a.model)||
+          typeof a.activityId!=='string'||a.activityId.length>200||
+          !(typeof a.answer==='number'?Number.isFinite(a.answer):['tir','infinity'].includes(a.answer))||
+          typeof a.correct!=='boolean'||typeof a.assisted!=='boolean'||
+          !a.config||typeof a.config!=='object'||Array.isArray(a.config)||JSON.stringify(a.config).length>2000)
+          throw new Error('Invalid optics-attempt activity input.');
+        parts.push('Student optics prediction (client-reported; verify against the scene. Assisted attempts are not independent assessment evidence): '+JSON.stringify(a));
+      }else if(a.type==='choice-selected'){
         if(typeof a.questionId!=='string'||!a.questionId.trim()||a.questionId.length>200||
           typeof a.choice!=='string'||!/^[a-z]$/.test(a.choice)||
           typeof a.text!=='string'||!a.text.trim()||a.text.length>500||

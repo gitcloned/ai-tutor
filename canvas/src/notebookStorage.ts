@@ -42,8 +42,8 @@ export function notebookContent(snapshot:Snapshot):string {
 /** Restore the current discussion, never shrink a whole notebook to fit. */
 export function focusNotebookEnd(editor:Editor):TLShapeId|null {
   const shapes=editor.getCurrentPageShapes();
-  const models=shapes.filter(s=>(s.type==='function-graph'||s.type==='model3d')&&s.meta.unpinned!==true).sort((a,b)=>Number(b.type==='practice-question')-Number(a.type==='practice-question'));
-  const candidates=shapes.filter(s=>s.type!=='frame'&&s.type!=='group'&&s.type!=='model3d'&&s.type!=='function-graph');
+  const models=shapes.filter(s=>(s.type==='function-graph'||s.type==='model3d'||s.type==='diagram')&&s.meta.unpinned!==true).sort((a,b)=>Number(b.type==='practice-question')-Number(a.type==='practice-question'));
+  const candidates=shapes.filter(s=>s.type!=='frame'&&s.type!=='group'&&s.type!=='model3d'&&s.type!=='function-graph'&&s.type!=='diagram');
   const saved=editor.getCurrentPage().meta.lessonFocusId;
   const target=candidates.find(s=>s.id===saved)??candidates
     .map(shape=>({shape,bounds:editor.getShapePageBounds(shape.id)}))

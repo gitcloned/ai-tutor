@@ -2,31 +2,37 @@
  * Build a system-prompt fragment describing the interactive models declared
  * in a plan's preamble (# Models: model-a, model-b).
  *
- * Reads manifests from the local CMS package (same source as CanvasMedium),
- * emitting the same JSON format so the LLM sees consistent, complete manifests.
+ * Reads manifests from the shared diagrams/library folders,
+ * emitting lesson guidance and syntax examples for the requested models.
  * Synchronous — no network calls needed.
  */
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath }  from 'node:url';
-import { readFileSync }   from 'node:fs';
+import { readFileSync, readdirSync }   from 'node:fs';
 
 interface CatalogEntry { id: string; manifest: string; }
-interface Catalog { models?: CatalogEntry[]; }
 
-/** Candidate roots for the interactive-models package, checked in order. */
+/** Candidate roots for the shared diagram library, checked in order. */
 function modelRoots(): string[] {
   return [
-    join(process.cwd(), '../cms/packages/resources/interactive-models'),
-    join(dirname(fileURLToPath(import.meta.url)), '../../../cms/packages/resources/interactive-models'),
+    join(process.cwd(), '../diagrams/library'),
+    join(dirname(fileURLToPath(import.meta.url)), '../../../diagrams/library'),
   ];
 }
 
 function loadCatalog(): { root: string; entries: CatalogEntry[] } | null {
   for (const root of modelRoots()) {
     try {
-      const catalog = JSON.parse(readFileSync(join(root, 'catalog.json'), 'utf8')) as Catalog;
-      return { root, entries: catalog.models ?? [] };
+      const entries:CatalogEntry[]=[];
+      for(const folder of readdirSync(root,{withFileTypes:true})){
+        if(!folder.isDirectory())continue;
+        try{
+          const manifest=JSON.parse(readFileSync(join(root,folder.name,'manifest.json'),'utf8'));
+          entries.push({id:manifest.id,manifest:folder.name+'/manifest.json'});
+        }catch{/* Renderer without a public manifest. */}
+      }
+      return {root,entries};
     } catch { /* try next */ }
   }
   return null;

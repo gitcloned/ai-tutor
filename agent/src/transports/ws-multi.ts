@@ -112,7 +112,7 @@ export class MultiSessionServer {
           await testIdentity(req);
           const topicId=new URL(req.url,'http://local').searchParams.get('topicId');
           if(!topicId)throw new Error('Choose a topic.');
-          const concepts=await cms.get<Concept[]>(`/topics/${encodeURIComponent(topicId)}/concepts`);
+          const concepts=await cms.get<Concept[]>(`/garage/topics/${encodeURIComponent(topicId)}/concepts`);
           res.setHeader('Content-Type','application/json');
           res.end(JSON.stringify(concepts.map(c=>({id:c.id,title:c.title,stages:testStages(c)}))));
         }catch(e){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:String(e)}));}return;
@@ -121,7 +121,7 @@ export class MultiSessionServer {
         try{
           const owner=await testIdentity(req);
           const {conceptId,stage}=JSON.parse(await readBody(req)) as {conceptId:string;stage:TestStage};
-          const concept=await cms.get<Concept>(`/concepts/${encodeURIComponent(conceptId)}`);
+          const concept=await cms.get<Concept>(`/garage/concepts/${encodeURIComponent(conceptId)}`);
           if(!testStages(concept).includes(stage))throw new Error('This stage is not available for this concept.');
           const studentId=testLearner(owner);
           const result=await sm.create({studentId,conceptId,forceState:testStates[stage]});

@@ -1,0 +1,213 @@
+import { useEffect, useState } from 'react';
+import './garage.css';
+
+export type Kind = 'objectives' | 'progressions' | 'concepts' | 'nodes' | 'resources' | 'plans';
+export type Doc = { id: string; title: string; updatedAt?: string; [key: string]: any };
+export type Workspace = Record<Kind, Doc[]> & { database: string };
+const phaseNames: Record<string, string> = { assess: 'Assess', learn: 'Learn', master: 'Master', getExamReady: 'Get exam ready' };
+const resourceTypes = ['video', 'activity', 'note', 'theorem', 'question', 'practice-test', 'quiz', 'simulation', 'model', 'book-chapter'];
+const questionTemplate = { type: 'open', difficulty: 'easy', score: 1, stem: 'Write your question here.', idealAnswer: '', stepsToSolve: [], hints: [] };
+export async function request(path: string, method = 'GET', body?: unknown) {
+  const response = await fetch(`/api/garage${path}`, { method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
+  return result;
+}
+function fieldValue(doc: Doc, field: string): string { return field === 'json' ? readable(doc) : field === 'content' ? doc.data?.markdown || '' : doc[field] || ''; }
+function withField(doc: Doc, field: string, value: string): Doc { return field === 'content' ? { ...doc, data: { ...doc.data, markdown: value } } : { ...doc, [field]: value }; }
+function readable(doc: Doc) { const { id, updatedAt, ...body } = doc; return JSON.stringify(body, null, 2); }
+function Inline({ text }: { text: string }) {
+  return <>{text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g).map((part, i) => {
+    if (part.startsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith('`')) return <code key={i}>{part.slice(1, -1)}</code>;
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+    return link ? <a key={i} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a> : part;
+  })}</>;
+}
+function Markdown({ text }: { text: string }) {
+  return <div className="cg-markdown">{String(text ?? '').split(/(```[\s\S]*?```)/g).map((block, i) => block.startsWith('```') ? <pre key={i}>{block.replace(/^```[^\n]*\n?/, '').replace(/```$/, '')}</pre> : <div key={i}>{block.split('\n').map((line, j) => {
+    const heading = line.match(/^(#{1,4})\s+(.*)/);
+    if (heading) return <div key={j} className={`cg-h${heading[1].length}`}><Inline text={heading[2]} /></div>;
+    if (/^[-*] /.test(line)) return <div key={j} className="cg-list">• <Inline text={line.slice(2)} /></div>;
+    return line ? <p key={j}><Inline text={line} /></p> : <div className="cg-blank" key={j} />;
+  })}</div>)}</div>;
+}
+type EditorProps = { embedded?: boolean; progression?: string; document?: { kind: Kind; id: string; field?: string }; onOpen?: (kind: Kind, doc: Doc, field: string) => void; onDirty?: (dirty: boolean) => void; onSaved?: () => void };
+export default function Garage(props: EditorProps = {}) {
+  const [workspace, setWorkspace] = useState<Workspace>();
+  const [progressionId, setProgressionId] = useState(props.progression || localStorage.getItem('garage.progression') || '');
+  const [selection, setSelection] = useState<{ kind: Kind; doc: Doc }>();
+  const [draft, setDraft] = useState('');
+  const [field, setField] = useState('json');
+  const [view, setView] = useState('edit');
+  const [library, setLibrary] = useState(false);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [create, setCreate] = useState<Kind>();
+  const [name, setName] = useState('');
+  const [type, setType] = useState('note');
+  const [sources, setSources] = useState<string[]>();
+  const [source, setSource] = useState('');
+  const [picker, setPicker] = useState(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const initial = selection ? fieldValue(selection.doc, field) : '';
+  const dirty = draft !== initial;
+  const progression = workspace?.progressions.find(p => p.id === progressionId);
+  const refresh = async () => { const result = await request('/workspace'); setWorkspace(result); return result as Workspace; };
+  useEffect(() => { refresh().catch(e => setError(e.message)); }, []);
+  useEffect(() => {
+    if (!workspace || !props.document) return;
+    const { kind, id, field: routeField } = props.document;
+    const doc = workspace[kind].find(d => d.id === id);
+    if (!doc) return;
+    const nextField = routeField || (kind === 'plans' ? 'markdown' : kind === 'resources' && doc.data?.markdown != null ? 'content' : 'json');
+    setSelection({kind, doc}); setField(nextField); setDraft(fieldValue(doc, nextField));
+  }, [!!workspace, props.document?.id, props.document?.kind, props.document?.field]);
+  useEffect(() => { props.onDirty?.(dirty); return () => props.onDirty?.(false); }, [dirty]);
+  useEffect(() => { localStorage.setItem('garage.progression', progressionId); }, [progressionId]);
+  useEffect(() => {
+    const guard = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', guard); return () => window.removeEventListener('beforeunload', guard);
+  }, [dirty]);
+  useEffect(() => { if (selection && dirty) { try { localStorage.setItem(`garage.draft.${selection.kind}.${selection.doc.id}.${field}`, draft); } catch { /* A full browser cache must not interrupt authoring. */ } } }, [draft, selection, field]);
+  function canLeave() { return !dirty || window.confirm('Discard unsaved editor changes? A recovery copy is kept in this browser.'); }
+  function open(kind: Kind, doc: Doc, nextField = kind === 'plans' ? 'markdown' : kind === 'resources' && doc.data?.markdown != null ? 'content' : 'json', force = false) {
+    if (!force && !canLeave()) return;
+    props.onOpen?.(kind, doc, nextField);
+    const saved = fieldValue(doc, nextField);
+    setSelection({ kind, doc }); setField(nextField); setDraft(saved); setError(''); setNotice(''); setPicker(false);
+  }
+  function restoreDraft() {
+    if (!selection) return;
+    const recovered = localStorage.getItem(`garage.draft.${selection.kind}.${selection.doc.id}.${field}`);
+    if (recovered != null) { setDraft(recovered); setNotice('Recovered browser draft. Save to store it in the CMS.'); }
+  }
+  async function perform(fn: () => Promise<void>) {
+    setError(''); setNotice(''); setBusy(true);
+    try { await fn(); } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+  }
+  async function save() {
+    if (!selection) return;
+    await perform(async () => {
+      const doc = field === 'json' ? { ...JSON.parse(draft), id: selection.doc.id, updatedAt: selection.doc.updatedAt } : withField(selection.doc, field, draft);
+      const result = await request(`/${selection.kind}/${doc.id}`, 'PUT', doc);
+      setSelection({ kind: selection.kind, doc: result });
+      setDraft(fieldValue(result, field));
+      await refresh(); props.onSaved?.(); setNotice('Saved');
+    });
+  }
+  async function addRecord() {
+    if (!create || !name.trim()) return;
+    await perform(async () => {
+      const id = crypto.randomUUID(); const title = name.trim(); let doc: Doc = { id, title };
+      if (create === 'objectives') doc.description = '';
+      if (create === 'progressions') {
+        if (!source) throw new Error('Choose an objective.');
+        Object.assign(doc, { objectiveId: source, audience: '', description: '', status: 'draft' });
+      }
+      if (create === 'resources') Object.assign(doc, { type, language: 'en', tags: [], description: '', data: type === 'question' ? questionTemplate : ['quiz', 'practice-test'].includes(type) ? { items: [] } : ['note', 'theorem', 'book-chapter'].includes(type) ? { markdown: '# ' + title + '\n\n' } : { url: '', description: '' } });
+      if (create === 'nodes') {
+        if (!progression) throw new Error('Choose a progression first.');
+        const parentId = selection?.kind === 'nodes' && selection.doc.kind === 'chapter' ? selection.doc.id : null;
+        let conceptId: string | null = null;
+        if (type === 'concept') {
+          conceptId = source || crypto.randomUUID();
+          if (!source) await request(`/concepts/${conceptId}`, 'PUT', { id: conceptId, title, resources: [], description: '' });
+        }
+        Object.assign(doc, { progressionId, kind: type, conceptId, parentId, slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || id, order: workspace?.nodes.filter(n => n.progressionId === progressionId).length || 0, resources: [], prerequisites: [], phases: type === 'concept' ? ['assess', 'learn', 'master'] : [], outcomes: '', scratchpad: '' });
+      }
+      const result = await request(`/${create}/${id}`, 'PUT', doc);
+      await refresh(); if (create === 'progressions') setProgressionId(id);
+      open(create, result, create === 'resources' && result.data?.markdown != null ? 'content' : 'json', true); setCreate(undefined); setName('');
+    });
+  }
+  async function openPlan(node: Doc, phase: string) {
+    if (!canLeave()) return;
+    const existing = workspace?.plans.find(p => p.nodeId === node.id && p.phase === phase);
+    if (existing) return open('plans', existing, 'markdown', true);
+    await perform(async () => {
+      const id = crypto.randomUUID();
+      const plan = { id, title: `${node.title} · ${phaseNames[phase]}`, nodeId: node.id, phase, markdown: `# ${phaseNames[phase]}: ${node.title}\n\n## ${phase === 'assess' ? '0 (Rubric)' : '1 (Introduction)'}\n\n${phase === 'assess' ? 'Define the evidence and where to go next.\n' : 'Write the tutor instructions here.\n'}`, outline: '', scratchpad: '', questionResources: [] };
+      const result = await request(`/plans/${id}`, 'PUT', plan); await refresh(); open('plans', result, 'markdown', true);
+    });
+  }
+  function beginCreate(kind: Kind, nextType = 'note') {
+    if (!canLeave()) return;
+    setCreate(kind); setName(''); setType(nextType); setSource(kind === 'progressions' ? workspace?.objectives[0]?.id || '' : ''); setError('');
+  }
+  function currentDoc(): Doc | undefined {
+    if (!selection) return;
+    try { return field === 'json' ? { ...JSON.parse(draft), id: selection.doc.id } : withField(selection.doc, field, draft); } catch { return undefined; }
+  }
+  const doc = currentDoc();
+  const node = selection?.kind === 'nodes' ? selection.doc : selection?.kind === 'plans' ? workspace?.nodes.find(n => n.id === selection.doc.nodeId) : undefined;
+  const concept = node ? workspace?.concepts.find(c => c.id === node.conceptId) : undefined;
+  function linkResource(resource: Doc) {
+    if (!doc || !selection) return;
+    if (field === 'json' && !Array.isArray(doc[selection.kind === 'plans' ? 'questionResources' : 'resources'])) { setError('Fix the resource array before linking.'); return; }
+    const key = selection.kind === 'plans' ? 'questionResources' : 'resources';
+    const next = { ...doc, [key]: [...new Set([...(doc[key] || []), resource.id])] };
+    if (field !== 'json') {
+      // Keep the current Markdown edit while switching to its complete document.
+      setField('json');
+    }
+    setDraft(readable(next)); setPicker(false); setNotice('Resource linked in draft. Save to apply.');
+  }
+  function renderNodes(parentId: string | null = null, depth = 0): React.ReactNode {
+    return workspace?.nodes.filter(n => n.progressionId === progressionId && (n.parentId || null) === parentId).sort((a, b) => a.order - b.order).map(n => <div key={n.id}>
+      <div className={`cg-tree-row ${node?.id === n.id ? 'selected' : ''}`} style={{ paddingLeft: 10 + depth * 14 }}>
+        <button aria-label={`Toggle ${n.title}`} className="cg-chevron" onClick={() => setCollapsed(old => { const next = new Set(old); next.has(n.id) ? next.delete(n.id) : next.add(n.id); return next; })}>{collapsed.has(n.id) ? '▸' : '▾'}</button>
+        <button className="cg-node-label" onClick={() => open('nodes', n)}>{n.title}<small>{n.kind === 'chapter' ? 'Chapter' : n.phases.map((p: string) => phaseNames[p]).join(' · ')}</small></button>
+      </div>
+      {!collapsed.has(n.id) && renderNodes(n.id, depth + 1)}
+    </div>);
+  }
+  const filteredResources = workspace?.resources.filter(r => (!filter || r.type === filter) && JSON.stringify(r).toLowerCase().includes(query.toLowerCase())) || [];
+  const pickable = filteredResources.filter(r => selection?.kind === 'nodes' && concept ? concept.resources.includes(r.id) : selection?.kind === 'plans' ? node?.resources.includes(r.id) && ['question', 'quiz', 'practice-test'].includes(r.type) : true);
+  function preview() {
+    if (!doc || !doc.title || (selection?.kind === 'resources' && !doc.data) || (selection?.kind === 'plans' && (!Array.isArray(doc.questionResources) || typeof doc.markdown !== 'string'))) return <p className="cg-muted">Fix the JSON syntax to preview.</p>;
+    if (field === 'outline' || field === 'scratchpad') return <Markdown text={draft} />;
+    if (selection?.kind === 'plans') return <><Markdown text={field === 'outline' || field === 'scratchpad' ? draft : doc.markdown} /><h3>Selected questions</h3>{doc.questionResources.map((id: string) => <p key={String(id)}><button onClick={() => { const resource = workspace?.resources.find(r => r.id === id); if (resource) open('resources', resource); }}>{workspace?.resources.find(r => r.id === id)?.title || id}</button></p>)}</>;
+    if (selection?.kind === 'resources') {
+      const data = doc.data;
+      if (doc.type === 'question') return <><small>{data.score} points {data.timeSeconds ? `· ${data.timeSeconds}s` : ''}</small><Markdown text={data.stem || ''} /><details><summary>Answer & tutor guidance</summary><Markdown text={data.idealAnswer || ''} /><ol>{(Array.isArray(data.stepsToSolve) ? data.stepsToSolve : []).map((s: string, i: number) => <li key={i}>{typeof s === 'string' ? s : JSON.stringify(s)}</li>)}</ol><p>{(Array.isArray(data.hints) ? data.hints : []).join('\n')}</p></details></>;
+      if (data?.markdown != null) return <Markdown text={data.markdown} />;
+      if (Array.isArray(data?.items)) return <ol>{data.items.map((item: any, i: number) => <li key={i}>{workspace?.resources.find(r => r.id === item.questionId)?.data?.stem || `Missing question: ${item.questionId}`}</li>)}</ol>;
+      return <><Markdown text={data?.description || doc.description || ''} />{typeof data?.url === 'string' && /^https?:\/\//.test(data.url) && <a href={data.url} target="_blank" rel="noreferrer">Open resource ↗</a>}<pre>{JSON.stringify(data, null, 2)}</pre></>;
+    }
+    return <><Markdown text={doc.description || doc.outcomes || ''} /><dl>{Object.entries(doc).filter(([k]) => !['id', 'updatedAt', 'title'].includes(k)).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{Array.isArray(value) ? value.map((v: any) => typeof v === 'string' ? workspace?.resources.find(r => r.id === v)?.title || phaseNames[v] || v : JSON.stringify(v)).join(', ') || 'None' : typeof value === 'object' ? JSON.stringify(value) : String(value ?? '—')}</dd></div>)}</dl></>;
+  }
+  return <div className={`cg-app ${props.embedded ? 'cg-embedded' : ''}`}>
+    <header className="cg-top"><a href="/admin/garage" className="cg-brand">Prodigy <span>Content garage</span></a><nav><button className={!library ? 'active' : ''} onClick={() => setLibrary(false)}>Progressions</button><button className={library ? 'active' : ''} onClick={() => setLibrary(true)}>Resources <small>{workspace?.resources.length || 0}</small></button></nav><span className="cg-db">{workspace?.database || 'Connecting…'}</span></header>
+    <div className="cg-body"><aside className="cg-sidebar">
+      {library ? <><div className="cg-side-heading"><strong>Resource library</strong><button onClick={() => beginCreate('resources')}>＋ New</button></div><input aria-label="Search resources" placeholder="Search all resource content…" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="Resource type" value={filter} onChange={e => setFilter(e.target.value)}><option value="">All types</option>{resourceTypes.map(t => <option key={t}>{t}</option>)}</select><div className="cg-tree">{filteredResources.map(r => <button className={`cg-resource-row ${selection?.doc.id === r.id ? 'selected' : ''}`} key={r.id} onClick={() => open('resources', r)}>{r.title}<small>{r.type}</small></button>)}{!filteredResources.length && <p className="cg-hint">No resources yet. Create one, or copy an existing lesson into a progression.</p>}</div></> : <>
+        <div className="cg-side-heading"><strong>Your progressions</strong><button onClick={() => beginCreate('progressions')}>＋</button></div>
+        <select aria-label="Progression" value={progressionId} onChange={e => { if (canLeave()) { setProgressionId(e.target.value); setSelection(undefined); } }}><option value="">Choose a progression</option>{workspace?.objectives.map(o => <optgroup label={o.title} key={o.id}>{workspace.progressions.filter(p => p.objectiveId === o.id).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</optgroup>)}</select>
+        <div className="cg-small-actions"><button onClick={() => beginCreate('objectives')}>＋ Objective</button>{progression && <><button onClick={() => open('progressions', progression)}>Settings</button><button onClick={() => open('objectives', workspace!.objectives.find(o => o.id === progression.objectiveId)!)}>Objective</button></>}</div>
+        {progression && <><div className="cg-side-heading cg-outline-heading"><span>Outline</span><div><button onClick={() => beginCreate('nodes', 'chapter')}>＋ Chapter</button><button onClick={() => beginCreate('nodes', 'concept')}>＋ Concept</button></div></div><div className="cg-tree">{renderNodes()}{!workspace?.nodes.some(n => n.progressionId === progressionId) && <p className="cg-hint">Start with a chapter or concept. You can also copy an existing Prodigy lesson below.</p>}</div><button className="cg-import" onClick={() => perform(async () => { if (!canLeave()) return; setSources(await request('/sources')); setSource(''); })}>Copy existing lesson…</button><button className="cg-import" onClick={() => perform(async () => {
+          if (dirty) throw new Error('Save your changes before exporting.');
+          const bundle = await request(`/export/${progressionId}`); const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
+          const a = document.createElement('a'); a.href = url; a.download = `${progression.title.replace(/[^a-z0-9]/gi, '-')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); setNotice('Validated and exported. Live content was not changed.');
+        })}>Validate & export</button></>}
+      </>}
+    </aside><main className="cg-main">
+      {error && <div className="cg-error" role="alert">{error}<button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
+      {notice && <div className="cg-notice" role="status">{notice}</div>}
+      {!workspace ? <div className="cg-empty"><h1>Connecting to your workspace</h1><button onClick={() => perform(async () => { await refresh(); })}>Retry</button></div> : !selection ? <div className="cg-empty"><span className="cg-eyebrow">A place to build learning</span><h1>Start with an idea.<br />Shape it into a lesson.</h1><p>Organise a progression, collect reusable resources, and write in Markdown or JSON. Preview as you go.</p><div><button className="cg-primary" onClick={() => beginCreate(workspace.objectives.length ? 'progressions' : 'objectives')}>{workspace.objectives.length ? 'Create a progression' : 'Create your first objective'}</button><button onClick={() => { setLibrary(true); beginCreate('resources'); }}>Create a resource</button></div></div> : <>
+        {!props.embedded && <div className="cg-document-heading"><div><span className="cg-eyebrow">{selection.kind === 'resources' ? selection.doc.type : progression?.title || selection.kind}</span><h1>{selection.doc.title}</h1><small className="cg-muted">{dirty ? 'Unsaved changes' : selection.doc.updatedAt ? `Saved ${new Date(selection.doc.updatedAt).toLocaleString()}` : 'New document'}</small></div><div className="cg-toolbar"><button onClick={restoreDraft}>Recover draft</button><button disabled={busy || !dirty} className="cg-primary" onClick={save}>{busy ? 'Saving…' : 'Save'}</button></div></div>}
+        {node && <div className="cg-tabs"><button className={selection.kind === 'nodes' ? 'active' : ''} onClick={() => open('nodes', node)}>Node</button>{concept && <button onClick={() => open('concepts', concept)}>Shared concept</button>}{node.phases.map((p: string) => <button key={p} className={selection.kind === 'plans' && selection.doc.phase === p ? 'active' : ''} onClick={() => openPlan(node, p)}>{phaseNames[p]}{workspace.plans.some(plan => plan.nodeId === node.id && plan.phase === p) ? '' : ' ＋'}</button>)}</div>}
+        <div className="cg-editor-bar"><div>{selection.kind === 'plans' ? ['markdown', 'outline', 'scratchpad', 'json'].map(f => <button className={field === f ? 'active' : ''} key={f} onClick={() => open(selection.kind, selection.doc, f)}>{({ markdown: 'Lesson', outline: 'Outline', scratchpad: 'Scratchpad', json: 'Settings / questions' } as any)[f]}</button>) : selection.kind === 'resources' && selection.doc.data?.markdown != null ? ['content', 'json'].map(f => <button key={f} className={field === f ? 'active' : ''} onClick={() => open(selection.kind, selection.doc, f)}>{f === 'content' ? 'Content' : 'Settings'}</button>) : <span>{field === 'json' ? 'JSON' : 'Markdown'}</span>}</div><div className="cg-editor-actions">{props.embedded && <><small className="cg-save-state" title={selection.doc.updatedAt}>{dirty ? 'Unsaved' : 'Saved'}</small><button onClick={restoreDraft} title="Restore unsaved browser draft">Recover draft</button><button disabled={busy || !dirty} className="cg-primary" onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}{['edit', 'split', 'preview'].map(v => <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div></div>
+        <div className={`cg-editor-area ${view}`}>{view !== 'preview' && <textarea aria-label="Document editor" spellCheck={field !== 'json'} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } if (e.key === 'Tab') { e.preventDefault(); const el = e.currentTarget; const start = el.selectionStart, end = el.selectionEnd; setDraft(draft.slice(0, start) + '  ' + draft.slice(end)); requestAnimationFrame(() => { el.selectionStart = el.selectionEnd = start + 2; }); } }} />}{view !== 'edit' && <article className="cg-preview">{preview()}</article>}</div>
+        {(!props.embedded || field === 'json' || selection.kind === 'plans') && <footer className="cg-editor-footer"><div>{['nodes', 'concepts', 'plans'].includes(selection.kind) && <button disabled={!doc} onClick={() => { setPicker(true); setQuery(''); setFilter(''); }}>{selection.kind === 'plans' ? '＋ Select questions' : '＋ Link resource'}</button>}<button onClick={() => navigator.clipboard.writeText(selection.doc.id).then(() => setNotice('ID copied')).catch(() => setError('Clipboard unavailable. ID: ' + selection.doc.id))}>Copy ID</button><span className="cg-muted">{field === 'json' ? 'Edit fields directly · references use IDs' : 'Markdown · numbered steps match Prodigy plans'}</span></div><button className="cg-danger" disabled={busy} onClick={() => { if (window.confirm(`Delete “${selection.doc.title}”? This cannot be undone.`)) perform(async () => { await request(`/${selection.kind}/${selection.doc.id}`, 'DELETE'); setSelection(undefined); await refresh(); props.onSaved?.(); }); }}>Delete</button></footer>}
+      </>}
+    </main></div>
+    {(create || sources || picker) && <div className="cg-modal-backdrop"><section className="cg-modal" role="dialog" aria-modal="true" aria-label={create ? `Create ${create}` : picker ? 'Select resource' : 'Copy existing lesson'}>
+      <div className="cg-side-heading"><h2>{create ? `New ${create === 'nodes' ? type : create === 'resources' ? 'resource' : create.slice(0, -1)}` : picker ? 'Select a resource' : 'Copy an existing lesson'}</h2><button aria-label="Close dialog" onClick={() => { setCreate(undefined); setSources(undefined); setPicker(false); }}>×</button></div>
+      {error && <div className="cg-error">{error}</div>}
+      {create ? <form onSubmit={e => { e.preventDefault(); addRecord(); }}><label>Title<input autoFocus required value={name} onChange={e => setName(e.target.value)} placeholder={create === 'objectives' ? 'e.g. IITJEE' : create === 'progressions' ? 'e.g. IITJEE · Starting in Grade 9' : 'Give it a useful name'} /></label>{create === 'progressions' && <label>Objective<select required value={source} onChange={e => setSource(e.target.value)}><option value="">Choose objective</option>{workspace?.objectives.map(o => <option key={o.id} value={o.id}>{o.title}</option>)}</select></label>}{create === 'nodes' && type === 'concept' && <label>Shared concept<select value={source} onChange={e => setSource(e.target.value)}><option value="">Create a new concept</option>{workspace?.concepts.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>}{create === 'resources' && <label>Type<select aria-label="Type" value={type} onChange={e => setType(e.target.value)}>{resourceTypes.map(t => <option key={t}>{t}</option>)}</select></label>}<p className="cg-hint">You can edit the remaining details in the document.</p><button className="cg-primary" disabled={busy}>Create</button></form> : sources ? <><p className="cg-hint">Copies Markdown plans and question resources into this progression. Original files and live lessons stay unchanged.</p><select aria-label="Source lesson" value={source} onChange={e => setSource(e.target.value)}><option value="">Choose a lesson</option>{sources.map(s => <option key={s}>{s}</option>)}</select><button className="cg-primary" disabled={!source || busy} onClick={() => perform(async () => { const n = await request('/import', 'POST', { slug: source, progressionId }); await refresh(); open('nodes', n, 'json', true); setSources(undefined); })}>Copy into progression</button></> : <><p className="cg-hint">{selection?.kind === 'nodes' ? 'Choose from resources linked to the shared concept. Add to the shared concept first if missing.' : selection?.kind === 'plans' ? 'Choose questions or sets selected for this node.' : 'Resources stay reusable across concepts.'}</p><input autoFocus aria-label="Find resource" placeholder="Search resources…" value={query} onChange={e => setQuery(e.target.value)} /><div className="cg-picker-list">{pickable.map(r => <button key={r.id} onClick={() => linkResource(r)}>{r.title}<small>{r.type}</small></button>)}{!pickable.length && <p>No matching resources. Create or link resources first.</p>}</div></>}
+    </section></div>}
+  </div>;
+}

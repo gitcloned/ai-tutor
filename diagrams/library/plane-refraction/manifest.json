@@ -1,0 +1,42 @@
+{
+  "id": "plane-refraction",
+  "version": 1,
+  "kind": "activity",
+  "renderer": "plane-refraction",
+  "title": "Plane Refraction",
+  "whenToUse": "Use for stepwise ray-optics explanation or a student prediction. Ask mode hides the solution. Set /mode: ask for assessment; do not reveal steps before an independent attempt. optics-attempt reports answer, correct (client-reported), assisted and config. Verify the result; assisted=true is not independent mastery evidence. Reflection asks the angle when rotation is zero, otherwise the signed ray turn. Spherical-mirror answers use Cartesian signed image distance. Refraction supports a total-internal-reflection answer.",
+  "studentEvents": [
+    "optics-attempt"
+  ],
+  "examples": [
+    {
+      "description": "Ask an independent prediction. Reveal one step only when help is needed.",
+      "example": "model: plane-refraction\n/mode: ask\n/n1: 1\n/n2: 1.5\n/incidence: 30\n/normal: show"
+    },
+    {
+      "description": "Reveal the next solution step in the current scene.",
+      "example": "model: plane-refraction\n/action: reveal-next"
+    },
+    {
+      "description": "Reveal the complete solution after the attempt.",
+      "example": "model: plane-refraction\n/action: reveal"
+    },
+    {
+      "description": "Explore by changing a slider.",
+      "example": "model: plane-refraction\n/mode: explore"
+    },
+    {
+      "description": "Clear attempts and revealed steps in ask mode.",
+      "example": "model: plane-refraction\n/action: reset"
+    }
+  ],
+  "parameters": [
+    "mode",
+    "n1",
+    "n2",
+    "incidence",
+    "normal",
+    "action",
+    "id"
+  ]
+}

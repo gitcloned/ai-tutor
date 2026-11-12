@@ -110,10 +110,10 @@ body{margin:0}
 .j-entry-heading-space{height:calc(clamp(30px,4.5vh,43px) * 2.32);margin-bottom:14px}
 @media(max-width:600px){.j-login-background img{left:28%;opacity:1}.j-entry-heading-space{height:74.24px}}
 
-.j-login-page .j-header{position:relative}
-.j-login-tagline{position:absolute;left:40px;top:calc(100% + 10px);font:400 22px/1.2 Georgia,serif;letter-spacing:-.4px;color:#416148}
+/* One shared inset keeps the logo and tagline aligned at every breakpoint. */
+.j-login-page{--login-header-inset:16px}
+.j-login-page .j-header{position:relative;padding-left:var(--login-header-inset)}
+.j-login-tagline{position:absolute;left:var(--login-header-inset);top:calc(100% + 10px);font:400 22px/1.2 Georgia,serif;letter-spacing:-.4px;color:#416148}
 .j-login-page .j-art-note{visibility:hidden}
-@media(max-width:800px){.j-login-tagline{left:24px;font-size:20px}}
-@media(max-width:600px){.j-login-tagline{left:auto;right:22px;top:18px;font-size:14px;letter-spacing:0}}
-
-@media(min-width:801px){.j-login-page .j-header{padding-left:16px}.j-login-tagline{left:16px}}
+@media(max-width:800px){.j-login-page{--login-header-inset:24px}.j-login-tagline{font-size:20px}}
+@media(max-width:600px){.j-login-page{--login-header-inset:22px}.j-login-page .j-header{padding-bottom:54px}.j-login-tagline{top:58px;font-size:14px;letter-spacing:0}}

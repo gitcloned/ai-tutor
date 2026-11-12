@@ -46,7 +46,7 @@ export async function buildContext(
   originTopicId?: string | null,
 ): Promise<AgentContext> {
   const [concept, journeyNode, memories] = await Promise.all([
-    cms.get<Concept>(`/concepts/${conceptId}`),
+    cms.get<Concept>(`/garage/concepts/${conceptId}`),
     lp.get<JourneyNode>(`/journey-nodes/${journeyNodeId}`),
     lp.get<Memory[]>(`/students/${studentId}/memories?conceptId=${conceptId}`),
   ]);

@@ -61,13 +61,13 @@ export class SessionManager {
 
     // ── Resolve topicId and subjectId ────────────────────────────────────────
     // Fetch the concept early — needed for goTo and topic derivation.
-    const concept = await cms.get<Concept>(`/concepts/${conceptId}`);
+    const concept = await cms.get<Concept>(`/garage/concepts/${conceptId}`);
 
     let resolvedTopicId: string | null = topicId ?? concept.topic ?? null;
 
     let subjectId: string | null = null;
     if (resolvedTopicId) {
-      const subjectInfo = await cms.get<{ subjectId: string }>(`/topics/${resolvedTopicId}/subject`)
+      const subjectInfo = await cms.get<{ subjectId: string }>(`/garage/topics/${resolvedTopicId}/subject`)
         .catch((err: unknown) => { throw new Error(`Cannot resolve subject for topic '${resolvedTopicId}': ${err}`); });
       subjectId = subjectInfo.subjectId;
     }

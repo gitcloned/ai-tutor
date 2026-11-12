@@ -115,14 +115,14 @@ async function erpDel(path) {
 const TRANSITION_STATES = new Set(['assessing', 'learning', 'mastering', 'getting_exam_ready']);
 
 async function setupOne(studentId, conceptId, state, { topicHint, flushSessions, journeyCache }) {
-  // 1. Resolve concept from CMS
-  const concept = await cmsGet(`/concepts/${conceptId}`);
+  // 1. Resolve concept from Garage
+  const concept = await cmsGet(`/garage/concepts/${conceptId}`);
   const topicId = topicHint ?? concept.topic ?? null;
-  if (!topicId) throw new Error(`Concept "${conceptId}" has no topic in CMS.`);
+  if (!topicId) throw new Error(`Concept "${conceptId}" has no topic in Garage.`);
 
   // 2. Resolve subjectId from topic (cached)
   if (!journeyCache.subjectByTopic.has(topicId)) {
-    const info = await cmsGet(`/topics/${topicId}/subject`);
+    const info = await cmsGet(`/garage/topics/${topicId}/subject`);
     journeyCache.subjectByTopic.set(topicId, info.subjectId);
   }
   const subjectId = journeyCache.subjectByTopic.get(topicId);
@@ -189,13 +189,13 @@ async function resolveClassroomTopics(profiles) {
 
   for (const profile of profiles) {
     for (const entry of profile.concepts ?? []) {
-      const concept = await cmsGet(`/concepts/${entry.concept}`).catch(() => null);
+      const concept = await cmsGet(`/garage/concepts/${entry.concept}`).catch(() => null);
       if (!concept) continue;
       const topicId = entry.topic ?? concept.topic ?? null;
       if (!topicId || topicMap.has(topicId)) continue;
 
       if (!subjectCache.has(topicId)) {
-        const info = await cmsGet(`/topics/${topicId}/subject`).catch(() => null);
+        const info = await cmsGet(`/garage/topics/${topicId}/subject`).catch(() => null);
         if (info?.subjectId) subjectCache.set(topicId, info.subjectId);
       }
       const subjectId = subjectCache.get(topicId);

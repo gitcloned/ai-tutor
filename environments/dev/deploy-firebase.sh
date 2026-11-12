@@ -8,6 +8,7 @@ export VITE_ERP_API_URL="https://$DOMAIN/api/erp"
 export VITE_CMS_API_URL="https://$DOMAIN/api/cms"
 export VITE_LEARNING_API_URL="https://$DOMAIN/api/lp"
 export VITE_TUTOR_WS_URL="wss://$DOMAIN/ws"
+pnpm --dir "$REPO_DIR/diagrams" install --frozen-lockfile
 cd "$REPO_DIR/canvas"
 # Firebase's predeploy hook rebuilds with these variables before uploading.
 npm run deploy

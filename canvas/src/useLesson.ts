@@ -282,7 +282,7 @@ export function useLesson(editor:Editor|null) {
     if(renderer.current)renderer.current.follow=true;setFollow(true);
     if(sentTimer.current)clearTimeout(sentTimer.current);
     sentTimer.current=setTimeout(()=>setSubmission(pendingReply.current?'waiting':'idle'),900);
-    log('you',[input.text,input.audio?'Voice message':null,input.images?.length?'Canvas work shared':null,input.activity?(input.activity.type==='choice-selected'?`Selected ${input.activity.choice.toUpperCase()}: ${input.activity.text}`:`Plotted (${input.activity.x}, ${input.activity.y}) — ${input.activity.correct?'correct':'try again'}`):null].filter(Boolean).join('\n'));setQuestion('');waiting.current=false;setPhase('thinking');return true;
+    log('you',[input.text,input.audio?'Voice message':null,input.images?.length?'Canvas work shared':null,input.activity?(input.activity.type==='choice-selected'?`Selected ${input.activity.choice.toUpperCase()}: ${input.activity.text}`:input.activity.type==='optics-attempt'?`Optics prediction: ${input.activity.answer} — ${input.activity.correct?'correct':'try again'}`:`Plotted (${input.activity.x}, ${input.activity.y}) — ${input.activity.correct?'correct':'try again'}`):null].filter(Boolean).join('\n'));setQuestion('');waiting.current=false;setPhase('thinking');return true;
   }
   function doneWatching(){
     if(!connected&&video){setVideo(null);rewatching.current=false;notify('Reconnect to tell your tutor you have finished watching.','connect');return true;}

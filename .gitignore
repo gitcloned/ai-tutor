@@ -18,3 +18,8 @@ environments/*/*.pem
 
 # Saved student canvas snapshots
 agent/data/notebooks/
+
+# Local Khan Academy filesystem exports
+scripts/ka-import/exports/*
+!scripts/ka-import/exports/.gitkeep
+khan-content/

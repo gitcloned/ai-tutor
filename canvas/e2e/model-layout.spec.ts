@@ -1,6 +1,10 @@
 import {test,expect,type WebSocketRoute} from '@playwright/test';
+test.beforeEach(async({page})=>{
+  await page.addInitScript(()=>sessionStorage.setItem('prodigy-journey-live-identity',JSON.stringify({type:'student',studentId:'child',token:'test',name:'Child'})));
+  await page.route('**/me',r=>r.fulfill({json:{type:'student',studentId:'child',name:'Child'}}));
+});
 import {readFileSync} from 'node:fs';
-const manifest=JSON.parse(readFileSync(new URL('../../cms/packages/resources/interactive-models/cuboid-volume-01/manifest.json',import.meta.url),'utf8'));
+const manifest=JSON.parse(readFileSync(new URL('../../diagrams/library/unit-cubes/manifest.json',import.meta.url),'utf8'));
 
 test('model stays visible as questions scroll, rotates, and backend can unpin it',async({page})=>{
   let socket:WebSocketRoute;
@@ -8,8 +12,7 @@ test('model stays visible as questions scroll, rotates, and backend can unpin it
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.route('**/api/models/**',route=>route.fulfill({json:manifest}));
   await page.routeWebSocket('**/layout-test',ws=>{socket=ws;});
-  await page.goto('/');
-  await page.getByRole('button',{name:'Start learning'}).click();
+  await page.goto('/test-session');
   await page.getByLabel('Tutor address').fill('ws://127.0.0.1:32004/layout-test');
   await page.getByRole('button',{name:'Connect to tutor',exact:true}).click();
   await expect(page.locator('.connection')).toContainText('Connected');

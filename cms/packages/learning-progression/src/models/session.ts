@@ -33,6 +33,7 @@ const questionProgressSchema = new Schema({
 }, { _id: false });
 
 const sessionSchema = new Schema<ISession>({
+  garagePreview: { type: Schema.Types.Mixed },
   id:                  { type: String, required: true, unique: true },
   studentId:           { type: String, required: true },
   conceptId:           { type: String, required: true },

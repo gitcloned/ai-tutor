@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { kinds, validateShape, validateLinks, planErrors, type Kind, type RecordData } from './validation.js';
 
 export const garage: Router = Router();
@@ -71,7 +71,7 @@ garage.get('/export/:id', handle(async (req, res) => {
   const slugs = new Set<string>();
   for (const n of nodes) errors.push(...validateLinks('nodes', n, all));
   for (const p of plans) errors.push(...validateLinks('plans', p, all));
-  if (errors.length) return res.status(422).json({ error: errors.join('\n') });
+  if (errors.length) throw new Error(errors.join('\n'));
   for (const node of nodes) {
     if (node.kind !== 'concept') continue;
     const slug = node.slug || node.id;
@@ -101,7 +101,7 @@ garage.get('/export/:id', handle(async (req, res) => {
   for (const plan of plans) for (const match of plan.markdown.matchAll(/^redirect:\s*(\S+)/gm)) {
     if (!slugs.has(match[1])) errors.push(`${plan.title}: redirect ${match[1]} is outside this export. Import or add that concept first.`);
   }
-  if (errors.length) return res.status(422).json({ error: errors.join('\n') });
+  if (errors.length) throw new Error(errors.join('\n'));
   const conceptIds = new Set(nodes.map(n => n.conceptId));
   const resourceIds = new Set(nodes.flatMap(n => n.resources));
   for (const r of all.resources) if (resourceIds.has(r.id) && ['quiz', 'practice-test'].includes(r.type)) for (const item of r.data.items) resourceIds.add(item.questionId);
@@ -200,6 +200,62 @@ garage.get('/curriculum', handle(async (_req, res) => {
 // These expose Garage data in the shape the AI tutor agent expects.
 // Call sites: /garage/concepts/:id  /garage/topics/:id/concepts  /garage/topics/:id/subject
 
+async function previewPlan(id: string, all = undefined as Awaited<ReturnType<typeof allRecords>> | undefined) {
+  all ??= await allRecords();
+  const plan = all.plans.find(p => p.id === id);
+  if (!plan) throw new Error('Lesson plan not found.');
+  const errors = [...planErrors(plan), ...validateLinks('plans', plan, all)];
+  if (errors.length) throw new Error(errors.join('\n'));
+  const questions: any[] = [];
+  for (const id of plan.questionResources || []) {
+    const resource = all.resources.find(r => r.id === id)!;
+    if (resource.type === 'question') questions.push({ ...resource.data, id: resource.id });
+    else for (const item of resource.data.items) {
+      const question = all.resources.find(r => r.id === item.questionId)!;
+      questions.push({ ...question.data, id: question.id, ...(item.points != null ? { score: item.points } : {}) });
+    }
+  }
+  return { id: plan.id, nodeId: plan.nodeId, phase: plan.phase, markdown: plan.markdown, questions };
+}
+async function previewJourney(id: string) {
+  const all = await allRecords();
+  const selected = await previewPlan(id, all);
+  const start = all.nodes.find(n => n.id === selected.nodeId)!;
+  const progressionNodes=all.nodes.filter(n=>n.progressionId===start.progressionId&&n.kind==='concept');
+  const included=new Set(progressionNodes.filter(n=>n.parentId===start.parentId||n.id===start.id).map(n=>n.id));
+  let changed=true;
+  while(changed){changed=false;for(const p of all.plans.filter(p=>included.has(p.nodeId))){
+    for(const match of p.markdown.matchAll(/^redirect:\s*(\S+)/gm)){
+      const target=progressionNodes.find(n=>n.id===match[1]||n.slug===match[1]);
+      if(target&&!included.has(target.id)){included.add(target.id);changed=true;}
+    }
+  }}
+  const nodes=progressionNodes.filter(n=>included.has(n.id));
+  const plans = [];
+  for (const p of all.plans.filter(p => nodes.some(n => n.id === p.nodeId))) {
+    // Incomplete neighbours do not prevent launching a valid selected lesson.
+    try { plans.push(await previewPlan(p.id, all)); } catch { /* reported if requested */ }
+  }
+  return {...selected, scopeId:start.parentId || start.id,
+    nodes:nodes.map(n=>({id:n.id,slug:n.slug,title:n.title,topic:n.parentId,order:n.order ?? 0,supportedPhases:n.phases ?? [],nextConcepts:[]})), plans};
+}
+garage.get('/plans/:id/preview', handle(async (req, res) => res.json(await previewJourney(req.params.id))));
+// Capability is restricted to a single saved-plan snapshot and redeemed once.
+garage.post('/plans/:id/preview-ticket', handle(async (req, res) => {
+  const snapshot = await previewJourney(req.params.id);
+  const ticket = randomBytes(32).toString('base64url');
+  const tickets = db().collection('garage_preview_tickets');
+  await tickets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await tickets.insertOne({ ticket, snapshot, expiresAt: new Date(Date.now() + 120000) });
+  res.json({ ticket });
+}));
+garage.post('/preview-tickets/redeem', handle(async (req, res) => {
+  if (typeof req.body.ticket !== 'string') return res.status(400).json({error:'Missing preview ticket.'});
+  const record = await db().collection('garage_preview_tickets').findOneAndDelete({ ticket: req.body.ticket, expiresAt: { $gt: new Date() } });
+  if (!record) return res.status(403).json({error:'Preview link expired or was already used. Save and try again from Garage.'});
+  res.json(record.snapshot);
+}));
+
 garage.get('/nodes/:id', handle(async (req, res) => {
   const node = await db().collection('garage_nodes').findOne({ id: req.params.id });
   if (!node) return res.status(404).json({ error: 'Node not found' });
@@ -210,6 +266,9 @@ garage.get('/concepts/:id', handle(async (req, res) => {
   const nodes = db().collection('garage_nodes');
   const node = await nodes.findOne({ id: req.params.id });
   if (!node) return res.status(404).json({ error: 'Not found' });
+  const records = await allRecords();
+  const savedPlans = [];
+  for (const p of records.plans.filter(p => p.nodeId === node.id)) { try { savedPlans.push(await previewPlan(p.id,records)); } catch { /* unavailable when requested */ } }
   // Next sibling by order (used by session-manager for goTo link)
   const nextSibling = await nodes.findOne(
     { parentId: node.parentId, kind: 'concept', order: { $gt: node.order } },
@@ -221,6 +280,8 @@ garage.get('/concepts/:id', handle(async (req, res) => {
     title:            node.title,
     topic:            node.parentId,
     supportedPhases:  node.phases ?? [],
+    garagePlans: savedPlans,
+    garageAliases:Object.fromEntries(records.nodes.filter(n=>n.progressionId===node.progressionId).map(n=>[n.slug||n.id,n.id])),
     nextConcepts:     nextSibling ? [nextSibling.id] : [],
     prerequisites:    node.prerequisites ?? [],
   });
@@ -286,7 +347,7 @@ garage.put('/:kind/:id', handle(async (req, res) => {
   const doc = { ...body, id: req.params.id } as RecordData;
   const errors = validateShape(kind, doc);
   if (!errors.length) errors.push(...validateLinks(kind, doc, await allRecords()));
-  if (errors.length) return res.status(422).json({ error: errors.join('\n') });
+  if (errors.length) throw new Error(errors.join('\n'));
   const current = await collection(kind).findOne({ id: doc.id });
   const saved = { ...doc, updatedAt: new Date().toISOString() };
   if (current) {

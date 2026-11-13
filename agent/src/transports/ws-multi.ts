@@ -1,3 +1,7 @@
+import {phaseForState} from '../learning/stateManagement.js';
+import {nextStateFor} from '../learning/what-is-next.js';
+import {selectNextConcept,withSessionActivity} from '../../../cms/packages/progression/dist/index.js';
+import {buildPlanFromMarkdown} from '../learning/plan-builder-v2.js';
 import {NotebookFiles, NotebookConflict} from '../notebooks.js';
 import {lp,cms} from '../api.js';
 import {testStates,testStages,testLearner,testOwner,type TestStage} from '../test-sessions.js';
@@ -83,6 +87,7 @@ export class MultiSessionServer {
   start(sm: SessionManager): void {
     const notebooks = new NotebookFiles();
     const access = new Map<string,{studentId:string;ticket:string}>();
+    const previewOwners=new Map<string,{owner:string;expires:number}>();
     async function testIdentity(req:IncomingMessage){
       const response=await fetch(`${process.env.ERP_URL??'http://localhost:32005'}/me`,{headers:{Authorization:req.headers.authorization??''},signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw new Error('Please sign in to test a concept.');
@@ -91,6 +96,8 @@ export class MultiSessionServer {
     }
     async function authenticate(req:IncomingMessage,studentId:string){
       const owner=testOwner(studentId);
+      const preview=previewOwners.get(req.headers.authorization?.replace(/^Bearer /,'')??'');
+      if(owner&&preview?.owner===owner&&preview.expires>Date.now())return;
       if(owner){if(await testIdentity(req)!==owner)throw new Error('This test belongs to another user.');return;}
 
       const base=process.env.ERP_URL??'http://localhost:32005';
@@ -117,17 +124,25 @@ export class MultiSessionServer {
           res.end(JSON.stringify(concepts.map(c=>({id:c.id,title:c.title,stages:testStages(c)}))));
         }catch(e){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:String(e)}));}return;
       }
-      if(req.method==='POST'&&req.url==='/test-sessions'){
+      if(req.method==='POST'&&(req.url==='/test-sessions'||req.url==='/garage-preview-sessions')){
         try{
-          const owner=await testIdentity(req);
-          const {conceptId,stage}=JSON.parse(await readBody(req)) as {conceptId:string;stage:TestStage};
+          const body=JSON.parse(await readBody(req));
+          const direct=req.url==='/garage-preview-sessions';
+          const owner=direct?randomBytes(12).toString('hex'):await testIdentity(req);
+          const garagePreview=direct ? await cms.post<import('../types.js').GaragePreview>('/garage/preview-tickets/redeem',{ticket:body.ticket}) : body.planId ? await cms.get<import('../types.js').GaragePreview>(`/garage/plans/${encodeURIComponent(body.planId)}/preview`) : undefined;
+          const conceptId=garagePreview?.nodeId ?? body.conceptId;
+          const stage=(garagePreview ? ({assess:'Assess',learn:'Learn',master:'Master'} as Record<string,string>)[garagePreview.phase] : body.stage) as TestStage;
+          if(!stage)throw new Error('This plan phase is not supported by tutor preview yet.');
+          if(garagePreview&&!buildPlanFromMarkdown(garagePreview.markdown).steps.length)throw new Error('Add numbered lesson steps before trying this plan.');
           const concept=await cms.get<Concept>(`/garage/concepts/${encodeURIComponent(conceptId)}`);
-          if(!testStages(concept).includes(stage))throw new Error('This stage is not available for this concept.');
+          if(!garagePreview&&!testStages(concept).includes(stage))throw new Error('This stage is not available for this concept.');
           const studentId=testLearner(owner);
-          const result=await sm.create({studentId,conceptId,forceState:testStates[stage]});
+          const result=await sm.create({studentId,conceptId,topicId:garagePreview?.scopeId,forceState:testStates[stage],garagePreview});
           const ticket=randomBytes(24).toString('base64url');access.set(result.sessionId,{studentId,ticket});
           res.writeHead(201,{'Content-Type':'application/json'});
-          res.end(JSON.stringify({...result,studentId,notebookId:result.sessionId,wsUrl:address(req,result.sessionId,ticket),test:{conceptId,stage},concept:{id:concept.id,title:concept.title}}));
+          const previewToken=direct?randomBytes(32).toString('base64url'):undefined;
+          if(previewToken)previewOwners.set(previewToken,{owner,expires:Date.now()+8*60*60*1000});
+          res.end(JSON.stringify({...result,previewToken,studentId,notebookId:result.sessionId,wsUrl:address(req,result.sessionId,ticket),test:{conceptId,stage},concept:{id:concept.id,title:concept.title}}));
         }catch(e){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:String(e)}));}return;
       }
 
@@ -159,6 +174,39 @@ export class MultiSessionServer {
         return;
       }
 
+      const previewNext = new URL(req.url??'/', 'http://local').pathname.match(/^\/sessions\/([^/]+)\/(next|continue)$/);
+      if(previewNext && (req.method==='GET'||req.method==='POST')){
+        try {
+          const stored=await lp.get<Session>(`/sessions/${encodeURIComponent(previewNext[1])}`);
+          await authenticate(req,stored.studentId);
+          const snapshot=stored.garagePreview;
+          if(!snapshot?.nodes)throw new Error('This session has no Garage journey snapshot. Start a new preview.');
+          const journeys=await lp.get<{id:string}[]>(`/students/${stored.studentId}/journeys`);
+          const nodes=(await Promise.all(journeys.map(j=>lp.get<import('../types.js').JourneyNode[]>(`/journey-nodes?journeyId=${j.id}`)))).flat();
+          const scope=snapshot.scopeId??snapshot.nodeId;
+          const concepts=snapshot.nodes.filter(n=>n.topic===scope||n.id===scope).map(n=>({...n,supportedPhases:n.supportedPhases??[]}));
+          const sessions=await lp.get<Session[]>(`/students/${stored.studentId}/sessions`);
+          const activeNodes=withSessionActivity(nodes,sessions);
+          const next=selectNextConcept(scope,concepts,new Map(activeNodes.map(n=>[n.conceptId,n])),activeNodes);
+          if(next.status==='continue'){
+            const target=snapshot.nodes.find(n=>n.id===next.conceptId);
+            const state=next.state==='not_assessed'&&!target?.supportedPhases?.includes('assess')?'learning':next.state;
+            const phase=phaseForState((['clarity','mastered'].includes(state)?nextStateFor(state as any,target?.supportedPhases??[]):state) as any);
+            if(!snapshot.plans?.some(p=>p.nodeId===next.conceptId&&p.phase===phase)){
+              res.setHeader('Content-Type','application/json');res.end(JSON.stringify({status:'unavailable',reason:`${target?.title??next.conceptId} has no saved ${phase} plan. Add it in Garage and launch a new preview.`}));return;
+            }
+          }
+          if(next.status!=='continue'||previewNext[2]==='next'){
+            res.setHeader('Content-Type','application/json');res.end(JSON.stringify(next.status==='continue'?{...next,topicId:scope,resumeSessionId:null}:next));return;
+          }
+          const target=snapshot.nodes.find(n=>n.id===next.conceptId);
+          const result=await sm.create({studentId:stored.studentId,conceptId:next.conceptId,topicId:scope,garagePreview:snapshot,
+            ...(next.state==='not_assessed'&&!target?.supportedPhases?.includes('assess')?{forceState:'learning'}:{})});
+          const ticket=randomBytes(24).toString('base64url');access.set(result.sessionId,{studentId:stored.studentId,ticket});
+          res.setHeader('Content-Type','application/json');res.end(JSON.stringify({...result,garageJourney:true,studentId:stored.studentId,topicId:scope,wsUrl:address(req,result.sessionId,ticket)}));
+        }catch(e){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:String(e)}));}return;
+      }
+
       if(req.method==='GET'&&req.url?.startsWith('/sessions/')){
         const id=decodeURIComponent(new URL(req.url,'http://local').pathname.split('/')[2]);
         try {
@@ -167,7 +215,7 @@ export class MultiSessionServer {
           const test=testOwner(stored.studentId)?{conceptId:stored.conceptId,stage:Object.entries(testStates).find(([,state])=>state===stored.conceptStateAtStart)?.[0]??'Learn'}:undefined;
           if(stored.status==='completed'){
             res.setHeader('Content-Type','application/json');
-            res.end(JSON.stringify({sessionId:id,test,studentId:stored.studentId,notebookId:stored.notebookId??id,resumed:true,completed:true,topicId:stored.originTopicId,wsUrl:''}));
+            res.end(JSON.stringify({sessionId:id,test,garageJourney:!!stored.garagePreview?.nodes,studentId:stored.studentId,notebookId:stored.notebookId??id,resumed:true,completed:true,topicId:stored.originTopicId,wsUrl:''}));
             return;
           }
           let activeId=id;
@@ -178,7 +226,7 @@ export class MultiSessionServer {
           let allowed=access.get(activeId);
           if(!allowed){allowed={studentId:stored.studentId,ticket:randomBytes(24).toString('base64url')};access.set(activeId,allowed);}
           res.setHeader('Content-Type','application/json');
-          res.end(JSON.stringify({sessionId:activeId,test,studentId:stored.studentId,topicId:stored.originTopicId,notebookId:sm.getAgent(activeId)?.ctx.session.notebookId??activeId,resumed:(sm.getAgent(activeId)?.ctx.session.history.length??0)>0,wsUrl:address(req,activeId,allowed.ticket)}));
+          res.end(JSON.stringify({sessionId:activeId,test,garageJourney:!!stored.garagePreview?.nodes,studentId:stored.studentId,topicId:stored.originTopicId,notebookId:sm.getAgent(activeId)?.ctx.session.notebookId??activeId,resumed:(sm.getAgent(activeId)?.ctx.session.history.length??0)>0,wsUrl:address(req,activeId,allowed.ticket)}));
         } catch(e){res.writeHead(403,{'Content-Type':'application/json'});res.end(JSON.stringify({error:String(e)}));}
         return;
       }

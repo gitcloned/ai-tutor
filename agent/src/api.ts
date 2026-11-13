@@ -15,6 +15,7 @@ async function req<T>(base: string, method: string, path: string, body?: unknown
 
 // Content from CMS (concepts, resources, questions)
 export const cms = {
+  post: <T>(path:string,body:unknown) => req<T>(CMS_BASE,'POST',path,body),
   get:   <T>(path: string)                => req<T>(CMS_BASE, 'GET',   path),
   patch: <T>(path: string, body: unknown) => req<T>(CMS_BASE, 'PATCH', path, body),
 };

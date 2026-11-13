@@ -83,3 +83,11 @@ node cms/scripts/import-syllabus.mjs /path/to/perfect-data.js --apply
 ```
 
 The first command is a dry run. The second creates IITJEE → JEE · Classes 11–12 in `prodigy_cms` via `GARAGE_API` (default `http://127.0.0.1:32001/garage`). It preserves subject/unit/chapter order, priorities, grades, and Advanced-only labels. Topic strings become leaf concepts, with duplicate titles within a chapter collapsed. All four authoring phases are enabled; no lessons, prerequisites, or resources are invented. Chapter outlines list their topics. Topic lists absent from the syllabus hierarchy are retained as `unplacedSourceTopics` on the progression for later placement. IDs are deterministic and existing records are skipped, so rerunning cannot overwrite author edits. The source file is unchanged.
+
+## Try a saved lesson with the tutor
+
+Use **Save & try with tutor** in the plan editor. The tutor starts automatically in a new tab without a student code or login. A one-use link, valid for two minutes, grants access only to the saved-plan preview. Preview access lasts eight hours or until the tutor server restarts; launch again from Garage afterward. Each launch creates a fresh test learner and starts directly at Assess, Learn, or Master; Get exam ready is not supported yet.
+
+Preview sessions capture all valid saved plans and selected questions for the chapter and its referenced prerequisites. They start at the selected phase, follow normal phase transitions and prerequisite return points, and offer Continue to the next eligible concept. Edits made afterward apply to the next preview. The snapshot is stored with sessions across phase changes and prerequisite hops. Missing plans produce an unavailable message; they do not fall back to older exported files. Legacy redirect slugs are resolved to Garage node IDs at runtime. Normal learning also loads saved Garage plans and continues through actively assigned topics within the subject.
+
+Local admin previews open the tutor on port 32000. For hosted environments, configure the admin build’s `VITE_TUTOR_URL` with the tutor application URL. No authentication credentials are passed in the URL.

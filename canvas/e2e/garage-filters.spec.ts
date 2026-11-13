@@ -1,0 +1,55 @@
+import {test,expect} from '@playwright/test';
+test('filters lesson plans and priority while preserving ancestors and collapse controls',async({page})=>{
+ const nodes=[{id:'subject',title:'Physics',kind:'chapter',groupType:'subject',parentId:null},{id:'chapter',title:'Motion',kind:'chapter',parentId:'subject'},{id:'a',title:'High with plan',kind:'concept',parentId:'chapter',priority:'A'},{id:'b',title:'Medium without plan',kind:'concept',parentId:'chapter',priority:'B'},{id:'c',title:'Low with plan',kind:'concept',parentId:'chapter',priority:'C'}].map((n,order)=>({...n,order,progressionId:'p',phases:['learn'],resources:[]}));
+ await page.route('**/garage/workspace',route=>route.fulfill({json:{objectives:[{id:'o',title:'Board'}],progressions:[{id:'p',objectiveId:'o',title:'Test progression'}],nodes,plans:[{id:'pa',nodeId:'a'},{id:'pc',nodeId:'c'}],concepts:[],resources:[]}}));
+ await page.goto('http://localhost:32006/admin/garage/objectives/o/progressions/p');
+ await expect(page.getByRole('link',{name:'High with plan',exact:true})).toBeVisible();
+ await page.getByLabel('Lesson plans',{exact:true}).selectOption('with');
+ await expect(page.getByRole('link',{name:'Medium without plan',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Low with plan',exact:true})).toBeVisible();
+ await page.getByLabel('Minimum priority',{exact:true}).selectOption('B');
+ await expect(page.getByRole('link',{name:'Low with plan',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'High with plan',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Collapse all',exact:true}).click();
+ await expect(page.getByRole('link',{name:'High with plan',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Expand all',exact:true}).click();
+ await expect(page.getByRole('link',{name:'High with plan',exact:true})).toBeVisible();
+ await page.getByLabel('Lesson plans',{exact:true}).selectOption('without');
+ await expect(page.getByRole('link',{name:'Medium without plan',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'High with plan',exact:true})).toHaveCount(0);
+ await page.getByLabel('Minimum priority',{exact:true}).selectOption('A');
+ await expect(page.getByText('No matching content.',{exact:true})).toBeVisible();
+});
+
+test('saves edited Garage markdown before opening tutor preview',async({page,context})=>{
+ const plan={id:'preview-plan',title:'Preview lesson',nodeId:'leaf',phase:'learn',markdown:'## 1 (Introduction)\n\nOriginal.',outline:'',scratchpad:'',questionResources:[]};
+ const workspace={database:'prodigy_cms',objectives:[{id:'o',title:'Board'}],progressions:[{id:'p',objectiveId:'o',title:'Preview progression'}],nodes:[{id:'leaf',title:'Preview concept',kind:'concept',progressionId:'p',parentId:null,phases:['learn'],resources:[],prerequisites:[]}],plans:[plan],concepts:[],resources:[]};
+ let saved='';
+ await page.route('**/garage/workspace',r=>r.fulfill({json:workspace}));
+ await page.route('**/garage/plans/preview-plan',async r=>{const doc=r.request().postDataJSON();saved=doc.markdown;Object.assign(plan,doc);await r.fulfill({json:plan});});
+ await page.route('**/garage/plans/preview-plan/preview-ticket',r=>r.fulfill({json:{ticket:'one-use-ticket'}}));
+ await context.route('http://localhost:32000/home?garagePreview=*',r=>r.fulfill({body:'Tutor preview handoff'}));
+ await page.goto('http://localhost:32006/admin/garage/objectives/o/progressions/p/nodes/leaf?tab=plans&document=plans:preview-plan&field=markdown');
+ await page.getByLabel('Document editor').fill('## 1 (Introduction)\n\nFresh Garage content.');
+ const popupPromise=context.waitForEvent('page');
+ await page.getByRole('button',{name:'Save & try with tutor',exact:true}).click();
+ const popup=await popupPromise;
+ await expect(popup).toHaveURL('http://localhost:32000/home?garagePreview=1#ticket=one-use-ticket');
+ expect(saved).toContain('Fresh Garage content.');
+ await expect(page.getByRole('status')).toHaveText('Saved');
+ await popup.close();
+});
+
+test('Garage handoff starts automatically without a learner login',async({page})=>{
+ let launches=0;
+ await page.route('**/garage-preview-sessions',async route=>{
+   launches++;expect(route.request().postDataJSON()).toEqual({ticket:'launch-ticket'});
+   await route.fulfill({json:{sessionId:'isolated-preview',previewToken:'preview-access',studentId:'test-owner-preview',wsUrl:'ws://localhost:32004',notebookId:'isolated-preview'}});
+ });
+ await page.route('**/sessions/isolated-preview',r=>r.fulfill({body:'Preview opened'}));
+ await page.goto('http://localhost:32000/home?garagePreview=1#ticket=launch-ticket');
+ await expect(page).toHaveURL('http://localhost:32000/sessions/isolated-preview');
+ expect(launches).toBe(1);
+ expect(await page.evaluate(()=>sessionStorage.getItem('prodigy-garage-preview-token-isolated-preview'))).toBe('preview-access');
+ await expect(page.getByLabel('Student access code',{exact:true})).toHaveCount(0);
+});

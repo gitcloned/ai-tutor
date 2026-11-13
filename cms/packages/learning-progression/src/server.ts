@@ -28,7 +28,7 @@ app.use((_req, res, next) => {
 });
 app.options('*', (_req, res) => { res.sendStatus(204); });
 
-app.use(express.json());
+app.use(express.json({limit:'2mb'}));
 
 type AsyncHandler = (req: express.Request, res: express.Response, next: express.NextFunction) => Promise<unknown>;
 function wrap(fn: AsyncHandler): express.RequestHandler {
@@ -412,7 +412,17 @@ app.get('/students/:studentId/topics/:topicId/next', wrap(async (req, res) => {
     LearningJourneyNode.find({journeyId:jt.journeyId}).lean(),
     Session.find({studentId}).lean(),
   ]);
-  res.json(await resolveTopicContinuation(topicId,nodes,sessions));
+  const current=await resolveTopicContinuation(topicId,nodes,sessions);
+  if(current.status!=='completed')return res.json(current);
+  // Leaf assignments still belong to the same subject journey. Continue only
+  // through actively assigned topics, never arbitrary CMS siblings.
+  const assigned=await LearningJourneyTopic.find({journeyId:jt.journeyId,sourceClassIds:{$not:{$size:0}}}).sort({assignedAt:1,topicId:1}).lean();
+  for(const topic of assigned){
+    if(topic.topicId===topicId)continue;
+    const next=await resolveTopicContinuation(topic.topicId,nodes,sessions);
+    if(next.status==='continue')return res.json(next);
+  }
+  res.json(current);
 }));
 
 // ── Journey nodes ──────────────────────────────────────────────────────────────

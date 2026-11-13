@@ -39,6 +39,9 @@ export async function request<T>(path:string,body?:unknown,service:Service='erp'
       const token=await adultToken();if(token)headers.Authorization=`Bearer ${token}`;
     }else {
       const identity=readIdentity();if(identity?.token)headers.Authorization=`Bearer ${identity.token}`;
+      const previewSession=path.match(/^\/(?:sessions|notebooks)\/([^/?]+)/)?.[1];
+      const previewToken=service==='agent'&&previewSession?sessionStorage.getItem('prodigy-garage-preview-token-'+previewSession):null;
+      if(previewToken)headers.Authorization=`Bearer ${previewToken}`;
     }
     const serialized=body===undefined?undefined:JSON.stringify(body);
     const response=await fetch(apiBase(service)+path,{keepalive:!!options?.keepalive&&new Blob([serialized??'']).size<60000,method:method??(body===undefined?'GET':path==='/me'?'PATCH':'POST'),headers,body:serialized,signal:controller.signal});

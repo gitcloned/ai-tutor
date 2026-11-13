@@ -4,6 +4,7 @@ import {update_step, resolvePendingRedirect} from '../tools/plan.js';
 import {transitionState} from '../tools/state.js';
 import type {AgentContext} from '../context.js';
 vi.mock('../api.js',()=>({lp:{patch:vi.fn().mockResolvedValue({})},cms:{}}));
+vi.mock('../context.js',()=>({loadPractice:vi.fn().mockResolvedValue(undefined)}));
 vi.mock('../tools/state.js',()=>({transitionState:vi.fn()}));
 vi.mock('../learning/stateManagement.js',()=>({buildConceptPlan:()=>({plan:[{id:'lesson',type:'step',status:'in_progress',content:{instruction:'Teach graphing'},ifCorrect:null,ifWrong:null}],models:[]})}));
 vi.mock('../learning/modelPrompt.js',()=>({buildModelPrompt:()=>''}));

@@ -11,10 +11,10 @@ import type { AgentContext } from '../context.js';
 import type { Concept, JourneyNode, PlanHistoryEntry, Session } from '../types.js';
 import { CS } from '../types.js';
 import { lp, cms } from '../api.js';
-import { buildConceptPlan } from '../learning/stateManagement.js';
+import { buildConceptPlan, withPreview } from '../learning/stateManagement.js';
 import { buildModelPrompt } from '../learning/modelPrompt.js';
 import { whatIsNext } from '../learning/what-is-next.js';
-import { createSession } from '../context.js';
+import { createSession, loadPractice } from '../context.js';
 
 // ── redirectToPrereq ──────────────────────────────────────────────────────────
 
@@ -67,7 +67,7 @@ export async function redirectToPrereq(
   }
 
   // Fetch prereq concept and build its plan
-  const prereqConcept = await cms.get<Concept>(`/garage/concepts/${prereqConceptId}`);
+  const prereqConcept = withPreview(await cms.get<Concept>(`/garage/concepts/${prereqConceptId}`),ctx.session.garagePreview);
   const { plan: prereqPlan, models: prereqModels } = buildConceptPlan(prereqConcept, prereqNodeState);
 
   // Patch origin session with resumeFromStep so returnToOrigin can fast-forward the plan
@@ -80,6 +80,7 @@ export async function redirectToPrereq(
   const prereqSession = await createSession(
     ctx.session.studentId, prereqConceptId, prereqNode.id, prereqNodeState, observation,
     ctx.session.originTopicId,
+    ctx.session.garagePreview,
   );
 
   // Seed planHistory and teachingPlan on the prereq session
@@ -102,6 +103,7 @@ export async function redirectToPrereq(
 
   // Swap ctx to prereq
   prereqSession.notebookId = ctx.session.notebookId ?? ctx.session.id;
+  ctx.practice=await loadPractice(prereqNodeState,prereqConceptId,prereqSession);
   ctx.session     = prereqSession;
   ctx.concept     = prereqConcept;
   ctx.journeyNode = prereqNode;
@@ -127,7 +129,7 @@ export async function returnToOrigin(ctx: AgentContext, knownOriginId?: string):
   if (!originNode) return false;
 
   // Fetch origin concept and find origin session first — they determine which plan to restore.
-  const originConcept = await cms.get<Concept>(`/garage/concepts/${originConceptId}`);
+  const originConcept = withPreview(await cms.get<Concept>(`/garage/concepts/${originConceptId}`),ctx.session.garagePreview);
 
   // Find the origin session by studentId + conceptId + status=started.
   const originSessions = await lp.get<Session[]>(
@@ -207,6 +209,7 @@ export async function returnToOrigin(ctx: AgentContext, knownOriginId?: string):
 
   // Swap ctx to origin
   originSession.notebookId = ctx.session.notebookId ?? ctx.session.id;
+  ctx.practice=await loadPractice(restoredState,originConceptId,originSession);
   ctx.session     = originSession;
   ctx.concept     = originConcept;
   ctx.journeyNode = originNode;

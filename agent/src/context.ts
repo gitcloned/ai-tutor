@@ -3,7 +3,7 @@ import type { Concept, Session, JourneyNode, Memory, ConceptState, PlanStep, Pla
 import type { ImageBlob }   from './medium/modalities/input/types.js';
 import { CS }               from './types.js';
 import { whatIsNext, isTransitionState } from './learning/what-is-next.js';
-import { buildConceptPlan } from './learning/stateManagement.js';
+import { buildConceptPlan, withPreview, phaseForState } from './learning/stateManagement.js';
 import { buildModelPrompt } from './learning/modelPrompt.js';
 import { PracticeExercise } from './learning/practiceExercise.js';
 import { hasStateQuestionsJson, loadStateQuestionsFromJson } from './learning/plan-builder-v2.js';
@@ -44,12 +44,15 @@ export async function buildContext(
   conceptId:      string,
   journeyNodeId:  string,
   originTopicId?: string | null,
+  garagePreview?: import('./types.js').GaragePreview,
 ): Promise<AgentContext> {
   const [concept, journeyNode, memories] = await Promise.all([
     cms.get<Concept>(`/garage/concepts/${conceptId}`),
     lp.get<JourneyNode>(`/journey-nodes/${journeyNodeId}`),
     lp.get<Memory[]>(`/students/${studentId}/memories?conceptId=${conceptId}`),
   ]);
+
+  if (garagePreview) Object.assign(concept,withPreview(concept,garagePreview));
 
   // ── Paused waiting for a prereq ──────────────────────────────────────────────
   if (journeyNode.state === CS.LEARN_PRE_REQ_BEFORE && journeyNode.preReqToLearn) {
@@ -58,7 +61,7 @@ export async function buildContext(
     );
     const prereqNode = followPrerequisite(journeyNode,prereqNodes);
     if (prereqNode) {
-      return buildContext(studentId, journeyNode.preReqToLearn, prereqNode.id, originTopicId);
+      return buildContext(studentId, journeyNode.preReqToLearn, prereqNode.id, originTopicId, garagePreview);
     }
     // prereq node missing — fall through and start fresh for current concept
   }
@@ -71,6 +74,7 @@ export async function buildContext(
     const { plan: freshPlan, models } = buildConceptPlan(concept, journeyNode.state);
     const modelPrompt = buildModelPrompt(models);
     const session = resumableSession(sessions,{id:journeyNodeId,state:journeyNode.state}) ?? await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId);
+    if (garagePreview) { session.garagePreview=garagePreview; await lp.patch(`/sessions/${session.id}`,{garagePreview}); }
     const savedPlan=[...session.planHistory].reverse().find(entry=>entry.conceptId===concept.id)?.plan;
     const plan=savedPlan?.length?savedPlan:freshPlan;
     if (session.planHistory.length === 0) {
@@ -103,14 +107,14 @@ export async function buildContext(
         await lp.patch(`/journey-nodes/${nextNode.id}`, move.updateToNextNode);
         Object.assign(nextNode, move.updateToNextNode);
       }
-      return buildContext(studentId, move.nextConceptId, nextNode.id, originTopicId);
+      return buildContext(studentId, move.nextConceptId, nextNode.id, originTopicId, garagePreview);
     }
   }
 
   // advance-state: node state already updated above; create fresh session for new phase
   const { plan, models } = buildConceptPlan(concept, journeyNode.state);
   const modelPrompt = buildModelPrompt(models);
-  const session = await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId);
+  const session = await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId, garagePreview);
   const previous=(await lp.get<Session[]>(`/students/${studentId}/sessions?conceptId=${conceptId}&status=completed`))
     .filter(s=>s.journeyNodeId===journeyNodeId&&s.status==='completed')
     .sort((a,b)=>sessionActivity(b)-sessionActivity(a))[0];
@@ -130,6 +134,14 @@ export async function buildContext(
  * Returns undefined if practice is not applicable.
  */
 export async function loadPractice(state: ConceptState, conceptId: string, session: Session): Promise<PracticeExercise | undefined> {
+  const phase=phaseForState(state);
+  const snapshot=session.garagePreview;
+  const concept=snapshot?null:await cms.get<Concept>(`/garage/concepts/${conceptId}`);
+  const sources=snapshot?(snapshot.plans??[snapshot]):concept?.garagePlans;
+  if(sources){
+    const saved=sources.find(p=>p.nodeId===conceptId&&p.phase===phase);
+    return saved?.questions.length?new PracticeExercise(saved.questions,session.questionProgress??[],session.id):undefined;
+  }
   if (!hasStateQuestionsJson(conceptId, state)) return undefined;
   const questions = loadStateQuestionsFromJson(conceptId, state);
   if (!questions.length) return undefined;
@@ -143,9 +155,11 @@ export async function createSession(
   state:                  ConceptState,
   observationToStartWith?: string,
   originTopicId?:          string | null,
+  garagePreview?: import('./types.js').GaragePreview,
 ): Promise<Session> {
   const now = new Date().toISOString();
   return lp.post<Session>('/sessions', {
+    ...(garagePreview ? {garagePreview} : {}),
     ...(observationToStartWith ? { observationToStartWith } : {}),
     ...(originTopicId         ? { originTopicId }          : {}),
     studentId, conceptId, journeyNodeId,

@@ -38,6 +38,7 @@ export interface CreateSessionOptions {
   resumeSessionId?: string;
   /** Override node state (local testing only). */
   forceState?:      string;
+  garagePreview?: import('./types.js').GaragePreview;
 }
 
 export class SessionManager {
@@ -113,7 +114,8 @@ export class SessionManager {
       node.state = forceState as JourneyNode['state'];
     }
 
-    const agent   = await newAgent(studentId, conceptId, node.id, resolvedTopicId);
+    const garagePreview = opts.garagePreview ?? (resumeSessionId ? (await lp.get<Session>(`/sessions/${resumeSessionId}`)).garagePreview : undefined);
+    const agent   = await newAgent(studentId, conceptId, node.id, resolvedTopicId, garagePreview);
     const resumed = agent.ctx.session.history.length > 0;
     if (!agent.ctx.session.notebookId) {
       agent.ctx.session.notebookId = agent.ctx.session.id;

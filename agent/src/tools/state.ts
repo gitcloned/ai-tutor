@@ -70,6 +70,7 @@ export async function transitionState(ctx: AgentContext): Promise<boolean> {
         newState,
         undefined,
         ctx.session.originTopicId,
+        ctx.session.garagePreview,
       );
 
       const { plan, models } = buildConceptPlan(ctx.concept, newState);
@@ -100,7 +101,7 @@ export async function transitionState(ctx: AgentContext): Promise<boolean> {
       ctx.session     = newSession;
       ctx.plan        = plan;
       ctx.modelPrompt = buildModelPrompt(models);
-      if (practice) ctx.practice = practice;
+      ctx.practice = practice;
 
       return true;
     }

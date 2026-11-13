@@ -15,6 +15,8 @@ export default function GaragePages() {
   const params = new URLSearchParams(location.search);
   const tab = params.get('tab') || 'outline';
   const subject = params.get('subject') || '';
+  const planFilter = params.get('plans') || '';
+  const minPriority = params.get('priority') || '';
   const browseView = params.get('view') === 'priority' ? 'priority' : 'unit';
   function browse(key: string, value: string) { const next = new URLSearchParams(location.search); value ? next.set(key,value) : next.delete(key); navigate(`${location.pathname}?${next}`); }
   const [data, setData] = useState<Workspace>();
@@ -114,12 +116,23 @@ export default function GaragePages() {
     return false;
   }
   const subjects = siblings.filter(n => groupType(n) === 'subject');
-  const visible = siblings.filter(n => !subject || under(n,subject));
+  const ranked = ['A','B','C','D'];
+  const candidates = siblings.filter(n => !subject || under(n,subject));
+  const matching = candidates.filter(n => {
+    const hasPlan = data?.plans.some(p => p.nodeId === n.id) ?? false;
+    const planMatch = !planFilter || n.kind === 'concept' && (planFilter === 'with' ? hasPlan : !hasPlan);
+    const rank = ranked.indexOf(n.priority || '');
+    const priorityMatch = !minPriority || (minPriority === 'Adv' ? n.priority === 'Adv' : minPriority === 'unset' ? !n.priority : rank >= 0 && rank <= ranked.indexOf(minPriority));
+    return planMatch && priorityMatch && (!search || n.title.toLowerCase().includes(search.toLowerCase()));
+  });
+  // Retain ancestor rows for context, without admitting their unmatched siblings.
+  const visible = candidates.filter(n => matching.some(m => under(m,n.id)));
+
   function tree(parent: string | null = null, depth = 0): React.ReactNode {
     return visible.filter(n=>(n.parentId || null)===parent && (!search || matches(n))).sort((a,b)=>a.order-b.order).map(n=>row(n,depth));
   }
   function row(n: Doc, depth: number): React.ReactNode {
-    const children=visible.filter(c=>c.parentId===n.id); const open=!collapsed.has(n.id)||!!search;
+    const children=visible.filter(c=>c.parentId===n.id); const open=!collapsed.has(n.id);
     const level=groupType(n);
     return <div key={n.id}><div className="gp-tree-row" style={{paddingLeft:12+depth*22}}>
       <button aria-label={`${open?'Collapse':'Expand'} ${n.title}`} disabled={!children.length} className="gp-expand" onClick={()=>setCollapsed(old=>{const next=new Set(old);next.has(n.id)?next.delete(n.id):next.add(n.id);return next;})}>{children.length ? open ? '⌄' : '›' : '·'}</button>
@@ -164,10 +177,16 @@ export default function GaragePages() {
         !node?<>
           <nav className="gp-subjects" aria-label="Subjects"><button className={!subject?'active':''} onClick={()=>browse('subject','')}>All subjects</button>{subjects.map(s=><button key={s.id} className={subject===s.id?'active':''} onClick={()=>browse('subject',s.id)}>{s.title}</button>)}</nav>
           <div className="gp-browse-controls"><input className="gp-search" aria-label="Search content" placeholder="Search chapters or concepts…" value={search} onChange={e=>setSearch(e.target.value)}/><div role="group" aria-label="Group content"><span>Group by</span><button className={browseView==='unit'?'active':''} onClick={()=>browse('view','unit')}>Unit</button><button className={browseView==='priority'?'active':''} onClick={()=>browse('view','priority')}>Priority</button></div></div>
-          <div className="gp-tree">{browseView==='unit'?tree(subject || null):Object.entries(priorities).map(([priority,label])=>{const items=priorityItems.filter(n=>(n.priority || '')===priority);return items.length?<section key={priority} className="gp-priority-group"><h2>{label}<small>{items.length} {items.length===1?'chapter / concept':'chapters / concepts'}</small></h2>{items.sort((a,b)=>a.order-b.order).map(n=>row(n,0))}</section>:null;})}{!siblings.length?<p className="gp-empty">Add a subject, unit, chapter or concept to begin.</p>:search&&!visible.some(n=>matches(n))?<p className="gp-empty">No matching content.</p>:null}</div>
+          <div className="gp-filter-controls">
+            <label>Lesson plans<select aria-label="Lesson plans" value={planFilter} onChange={e=>browse('plans',e.target.value)}><option value="">All nodes</option><option value="with">With lesson plans</option><option value="without">Without lesson plans</option></select></label>
+            <label>Minimum priority<select aria-label="Minimum priority" value={minPriority} onChange={e=>browse('priority',e.target.value)}><option value="">All priorities</option><option value="A">A · High only</option><option value="B">B · Medium and above</option><option value="C">C · Low and above</option><option value="D">D · Lowest and above</option><option value="Adv">Advanced only</option><option value="unset">Unassigned only</option></select></label>
+            <button onClick={()=>setCollapsed(new Set(siblings.map(n=>n.id)))}>Collapse all</button>
+            <button onClick={()=>setCollapsed(new Set())}>Expand all</button>
+          </div>
+          <div className="gp-tree">{browseView==='unit'?tree(subject || null):Object.entries(priorities).map(([priority,label])=>{const items=priorityItems.filter(n=>(n.priority || '')===priority);return items.length?<section key={priority} className="gp-priority-group"><h2>{label}<small>{items.length} {items.length===1?'chapter / concept':'chapters / concepts'}</small></h2>{items.sort((a,b)=>a.order-b.order).map(n=>row(n,0))}</section>:null;})}{!siblings.length?<p className="gp-empty">Add a subject, unit, chapter or concept to begin.</p>:!visible.length?<p className="gp-empty">No matching content.</p>:null}</div>
         </>:
         tab==='resources'?<><div className="gp-section-title"><div><h2>Resources for this content</h2><p>Reusable material selected for this progression.</p></div><div><button onClick={()=>begin('library')}>Add from library</button><button className="gp-primary" onClick={()=>begin('resources',resourceType || 'note')}>＋ Create resource</button></div></div><div className="gp-list">{selectedResources.filter(r=>!resourceType||r.type===resourceType).map((r:Doc)=><div className="gp-list-row" key={r.id}><Link to={editorUrl('resources',r)}><strong>{r.title}</strong><p>{r.type}</p></Link><button aria-label={`Remove ${r.title}`} onClick={()=>action(async()=>{await put('nodes',{...node,resources:node.resources.filter((id:string)=>id!==r.id)});await refresh();})}>Remove</button></div>)}{!selectedResources.some(r=>!resourceType||r.type===resourceType)&&<p className="gp-empty">{resourceType?`No ${resourceLabels[resourceType]?.toLowerCase() || 'resources'} attached yet.`:'Add a reference, note, video or question. You can reuse material from the library.'}</p>}</div></>:
-        tab==='plans'?<><div className="gp-section-title"><div><h2>Lesson plans</h2><p>One plan for each supported phase.</p></div><button onClick={()=>go(`${nodePath}?tab=details`)}>Manage phases</button></div><div className="gp-list">{node.phases.map((phase:string)=>{const plan=data.plans.find(p=>p.nodeId===node.id&&p.phase===phase);return <button className="gp-list-row" key={phase} onClick={()=>openPlan(phase)}><div><strong>{phases[phase]}</strong><p>{plan?'Draft lesson plan':'No lesson plan yet'}</p></div><span>{plan?'Open plan':'＋ Create plan'} <b>→</b></span></button>;})}{!node.phases.length&&<p className="gp-empty">Enable supported phases in Details when this content needs a lesson plan.</p>}</div></>:null}
+        tab==='plans'?<><div className="gp-section-title"><div><h2>Lesson plans</h2><p>One plan for each supported phase.</p></div><button onClick={()=>go(`${nodePath}?tab=details`)}>Manage phases</button></div><div className="gp-list">{node.phases.map((phase:string)=>{const plan=data.plans.find(p=>p.nodeId===node.id&&p.phase===phase);return <div key={phase}><button className="gp-list-row" onClick={()=>openPlan(phase)}><div><strong>{phases[phase]}</strong><p>{plan?'Draft lesson plan':'No lesson plan yet'}</p></div><span>{plan?'Open plan':'＋ Create plan'} <b>→</b></span></button></div>;})}{!node.phases.length&&<p className="gp-empty">Enable supported phases in Details when this content needs a lesson plan.</p>}</div></>:null}
       </main>}
       </div></div>
     </>}

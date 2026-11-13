@@ -26,8 +26,8 @@ const engine = new TurnEngine(tools, basePrompt);
 
 // ── Public interface ───────────────────────────────────────────────────────────
 
-export async function newAgent(studentId: string, conceptId: string, journeyNodeId: string, originTopicId?: string | null) {
-  const ctx = await buildContext(studentId, conceptId, journeyNodeId, originTopicId);
+export async function newAgent(studentId: string, conceptId: string, journeyNodeId: string, originTopicId?: string | null, garagePreview?: import('./types.js').GaragePreview) {
+  const ctx = await buildContext(studentId, conceptId, journeyNodeId, originTopicId, garagePreview);
 
   // Recover sessions saved at a return redirect before choosing the active skill.
   await resolvePendingRedirect(ctx);

@@ -8,7 +8,7 @@
 import { CS } from '../types.js';
 import type { ConceptState, Concept, PlanStep } from '../types.js';
 import { buildPlan }                            from './plan-builder.js';
-import { hasProbePlan, loadProbePlan, hasTeachPlan, loadTeachPlan, hasMasteryPlan, loadMasteryPlan } from './plan-builder-v2.js';
+import { buildPlanFromMarkdown, hasProbePlan, loadProbePlan, hasTeachPlan, loadTeachPlan, hasMasteryPlan, loadMasteryPlan } from './plan-builder-v2.js';
 
 export interface ConceptPlan {
   plan:   PlanStep[];
@@ -16,6 +16,16 @@ export interface ConceptPlan {
 }
 
 export function buildConceptPlan(concept: Concept, state: ConceptState): ConceptPlan {
+  const sources=concept.garagePreview ? (concept.garagePreview.plans ?? [concept.garagePreview]) : concept.garagePlans;
+  if (sources) {
+    const phase = phaseForState(state);
+    const saved=sources.find(p=>p.nodeId===concept.id&&p.phase===phase);
+    if(!saved)throw new Error(`No saved Garage ${phase} plan is available for ${concept.title}.`);
+    const aliases=concept.garagePreview?.nodes?Object.fromEntries(concept.garagePreview.nodes.map(n=>[n.slug||n.id,n.id])):concept.garageAliases??{};
+    const markdown=saved.markdown.replace(/^redirect:\s*(\S+)/gm,(_line,id)=>`redirect: ${aliases[id]??id}`);
+    const {steps,models}=buildPlanFromMarkdown(markdown);
+    return {plan:steps,models};
+  }
   switch (state) {
     case CS.NOT_ASSESSED:
       if (hasProbePlan(concept.id)) {
@@ -60,4 +70,14 @@ export function buildConceptPlan(concept: Concept, state: ConceptState): Concept
     default:
       throw new Error(`buildConceptPlan: unknown state "${state}" for concept "${concept.id}"`);
   }
+}
+
+export function phaseForState(state:ConceptState):string {
+  return state===CS.NOT_ASSESSED||state===CS.ASSESSING?'assess':state===CS.LEARNING?'learn':state===CS.CLARITY||state===CS.MASTERING?'master':'getExamReady';
+}
+export function withPreview(concept:Concept, snapshot?:import('../types.js').GaragePreview):Concept {
+  if(!snapshot)return concept;
+  const saved=snapshot.nodes?.find(n=>n.id===concept.id);
+  if(snapshot.nodes&&!saved)throw new Error('Concept is outside this preview snapshot.');
+  return {...concept,...saved,garagePreview:snapshot};
 }

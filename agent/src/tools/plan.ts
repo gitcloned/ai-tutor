@@ -1,3 +1,4 @@
+import {loadPractice} from '../context.js';
 import type { Tool } from './index.js';
 import type { ConceptState } from '../types.js';
 import { CS }                from '../types.js';
@@ -160,6 +161,9 @@ export const update_step: Tool = {
         if (isTransitionState(targetState)) {
           // Transition state — rebuild plan and continue within this session.
           const { plan, models } = buildConceptPlan(ctx.concept, targetState);
+          ctx.session.questionProgress=[];
+          ctx.practice=await loadPractice(targetState,ctx.concept.id,ctx.session);
+          await lp.patch(`/sessions/${ctx.session.id}`,{questionProgress:[]});
           ctx.plan        = plan;
           ctx.modelPrompt = buildModelPrompt(models);
           ctx.session.planHistory.push({ conceptId: ctx.concept.id, conceptTitle: ctx.concept.title, plan, startedAt: new Date().toISOString() });

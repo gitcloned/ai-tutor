@@ -4,8 +4,8 @@ import type {CurriculumSubject} from './learning';
 import type {LessonBinding} from '../notebookStorage';
 
 type Concept={id:string;title:string;stages:string[]};
-export async function launchTest(conceptId:string,stage:string){
-  const session=await request<LessonBinding>('/test-sessions',{conceptId,stage},'agent');
+export async function launchTest(conceptId:string,stage:string,planId?:string){
+  const session=await request<LessonBinding>('/test-sessions',{conceptId,stage,planId},'agent');
   sessionStorage.setItem('prodigy-journey-lesson',JSON.stringify(session));
   sessionStorage.setItem('prodigy-session-'+session.sessionId,JSON.stringify(session));
   location.assign('/sessions/'+encodeURIComponent(session.sessionId));
@@ -28,4 +28,28 @@ export default function TestConcept(){
     <button className="j-primary" disabled={busy||!concept||!stage} onClick={async()=>{setBusy(true);setError('');try{await launchTest(concept!.id,stage);}catch(e){setError((e as Error).message);setBusy(false);}}}>{busy?'Starting…':'Start test session'}</button>
     <a className="j-link" href="/test-session">Connect to a tutor address</a>
   </div>;
+}
+
+export function GaragePlanPreview({planId}:{planId:string}){
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  return <section><p>Try the saved Garage lesson with a fresh test learner. Your children’s progress is unaffected.</p>{error&&<p role="alert">{error}</p>}<button className="j-primary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await launchTest('','',planId);}catch(e){setError((e as Error).message);setBusy(false);}}}>{busy?'Starting…':'Start lesson preview'}</button></section>;
+}
+
+let directPreview:Promise<void>|undefined;
+export function DirectGaragePreview(){
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    if(!directPreview)directPreview=(async()=>{
+      const ticket=new URLSearchParams(location.hash.slice(1)).get('ticket');
+      history.replaceState(null,'',location.pathname+location.search);
+      if(!ticket)throw new Error('Preview link expired. Return to Garage and Save & try with tutor again.');
+      const session=await request<LessonBinding&{previewToken:string}>('/garage-preview-sessions',{ticket},'agent');
+      sessionStorage.setItem('prodigy-garage-preview-token-'+session.sessionId,session.previewToken);
+      sessionStorage.setItem('prodigy-journey-lesson',JSON.stringify(session));
+      sessionStorage.setItem('prodigy-session-'+session.sessionId,JSON.stringify(session));
+      location.replace('/sessions/'+encodeURIComponent(session.sessionId));
+    })();
+    directPreview.catch(e=>setError(e.message));
+  },[]);
+  return <main className="journey"><h1>Lesson preview</h1>{error?<p role="alert">{error}</p>:<p role="status">Starting your tutor…</p>}</main>;
 }

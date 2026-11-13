@@ -77,14 +77,14 @@ export default function App() {
   const [finished,setFinished]=useState(!!binding?.completed),[nextLearning,setNextLearning]=useState<NextLearning|null>(null),[completionError,setCompletionError]=useState(''),[startingNext,setStartingNext]=useState(false),[completionRetry,setCompletionRetry]=useState(0);
   const isComplete=finished||lesson.completed;
   useEffect(()=>{
-    if(!isComplete||!binding||binding.test)return;
+    if(!isComplete||!binding||(binding.test&&!binding.garageJourney))return;
     let cancelled=false;
     setCompletionError('');
     void (async()=>{
       const fresh=await request<LessonBinding>('/sessions/'+encodeURIComponent(binding.sessionId),undefined,'agent');
       const topicId=fresh.topicId??binding.topicId;
       if(!topicId)throw new Error('Open Home to choose your next lesson.');
-      const next=await getNext(binding.studentId,topicId);
+      const next=binding.garageJourney?await request<NextLearning>('/sessions/'+encodeURIComponent(binding.sessionId)+'/next',undefined,'agent'):await getNext(binding.studentId,topicId);
       if(!cancelled)setNextLearning(next);
     })().catch(e=>{if(!cancelled)setCompletionError(e.message);});
     return()=>{cancelled=true;};
@@ -94,6 +94,13 @@ export default function App() {
     setStartingNext(true);setCompletionError('');
     try{
       await notebookSync.current?.save();
+      if(binding.garageJourney){
+        const session=await request<LessonBinding>('/sessions/'+encodeURIComponent(binding.sessionId)+'/continue',{},'agent');
+        if(!session.sessionId)throw new Error('No next lesson is available.');
+        const token=sessionStorage.getItem('prodigy-garage-preview-token-'+binding.sessionId);
+        if(token)sessionStorage.setItem('prodigy-garage-preview-token-'+session.sessionId,token);
+        lesson.disconnect();location.assign('/sessions/'+encodeURIComponent(session.sessionId));return;
+      }
       const next=await getNext(binding.studentId,nextLearning.topicId);
       if(next.status!=='continue'){setNextLearning(next);return;}
       const session=await request<{sessionId:string}>('/sessions',{studentId:binding.studentId,topicId:next.topicId,conceptId:next.conceptId,resumeSessionId:next.resumeSessionId},'agent');
@@ -188,14 +195,14 @@ export default function App() {
     {hasContent && <div className="canvas-caption"><span className="tiny-leaf"><Leaf size={14}/></span><span>Your thinking belongs here.</span></div>}
     {!lesson.follow&&hasContent&&<button className="follow-button" onClick={lesson.resumeFollowing}><Focus size={16}/>Back to the lesson</button>}
 
-    {isComplete&&!openingNotebook&&<div className="notebook-resume" role="status"><span>Lesson complete.</span><p>{binding?.test?'Test session complete. Restart or choose another concept from Home.':nextLearning?.status==='completed'?'You’ve completed this topic.':nextLearning?.status==='continue'?'Ready for your next step?':'Finding your next step…'}</p>{nextLearning?.status==='continue'&&<button className="primary" disabled={startingNext} onClick={()=>void continueLearning()}>{startingNext?'Opening…':['clarity','mastering'].includes(nextLearning.state)?(nextLearning.resumeSessionId?'Resume practice':'Start practice'):'Continue'} <ArrowUpRight size={18}/></button>}{(completionError||nextLearning?.status==='unavailable')&&<p role="alert">{completionError||(nextLearning?.status==='unavailable'?nextLearning.reason:'')} <button onClick={()=>setCompletionRetry(v=>v+1)}>Try again</button></p>}<button disabled={startingNext} onClick={()=>void leaveLesson()}>Back to Home</button></div>}
+    {isComplete&&!openingNotebook&&<div className="notebook-resume" role="status"><span>Lesson complete.</span><p>{binding?.test&&!binding.garageJourney?'Test session complete. Restart or choose another concept from Home.':nextLearning?.status==='completed'?'You’ve completed this topic.':nextLearning?.status==='continue'?'Ready for your next step?':'Finding your next step…'}</p>{nextLearning?.status==='continue'&&<button className="primary" disabled={startingNext} onClick={()=>void continueLearning()}>{startingNext?'Opening…':['clarity','mastering'].includes(nextLearning.state)?(nextLearning.resumeSessionId?'Resume practice':'Start practice'):'Continue'} <ArrowUpRight size={18}/></button>}{(completionError||nextLearning?.status==='unavailable')&&<p role="alert">{completionError||(nextLearning?.status==='unavailable'?nextLearning.reason:'')} <button onClick={()=>setCompletionRetry(v=>v+1)}>Try again</button></p>}<button disabled={startingNext} onClick={()=>void leaveLesson()}>Back to Home</button></div>}
     {!isComplete&&(openingNotebook||reviewNotebook||notebookError)&&<div className="notebook-resume" role="status">
       {openingNotebook?<span>Opening your notebook…</span>:notebookError?<><span>{notebookError}</span><button className="primary" onClick={()=>location.reload()}>Try again</button></>:<><span>Take a moment to look back.</span><button className="primary" onClick={()=>{setReviewNotebook(false);if(binding)tryConnect(binding.wsUrl);}}>Let’s start <ArrowUpRight size={18}/></button></>}
     </div>}
     <footer className="tutor-space" aria-label="Tutor and responses">
     <button className="canvas-back" aria-label="Go back" title="Go back" onClick={()=>{if(location.pathname.startsWith('/sessions/')){void leaveLesson();}else if(location.pathname==='/test-session'){lesson.disconnect();window.location.assign('/home');}else if(window.history.length>1)window.history.back();else window.location.assign('/home');}}><ArrowLeft size={18}/></button>
     <div className="lesson-tools">
-      <div className="lesson-title-row"><button className="notebook-button lesson-breadcrumb" aria-label="Lesson notebook" title="Lesson notebook" onClick={()=>setNotebook(!notebook)}><BookOpen size={17}/>{editor?<LessonName editor={editor}/>:<strong>Your canvas</strong>}</button>{binding?.test&&<div className="practice-test-controls"><span>Test · {binding.test.stage}</span><button disabled={startingNext} onClick={async()=>{setStartingNext(true);try{await launchTest(binding.test!.conceptId,binding.test!.stage);}catch(e){lesson.notify((e as Error).message);setStartingNext(false);}}}>Restart</button></div>}</div>
+      <div className="lesson-title-row"><button className="notebook-button lesson-breadcrumb" aria-label="Lesson notebook" title="Lesson notebook" onClick={()=>setNotebook(!notebook)}><BookOpen size={17}/>{editor?<LessonName editor={editor}/>:<strong>Your canvas</strong>}</button>{binding?.test&&!binding.garageJourney&&<div className="practice-test-controls"><span>Test · {binding.test.stage}</span><button disabled={startingNext} onClick={async()=>{setStartingNext(true);try{await launchTest(binding.test!.conceptId,binding.test!.stage);}catch(e){lesson.notify((e as Error).message);setStartingNext(false);}}}>Restart</button></div>}</div>
       <div className="lesson-tools-actions"><button className={`connection ${lesson.connected?'online':''}`} onClick={connectTutor} title="Tutor connection"><span/>{lesson.connected?'Connected':lesson.phase==='connecting'?'Connecting…':'Connect tutor'}</button>
 
     <div className="footer-utilities">{editor&&<CanvasControls editor={editor} fit={lesson.fit}/>}<button title="Export page" aria-label="Export page" onClick={exportPage}><Download size={16}/></button></div>

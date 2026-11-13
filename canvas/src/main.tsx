@@ -7,8 +7,10 @@ const root=createRoot(document.getElementById('root')!);
 function redirect(path:string){const url=new URL(path,location.origin);if(preview)url.searchParams.set('preview','1');location.replace(url.href);}
 async function boot(){
   const identity=readIdentity(),path=location.pathname.replace(/\/$/,'')||'/';
-  if(!identity&&path!=='/login'){redirect('/login'+(location.search.includes('join=')?'?join='+new URLSearchParams(location.search).get('join'):''));return;}
-  if(identity&&!preview){
+  const garageLaunch=path==='/home'&&new URLSearchParams(location.search).has('garagePreview');
+  const garageSession=path.startsWith('/sessions/')&&!!sessionStorage.getItem('prodigy-garage-preview-token-'+decodeURIComponent(path.split('/')[2]||''));
+  if(!identity&&!garageLaunch&&!garageSession&&path!=='/login'){redirect('/login'+(location.search.includes('join=')?'?join='+new URLSearchParams(location.search).get('join'):''));return;}
+  if(identity&&!preview&&!garageLaunch&&!garageSession){
     if(!identity.token){rememberIdentity(null);redirect('/login');return;}
     try{const profile=await request<any>('/me');refreshIdentity({...identity,...profile,type:profile.type==='student'?'student':'adult'} as Identity);}catch{root.render(<main style={{padding:32}}><p>We couldn’t verify your sign-in. Check your connection and try again.</p><button onClick={()=>location.reload()}>Try again</button><a href="/login" onClick={()=>rememberIdentity(null)}>Sign in again</a></main>);return;}
   }

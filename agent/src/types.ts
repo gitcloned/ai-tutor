@@ -64,7 +64,13 @@ export interface LessonStep {
   learningIndicator?: LessonIndicator;
 }
 
+export interface GaragePreview { id:string; nodeId:string; phase:string; markdown:string; questions:Question[]; scopeId?:string; nodes?: (Concept & {order:number})[]; plans?: GaragePreview[]; }
+
 export interface Concept {
+  garagePreview?: GaragePreview;
+  garagePlans?: GaragePreview[];
+  garageAliases?: Record<string,string>;
+  slug?:string;
   id:              string;
   title:           string;
   nextConcepts?:   string[];
@@ -104,6 +110,7 @@ export interface PlanHistoryEntry {
 }
 
 export interface Session {
+  garagePreview?: GaragePreview;
   createdAt?: string;
   notebookId?: string;
   id:                  string;

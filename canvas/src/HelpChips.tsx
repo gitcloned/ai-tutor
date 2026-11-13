@@ -37,5 +37,5 @@ export function HelpChips({editor,ready,turn,canRepeat,repeat,send}:{editor:Edit
     setVisible(false);if(!text)repeat();
   }
   if(!visible||!ready)return null;
-  return <aside className="help-chips" aria-label="Quick help"><div><button className="help-unsure" onClick={()=>choose('I’m not sure')}><CircleHelp size={15} aria-hidden="true"/>I’m not sure</button>{!activity&&<button className="help-understand" onClick={()=>choose('I understand')}><Check size={15} aria-hidden="true"/>I understand</button>}{canRepeat&&<button className="help-repeat" onClick={()=>choose()}><RotateCcw size={15} aria-hidden="true"/>Hear it again</button>}</div></aside>;
+  return <aside className="help-chips" aria-label="Quick help"><p className="coach-help-prompt">Want a hand?</p><div><button className="help-unsure" onClick={()=>choose('I’m not sure')}><CircleHelp size={15} aria-hidden="true"/>I’m not sure</button>{!activity&&<button className="help-understand" onClick={()=>choose('I understand')}><Check size={15} aria-hidden="true"/>I understand</button>}{canRepeat&&<button className="help-repeat" onClick={()=>choose()}><RotateCcw size={15} aria-hidden="true"/>Hear it again</button>}</div></aside>;
 }

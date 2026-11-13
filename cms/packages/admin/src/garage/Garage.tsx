@@ -33,9 +33,10 @@ function Markdown({ text }: { text: string }) {
     return line ? <p key={j}><Inline text={line} /></p> : <div className="cg-blank" key={j} />;
   })}</div>)}</div>;
 }
-type EditorProps = { embedded?: boolean; progression?: string; document?: { kind: Kind; id: string; field?: string }; onOpen?: (kind: Kind, doc: Doc, field: string) => void; onDirty?: (dirty: boolean) => void; onSaved?: () => void };
+type EditorProps = { workspace?: Workspace; onRefresh?: () => Promise<Workspace>; embedded?: boolean; progression?: string; document?: { kind: Kind; id: string; field?: string }; onOpen?: (kind: Kind, doc: Doc, field: string) => void; onDirty?: (dirty: boolean) => void; onSaved?: () => void };
 export default function Garage(props: EditorProps = {}) {
-  const [workspace, setWorkspace] = useState<Workspace>();
+  const [localWorkspace, setWorkspace] = useState<Workspace>();
+  const workspace=props.workspace ?? localWorkspace;
   const [progressionId, setProgressionId] = useState(props.progression || localStorage.getItem('garage.progression') || '');
   const [selection, setSelection] = useState<{ kind: Kind; doc: Doc }>();
   const [draft, setDraft] = useState('');
@@ -57,8 +58,8 @@ export default function Garage(props: EditorProps = {}) {
   const initial = selection ? fieldValue(selection.doc, field) : '';
   const dirty = draft !== initial;
   const progression = workspace?.progressions.find(p => p.id === progressionId);
-  const refresh = async () => { const result = await request('/workspace'); setWorkspace(result); return result as Workspace; };
-  useEffect(() => { refresh().catch(e => setError(e.message)); }, []);
+  const refresh = async () => { if(props.onRefresh)return props.onRefresh(); const result = await request('/workspace'); setWorkspace(result); return result as Workspace; };
+  useEffect(() => { if(!props.workspace)refresh().catch(e => setError(e.message)); }, []);
   useEffect(() => {
     if (!workspace || !props.document) return;
     const { kind, id, field: routeField } = props.document;

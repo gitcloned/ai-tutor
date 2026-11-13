@@ -319,14 +319,14 @@ const VALID_STATES = [
 const TRANSITION_STATES = new Set(['assessing', 'learning', 'mastering', 'getting_exam_ready']);
 
 async function setupOne(studentId, conceptId, state, { topicHint, flushSessions, journeyCache }) {
-  // 1. Resolve concept from CMS
-  const concept = await cmsGet(`/concepts/${conceptId}`);
-  const topicId = topicHint ?? concept.topic ?? null;
-  if (!topicId) throw new Error(`Concept "${conceptId}" has no topic set in CMS. Pass --topic <id>.`);
+  // 1. Resolve concept from Garage
+  const concept = await cmsGet(`/garage/concepts/${conceptId}`);
+  const topicId = topicHint ?? concept.parentId ?? null;
+  if (!topicId) throw new Error(`Concept "${conceptId}" has no parentId in Garage. Pass --topic <id>.`);
 
-  // 2. Resolve subjectId from topic (cached)
+  // 2. Resolve subjectId from Garage topic tree (cached)
   if (!journeyCache.subjectByTopic.has(topicId)) {
-    const info = await cmsGet(`/topics/${topicId}/subject`);
+    const info = await cmsGet(`/garage/topics/${topicId}/subject`);
     journeyCache.subjectByTopic.set(topicId, info.subjectId);
   }
   const subjectId = journeyCache.subjectByTopic.get(topicId);

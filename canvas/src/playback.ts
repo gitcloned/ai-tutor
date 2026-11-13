@@ -149,6 +149,23 @@ type StreamDiagnostic = {
 export class AudioPlayer {
   onBlocked?:()=>void;
   private context:AudioContext|null=null;
+  private analyser:AnalyserNode|null=null;
+  private waveform=new Uint8Array(256);
+  private output():AudioNode {
+    const context=this.context!;
+    if(!this.analyser&&typeof context.createAnalyser==='function'){
+      this.analyser=context.createAnalyser();this.analyser.fftSize=256;
+      this.analyser.connect(context.destination);
+    }
+    return this.analyser??context.destination;
+  }
+  /** Actual output waveform; silent while paused, disconnected or buffering. */
+  sampleLevel():number {
+    if(this.context?.state!=='running'||!this.analyser)return 0;
+    this.analyser.getByteTimeDomainData(this.waveform);
+    let energy=0;for(const value of this.waveform)energy+=((value-128)/128)**2;
+    return Math.min(1,Math.sqrt(energy/this.waveform.length)*5);
+  }
   private streams:StreamDiagnostic[]=[];
   snapshot() {
     return {state:this.state,startupTargetMs:STARTUP_AUDIO_SECONDS*1000,
@@ -180,7 +197,7 @@ export class AudioPlayer {
     const buffer=await this.context!.decodeAudioData(bytes.buffer);
     if(signal.aborted) return;
     await new Promise<void>((resolve,reject)=>{
-      const source=this.context!.createBufferSource(); source.buffer=buffer; source.connect(this.context!.destination);
+      const source=this.context!.createBufferSource(); source.buffer=buffer; source.connect(this.output());
       const startTime=this.context!.currentTime;
       const timer=setInterval(()=>{if(!signal.aborted)progress?.(this.context!.currentTime-startTime,buffer.duration);},30);
       const stop=()=>{clearInterval(timer);source.onended=null;source.stop();source.disconnect();reject(new DOMException('Cancelled','AbortError'));};
@@ -225,7 +242,7 @@ export class AudioPlayer {
           const samples=pcmSamples(bytes.subarray(0,length));
           const buffer=context.createBuffer(1,samples.length,stream.sampleRate);
           buffer.copyToChannel(samples,0);
-          const source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);
+          const source=context.createBufferSource();source.buffer=buffer;source.connect(this.output());
           const now=context.currentTime;
           const start=Math.max(nextTime,now+(nextTime>now?0:0.1));
           if(nextTime&&nextTime<=now){
@@ -255,5 +272,5 @@ export class AudioPlayer {
       throw error;
     } finally {signal.removeEventListener('abort',stop);stop();}
   }
-  close() { void this.context?.close(); this.context=null; }
+  close() { this.analyser?.disconnect();this.analyser=null;void this.context?.close(); this.context=null; }
 }

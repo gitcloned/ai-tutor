@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Garage, { request, type Doc, type Kind, type Workspace } from './Garage';
 import './pages.css';
@@ -19,7 +20,10 @@ export default function GaragePages() {
   const minPriority = params.get('priority') || '';
   const browseView = params.get('view') === 'priority' ? 'priority' : 'unit';
   function browse(key: string, value: string) { const next = new URLSearchParams(location.search); value ? next.set(key,value) : next.delete(key); navigate(`${location.pathname}?${next}`); }
-  const [data, setData] = useState<Workspace>();
+  const {data, error: workspaceError, refetch, dataUpdatedAt} = useQuery<Workspace>({
+    queryKey:['garage-workspace'], queryFn:()=>request('/workspace'),
+    staleTime:30_000, refetchOnWindowFocus:false, retry:1,
+  });
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [search, setSearch] = useState('');
@@ -36,8 +40,12 @@ export default function GaragePages() {
   const resourceType = params.get('resourceType') || '';
   const selectedResources = (node?.resources || []).map((id:string) => data?.resources.find(r=>r.id===id)).filter(Boolean) as Doc[];
   const nodePath = `${progressionPath}/nodes/${nodeId}`;
-  const refresh = async () => { const next = await request('/workspace'); setData(next); return next as Workspace; };
-  useEffect(() => { refresh().catch(e => setError(e.message)); setSearch(''); setError(''); }, [location.pathname]);
+  const refresh = async () => (await refetch({throwOnError:true})).data!;
+  useEffect(() => {
+    setSearch(''); setError('');
+    // Revalidate older data on navigation without clearing the current workspace.
+    if(dataUpdatedAt && Date.now()-dataUpdatedAt>30_000)refresh().catch(e=>setError(e.message));
+  }, [location.pathname]);
   function go(url: string) { if (!dirty || window.confirm('Leave your unsaved changes? A recovery copy is kept in this browser.')) { setDirty(false); navigate(url); } }
   async function action(fn: () => Promise<void>) { setError(''); setBusy(true); try { await fn(); } catch (e: any) { setError(e.message); } finally { setBusy(false); } }
   async function put(kind: Kind, doc: Doc) { return request(`/${kind}/${doc.id}`, 'PUT', doc); }
@@ -101,38 +109,58 @@ export default function GaragePages() {
   if (!editor && node && tab === 'outline') editor = {kind:'nodes',id:node.id,field:'outline'};
   if (!editor && node && tab === 'details') editor = {kind:'nodes',id:node.id,field:'json'};
   const editorDoc = editor && data?.[editor.kind].find(d => d.id === editor!.id);
-  const siblings = data?.nodes.filter(n => n.progressionId === progressionId) || [];
-  function matches(n: Doc): boolean { return n.title.toLowerCase().includes(search.toLowerCase()) || siblings.some(c=>c.parentId === n.id && matches(c)); }
+  // Build once per workspace/progression. Traversals use IDs, never full-array scans.
+  const index = useMemo(() => {
+    const siblings = data?.nodes.filter(n => n.progressionId === progressionId) || [];
+    const byId = new Map(siblings.map(n => [n.id,n]));
+    const children = new Map<string|null,Doc[]>();
+    const ancestry = new Map<string,Set<string>>();
+    for (const n of siblings) {
+      const parent=n.parentId || null;
+      if(!children.has(parent))children.set(parent,[]);
+      children.get(parent)!.push(n);
+      const path=new Set<string>();let current:Doc|undefined=n;
+      while(current&&!path.has(current.id)){path.add(current.id);current=byId.get(current.parentId);}
+      ancestry.set(n.id,path);
+    }
+    for(const list of children.values())list.sort((a,b)=>a.order-b.order);
+    return {siblings,byId,children,ancestry,planned:new Set(data?.plans.map(p=>p.nodeId))};
+  },[data,progressionId]);
+  const {siblings}=index;
   function groupType(n: Doc): string {
     if (n.kind === 'concept') return 'concept';
     if (n.groupType) return n.groupType;
     if (!n.parentId) return 'subject';
-    const parent = siblings.find(p => p.id === n.parentId);
+    const parent = index.byId.get(n.parentId);
     return parent && !parent.parentId ? 'unit' : 'chapter';
   }
-  function under(n: Doc, id: string): boolean {
-    let current: Doc | undefined = n; const seen = new Set<string>();
-    while (current && !seen.has(current.id)) { if (current.id === id) return true; seen.add(current.id); current = siblings.find(p => p.id === current?.parentId); }
-    return false;
-  }
+  function under(n: Doc, id: string): boolean { return index.ancestry.get(n.id)?.has(id) ?? false; }
   const subjects = siblings.filter(n => groupType(n) === 'subject');
-  const ranked = ['A','B','C','D'];
-  const candidates = siblings.filter(n => !subject || under(n,subject));
-  const matching = candidates.filter(n => {
-    const hasPlan = data?.plans.some(p => p.nodeId === n.id) ?? false;
-    const planMatch = !planFilter || n.kind === 'concept' && (planFilter === 'with' ? hasPlan : !hasPlan);
-    const rank = ranked.indexOf(n.priority || '');
-    const priorityMatch = !minPriority || (minPriority === 'Adv' ? n.priority === 'Adv' : minPriority === 'unset' ? !n.priority : rank >= 0 && rank <= ranked.indexOf(minPriority));
-    return planMatch && priorityMatch && (!search || n.title.toLowerCase().includes(search.toLowerCase()));
-  });
-  // Retain ancestor rows for context, without admitting their unmatched siblings.
-  const visible = candidates.filter(n => matching.some(m => under(m,n.id)));
+  const {visible,visibleChildren,visibleIds} = useMemo(() => {
+    const ranked=['A','B','C','D'],query=search.toLowerCase();
+    const visibleIds=new Set<string>();
+    for(const n of siblings){
+      if(subject&&!index.ancestry.get(n.id)?.has(subject))continue;
+      const hasPlan=index.planned.has(n.id);
+      const planMatch=!planFilter || n.kind==='concept' && (planFilter==='with'?hasPlan:!hasPlan);
+      const rank=ranked.indexOf(n.priority || '');
+      const priorityMatch=!minPriority || (minPriority==='Adv'?n.priority==='Adv':minPriority==='unset'?!n.priority:rank>=0&&rank<=ranked.indexOf(minPriority));
+      if(!planMatch||!priorityMatch||(query&&!n.title.toLowerCase().includes(query)))continue;
+      for(const id of index.ancestry.get(n.id) || []){
+        if(!subject||index.ancestry.get(id)?.has(subject))visibleIds.add(id);
+      }
+    }
+    const visible=siblings.filter(n=>visibleIds.has(n.id));
+    const visibleChildren=new Map<string|null,Doc[]>();
+    for(const [parent,list] of index.children)visibleChildren.set(parent,list.filter(n=>visibleIds.has(n.id)));
+    return {visible,visibleChildren,visibleIds};
+  },[index,search,subject,planFilter,minPriority]);
 
   function tree(parent: string | null = null, depth = 0): React.ReactNode {
-    return visible.filter(n=>(n.parentId || null)===parent && (!search || matches(n))).sort((a,b)=>a.order-b.order).map(n=>row(n,depth));
+    return (visibleChildren.get(parent) || []).map(n=>row(n,depth));
   }
   function row(n: Doc, depth: number): React.ReactNode {
-    const children=visible.filter(c=>c.parentId===n.id); const open=!collapsed.has(n.id);
+    const children=visibleChildren.get(n.id) || []; const open=!collapsed.has(n.id);
     const level=groupType(n);
     return <div key={n.id}><div className="gp-tree-row" style={{paddingLeft:12+depth*22}}>
       <button aria-label={`${open?'Collapse':'Expand'} ${n.title}`} disabled={!children.length} className="gp-expand" onClick={()=>setCollapsed(old=>{const next=new Set(old);next.has(n.id)?next.delete(n.id):next.add(n.id);return next;})}>{children.length ? open ? '⌄' : '›' : '·'}</button>
@@ -141,10 +169,12 @@ export default function GaragePages() {
       {['chapter','concept'].includes(level) && <select className={`gp-priority priority-${n.priority || 'unset'}`} aria-label={`Priority for ${n.title}`} value={n.priority || ''} disabled={busy} onChange={e=>{const priority=e.target.value;action(async()=>{await put('nodes',{...n,priority});await refresh();});}}>{Object.entries(priorities).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select>}
     </div>{open&&tree(n.id,depth+1)}</div>;
   }
-  const priorityItems = visible.filter(n => ['chapter','concept'].includes(groupType(n)) && !visible.some(p => groupType(p)==='chapter' && p.id!==n.id && under(n,p.id)) && (!search || matches(n)));
+  const priorityItems = browseView!=='priority'?[]:visible.filter(n =>
+    ['chapter','concept'].includes(groupType(n)) && !Array.from(index.ancestry.get(n.id) || []).some(id =>
+      id!==n.id && visibleIds.has(id) && groupType(index.byId.get(id)!)==='chapter'));
   function workspaceTree(parent: string | null = null, depth = 0): React.ReactNode {
-    return siblings.filter(n=>(n.parentId || null)===parent).sort((a,b)=>a.order-b.order).map(n=>{
-      const hasChildren=siblings.some(c=>c.parentId===n.id);
+    return (index.children.get(parent) || []).map(n=>{
+      const hasChildren=!!index.children.get(n.id)?.length;
       const expanded=!collapsed.has(n.id) || !!node && n.id!==node.id && under(node,n.id);
       return <div key={n.id}><div className={`gp-nav-row ${nodeId===n.id?'selected':''}`} style={{paddingLeft:8+depth*14}}>
         <button aria-label={`${expanded?'Collapse':'Expand'} ${n.title}`} disabled={!hasChildren} onClick={()=>setCollapsed(old=>{const next=new Set(old);next.has(n.id)?next.delete(n.id):next.add(n.id);return next;})}>{hasChildren?expanded?'⌄':'›':'·'}</button>
@@ -153,7 +183,7 @@ export default function GaragePages() {
     });
   }
   const ancestors: Doc[] = []; let ancestor=node?.parentId;
-  while(ancestor && ancestors.length<30){const p=siblings.find(n=>n.id===ancestor);if(!p)break;ancestors.unshift(p);ancestor=p.parentId;}
+  while(ancestor && ancestors.length<30){const p=index.byId.get(ancestor);if(!p)break;ancestors.unshift(p);ancestor=p.parentId;}
   const invalid = data && ((objectiveId && !objective) || (progressionId && !progression) || (nodeId && !node) || (documentParam && !editorDoc));
   return <div className={`gp-app ${node ? 'gp-writing-page' : ''}`} onClickCapture={event=>{
     const link=(event.target as HTMLElement).closest('a');
@@ -161,7 +191,7 @@ export default function GaragePages() {
   }}>
     <header className="gp-header"><Link to={base} className="gp-brand">Prodigy<span>Content garage</span></Link><nav aria-label="Breadcrumb"><Link to={base}>Objectives</Link>{objective&&<><span>/</span><Link to={objectivePath}>{objective.title}</Link></>}{progression&&<><span>/</span><Link to={progressionPath}>{progression.title}</Link></>}{ancestors.map(a=><span key={a.id}>/ <Link to={`${progressionPath}/nodes/${a.id}`}>{a.title}</Link></span>)}{node&&<><span>/</span><Link to={nodePath}>{node.title}</Link></>}</nav></header>
     {error&&<div className="gp-error" role="alert">{error}<button onClick={()=>setError('')}>×</button></div>}
-    {!data?<div className="gp-page"><p>Loading your workspace…</p><button onClick={()=>action(async()=>{await refresh();})}>Retry</button></div>:invalid?<div className="gp-page"><h1>This content could not be found.</h1><Link to={base}>Return to objectives</Link></div>:<>
+    {!data?<div className="gp-page"><p>{workspaceError ? `Could not load your workspace: ${workspaceError.message}` : 'Loading your workspace…'}</p><button onClick={()=>action(async()=>{await refresh();})}>Retry</button></div>:invalid?<div className="gp-page"><h1>This content could not be found.</h1><Link to={base}>Return to objectives</Link></div>:<>
       <section className="gp-page-heading"><div><p className="gp-eyebrow">{node?'Content workspace':progression?'Progression':objective?'Objective':'Your workspace'}</p><h1>{node?.title || progression?.title || objective?.title || 'Objectives'}</h1><p className="gp-subtitle">{node?'Shape the outline, gather resources, then write the lesson plans.':progression?progression.audience || 'Organise the learning sequence. Open any item to start authoring.':objective?objective.description || 'Choose a progression to work on.':'Choose the purpose of the learning you’re building.'}</p></div>
         <div className="gp-actions">{!objective?<button className="gp-primary" onClick={()=>begin('objectives')}>＋ New objective</button>:!progression?<><button onClick={()=>go(editorUrl('objectives',objective,'json'))}>Edit objective</button><button className="gp-primary" onClick={()=>begin('progressions')}>＋ New progression</button></>:!node?<><button onClick={()=>go(editorUrl('progressions',progression,'json'))}>Settings</button><button onClick={()=>begin('import')}>Copy lesson</button><button onClick={download} disabled={busy}>Export</button><button className="gp-primary" onClick={()=>begin('nodes')}>＋ Add content</button></>:<><button onClick={()=>go(`${nodePath}?tab=details`)}>Details</button>{node.kind==='chapter'&&<button onClick={()=>begin('nodes')}>＋ Add child</button>}</>}</div>
       </section>
@@ -170,7 +200,7 @@ export default function GaragePages() {
       <div className="gp-node-content">
       {node&&<nav className="gp-tabs" aria-label="Content sections">{[['outline','Outline'],['resources','Resources'],...(leafConcept?[['plans','Lesson plans']]:[])].map(([key,label])=><Link className={tab===key?'active':''} key={key} to={`${nodePath}?tab=${key}`}>{label}{key==='resources'&&node.resources.length?<small>{node.resources.length}</small>:null}</Link>)}</nav>}
       {node&&tab==='resources'&&<nav className="gp-resource-tabs" aria-label="Resource types"><Link className={!resourceType?'active':''} to={`${nodePath}?tab=resources`}>All <small>{selectedResources.length}</small></Link>{Object.entries(resourceLabels).map(([type,label])=><Link key={type} className={resourceType===type?'active':''} to={`${nodePath}?tab=resources&resourceType=${type}`}>{label}<small>{selectedResources.filter(r=>r.type===type).length}</small></Link>)}</nav>}
-      {node&&!leafConcept&&(tab==='plans'||editor?.kind==='plans')?<div className="gp-page"><p className="gp-empty">Lesson plans belong to leaf concepts. Choose a concept in the tree to write its plans.</p></div>:editor&&editorDoc?<div className="gp-editor"><div className={`gp-editor-context ${!documentParam ? 'gp-context-hidden' : ''}`}><span>{editor.kind==='plans'?`Lesson plans / ${phases[editorDoc.phase]}`:editor.kind==='resources'?`Resource / ${editorDoc.title}`:tab==='details'||!node?'Settings':'Outline'}</span>{documentParam&&<Link to={node?`${nodePath}?tab=${tab}${resourceType?'&resourceType='+resourceType:''}`:progression?progressionPath:objectivePath}>← Back</Link>}</div><Garage key={`${editor.kind}:${editor.id}:${editor.field || ''}`} embedded progression={progressionId} document={editor} onDirty={setDirty} onSaved={()=>{refresh();}} onOpen={(kind,doc,field)=>navigate(editorUrl(kind,doc,field))}/></div>:
+      {node&&!leafConcept&&(tab==='plans'||editor?.kind==='plans')?<div className="gp-page"><p className="gp-empty">Lesson plans belong to leaf concepts. Choose a concept in the tree to write its plans.</p></div>:editor&&editorDoc?<div className="gp-editor"><div className={`gp-editor-context ${!documentParam ? 'gp-context-hidden' : ''}`}><span>{editor.kind==='plans'?`Lesson plans / ${phases[editorDoc.phase]}`:editor.kind==='resources'?`Resource / ${editorDoc.title}`:tab==='details'||!node?'Settings':'Outline'}</span>{documentParam&&<Link to={node?`${nodePath}?tab=${tab}${resourceType?'&resourceType='+resourceType:''}`:progression?progressionPath:objectivePath}>← Back</Link>}</div><Garage key={`${editor.kind}:${editor.id}:${editor.field || ''}`} embedded workspace={data} onRefresh={refresh} progression={progressionId} document={editor} onDirty={setDirty} onOpen={(kind,doc,field)=>navigate(editorUrl(kind,doc,field))}/></div>:
       <main className="gp-page">
         {!objective?<div className="gp-list">{data.objectives.map(o=><Link className="gp-list-row" key={o.id} to={`${base}/objectives/${o.id}`}><div><strong>{o.title}</strong><p>{o.description}</p></div><span>{data.progressions.filter(p=>p.objectiveId===o.id).length} progressions <b>→</b></span></Link>)}{!data.objectives.length&&<p className="gp-empty">Start by creating an objective, such as Board or IITJEE.</p>}</div>:
         !progression?<div className="gp-list">{data.progressions.filter(p=>p.objectiveId===objectiveId).map(p=><Link className="gp-list-row" key={p.id} to={`${objectivePath}/progressions/${p.id}`}><div><strong>{p.title}</strong><p>{p.audience || 'Audience not specified'}</p></div><span>{data.nodes.filter(n=>n.progressionId===p.id&&n.kind==='concept').length} concepts <b>→</b></span></Link>)}{!data.progressions.some(p=>p.objectiveId===objectiveId)&&<p className="gp-empty">Create a progression for the audience you want to teach.</p>}</div>:

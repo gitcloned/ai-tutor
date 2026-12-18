@@ -1,4 +1,4 @@
-export const kinds = ['objectives', 'progressions', 'concepts', 'nodes', 'resources', 'plans'] as const;
+export const kinds = ['objectives', 'progressions', 'concepts', 'nodes', 'resources', 'plans', 'teachers'] as const;
 export type Kind = typeof kinds[number];
 export type RecordData = { id: string; title: string; updatedAt?: string; [key: string]: any };
 export const phases = ['assess', 'learn', 'master', 'getExamReady'];
@@ -8,6 +8,19 @@ export function validateShape(kind: Kind, doc: RecordData): string[] {
   const errors: string[] = [];
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(doc.id)) errors.push('ID must contain only letters, numbers, hyphens or underscores.');
   if (typeof doc.title !== 'string' || !doc.title.trim()) errors.push('Title is required.');
+  if (kind === 'teachers') {
+    if (typeof doc.persona !== 'string' || !doc.persona.trim() || doc.persona.length > 1500) errors.push('Provide a persona of up to 1500 characters.');
+    const voice = doc.voice;
+    if (!['khan','sumeet'].includes(voice)) {
+      if (voice?.provider !== 'inworld') errors.push('Select Inworld as the voice provider.');
+      if (typeof voice?.model !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(voice.model)) errors.push('Enter a valid model ID.');
+      if (typeof voice?.voiceId !== 'string' || voice.voiceId.length > 256 || /\s/.test(voice.voiceId) ||
+          (!voice.voiceId && !['khan','sumeet'].includes(voice.alias))) errors.push('Enter a voice ID.');
+      if (voice && Object.keys(voice).some(k=>!['provider','model','voiceId','alias'].includes(k))) errors.push('Unexpected voice setting.');
+    }
+    if (doc.avatar != null && (typeof doc.avatar !== 'string' || !/^\/(images\/coach\/[a-zA-Z0-9_-]+\.(png|webp)|garage\/sprites\/[a-f0-9]{64}\.png)$/.test(doc.avatar))) errors.push('Use a local coach sprite sheet or null.');
+  }
+  if (kind === 'nodes' && doc.teacherIds !== undefined && (!strings(doc.teacherIds) || new Set(doc.teacherIds).size !== doc.teacherIds.length)) errors.push('teacherIds must be a list of unique teacher IDs.');
   if (kind === 'progressions' && typeof doc.objectiveId !== 'string') errors.push('Choose an objective.');
   if (kind === 'concepts' || kind === 'nodes') {
     if (!strings(doc.resources)) errors.push('resources must be an array of resource IDs.');
@@ -48,6 +61,7 @@ export function validateLinks(kind: Kind, doc: RecordData, all: Record<Kind, Rec
   const errors: string[] = [];
   const exists = (k: Kind, id: string) => all[k].find(d => d.id === id);
   const requireRef = (k: Kind, id: string) => { if (!exists(k, id)) errors.push(`Missing ${k} reference: ${id}`); };
+  if (kind === 'nodes') for (const id of doc.teacherIds ?? []) requireRef('teachers', id);
   if (kind === 'progressions') requireRef('objectives', doc.objectiveId);
   if (kind === 'concepts' || kind === 'nodes') for (const id of doc.resources) requireRef('resources', id);
   if (kind === 'concepts') for (const node of all.nodes.filter(n => n.conceptId === doc.id)) {
@@ -64,9 +78,14 @@ export function validateLinks(kind: Kind, doc: RecordData, all: Record<Kind, Rec
     if (doc.kind === 'concept' && all.nodes.some(n => n.parentId === doc.id)) errors.push('A concept must be a leaf. Move its children first.');
     if (doc.kind !== 'concept' && all.plans.some(p => p.nodeId === doc.id)) errors.push('Remove this concept’s plans before converting it to a group.');
     const nodes = all.nodes.filter(n => n.id !== doc.id).concat(doc);
-    for (const id of [doc.parentId, ...doc.prerequisites.map((p: any) => p.nodeId)].filter(Boolean)) {
-      const target = nodes.find(n => n.id === id);
-      if (!target || target.progressionId !== doc.progressionId) errors.push(`Node ${id} must belong to this progression.`);
+    // Parent must stay inside this progression so the tree remains intact.
+    if (doc.parentId) {
+      const parent = nodes.find(n => n.id === doc.parentId);
+      if (!parent || parent.progressionId !== doc.progressionId) errors.push(`Parent ${doc.parentId} must belong to this progression.`);
+    }
+    // Prerequisites may point to any existing node, including other progressions/grades.
+    for (const p of doc.prerequisites) {
+      if (!nodes.some(n => n.id === p.nodeId)) errors.push(`Prerequisite ${p.nodeId} does not exist.`);
     }
     for (const field of ['parentId', 'prerequisites']) {
       const visit = (id: string, seen: Set<string>): boolean => {

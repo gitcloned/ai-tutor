@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateShape, validateLinks, planErrors, type Kind, type RecordData } from './validation.js';
-const all = (): Record<Kind, RecordData[]> => ({ objectives: [{ id: 'o', title: 'Board' }], progressions: [{ id: 'p', title: 'Grade 9', objectiveId: 'o' }], concepts: [{ id: 'c', title: 'Linear equations', resources: ['q'] }], resources: [{ id: 'q', title: 'Question', type: 'question', data: { type: 'open', stem: 'Find y', score: 1, stepsToSolve: [], hints: [] } }], nodes: [], plans: [] });
+const all = (): Record<Kind, RecordData[]> => ({ teachers: [], objectives: [{ id: 'o', title: 'Board' }], progressions: [{ id: 'p', title: 'Grade 9', objectiveId: 'o' }], concepts: [{ id: 'c', title: 'Linear equations', resources: ['q'] }], resources: [{ id: 'q', title: 'Question', type: 'question', data: { type: 'open', stem: 'Find y', score: 1, stepsToSolve: [], hints: [] } }], nodes: [], plans: [] });
 const node = (id: string, extras = {}) => ({ id, title: id, kind: 'concept', conceptId: 'c', progressionId: 'p', parentId: null, resources: ['q'], phases: ['learn'], prerequisites: [], order: 0, ...extras });
 test('node resource selection must be a subset of shared concept', () => {
   const records = all(); records.resources.push({ id: 'q2', title: 'Other question' });
@@ -11,6 +11,12 @@ test('prerequisites cannot cycle or cross progressions', () => {
   const records = all(); records.nodes.push(node('a', { prerequisites: [{ nodeId: 'b' }] }));
   assert.match(validateLinks('nodes', node('b', { prerequisites: [{ nodeId: 'a' }] }), records).join(), /cycle/);
   records.nodes = [node('a', { progressionId: 'elsewhere' })];
+  assert.match(validateLinks('nodes', node('b', { parentId: 'a' }), records).join(), /this progression/);
+});
+test('prerequisites may cross progressions; parents may not', () => {
+  const records = all();
+  records.nodes = [node('a', { progressionId: 'elsewhere' })];
+  assert.equal(validateLinks('nodes', node('b', { prerequisites: [{ nodeId: 'a' }] }), records).join(), '');
   assert.match(validateLinks('nodes', node('b', { parentId: 'a' }), records).join(), /this progression/);
 });
 test('removing shared resources cannot break node selections', () => {

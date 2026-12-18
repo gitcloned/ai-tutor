@@ -15,6 +15,7 @@ export function useLesson(editor:Editor|null) {
   const [connectionError,setConnectionError]=useState(''),[successfulUrl,setSuccessfulUrl]=useState('');
   const connectTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const clearConnectTimer=()=>{if(connectTimer.current)clearTimeout(connectTimer.current);connectTimer.current=null;};
+  const [teacher,setTeacher]=useState<{title:string;avatar:string}|null>();
   const [phase,setPhase]=useState<Phase>('offline'); const [connected,setConnected]=useState(false);
   const [openCamera,setOpenCamera]=useState(false);
   const [caption,setCaption]=useState(''); const [question,setQuestion]=useState(''); const [title,setTitle]=useState('A little room to think');
@@ -106,6 +107,7 @@ export function useLesson(editor:Editor|null) {
       if(signal.aborted) return;
       record(`present:${block.kind}`);
       if(block.kind==='session') {
+        setTeacher(block.attrs.teacherName ? {title:block.attrs.teacherName,avatar:block.attrs.avatar} : null);
         nameLesson(block.content,block.attrs.sessionId,block.attrs.conceptId,block.attrs.notebookId);return;
       }
       if(block.kind==='question'){
@@ -210,7 +212,7 @@ export function useLesson(editor:Editor|null) {
     clearOpeningPractice();setConnectionError('');setCompleted(false);pendingPractice.current=null;
     try{url=normalizeTutorUrl(url);}catch(error){setConnectionError((error as Error).message);return false;}
     if(!player.current) return false;
-    clearConnectTimer();setConnected(false);
+    clearConnectTimer();setConnected(false);setTeacher(undefined);
     connectionVersion.current++;connectionPage.current=null;
     setEndedTurns(0);setIssue(null);narration.current=[];lastNarration.current=[];narrationBytes.current=0;setCanRepeat(false);
     clearSubmission();rewatching.current=false;setVideo(null);
@@ -312,5 +314,5 @@ export function useLesson(editor:Editor|null) {
     const media=safeMedia(url);if(!media||media.kind==='link')return;
     rewatching.current=true;paused.current=true;player.current?.setPaused(true);setVideo(media);setBusy(true);
   }
-  return {sampleVoiceLevel:()=>audio.current.sampleLevel(),completed,savedTurn,beforeDeletePage,connectionError,successfulUrl,rewatch,rewatching:rewatching.current,canRepeat,repeatNarration,enableSound:()=>audio.current.unlock().catch(()=>notify("Sound is still blocked. Check this site’s sound permission in your browser, then try again.",'sound')),warnings,clearWarnings:()=>setWarnings([]),issue,dismissIssue:()=>setIssue(null),endedTurns,tutorBusy,phase,connected,caption,question,title,notify,entries,follow,simulated,video,doneWatching,submission,connect,disconnect,send,togglePause,recording,connectionVersion,stopFollowing,resumeFollowing,fit:()=>{if(renderer.current){renderer.current.follow=true;renderer.current.fit();}setFollow(true);},openCamera,resetOpenCamera:()=>setOpenCamera(false)};
+  return {teacher,sampleVoiceLevel:()=>audio.current.sampleLevel(),completed,savedTurn,beforeDeletePage,connectionError,successfulUrl,rewatch,rewatching:rewatching.current,canRepeat,repeatNarration,enableSound:()=>audio.current.unlock().catch(()=>notify("Sound is still blocked. Check this site’s sound permission in your browser, then try again.",'sound')),warnings,clearWarnings:()=>setWarnings([]),issue,dismissIssue:()=>setIssue(null),endedTurns,tutorBusy,phase,connected,caption,question,title,notify,entries,follow,simulated,video,doneWatching,submission,connect,disconnect,send,togglePause,recording,connectionVersion,stopFollowing,resumeFollowing,fit:()=>{if(renderer.current){renderer.current.follow=true;renderer.current.fit();}setFollow(true);},openCamera,resetOpenCamera:()=>setOpenCamera(false)};
 }

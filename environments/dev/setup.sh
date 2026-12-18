@@ -102,6 +102,7 @@ server {
     }
 
     location /api/cms/ {
+        client_max_body_size 4m;
         proxy_pass         http://localhost:32001/;
         proxy_http_version 1.1;
         proxy_set_header   Host \$host;

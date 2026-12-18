@@ -11,3 +11,4 @@
 @media(min-width:761px){.app:has(.tutor-coach) .tutor-space .orb-wrap{right:60px}}
 
 @media(max-width:760px){.app:has(.tutor-coach) .tutor-space .orb-wrap{right:4px}}
+.coach-name{position:absolute;bottom:10px;right:0;white-space:nowrap;background:#fff;color:#244751;padding:6px 12px;border:1px solid #bdd3d6;border-radius:16px;font:600 13px/1.3 system-ui}

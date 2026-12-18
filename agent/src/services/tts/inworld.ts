@@ -38,12 +38,17 @@ async function fetchWithRetry(url: string, init: RequestInit): Promise<Response>
  *
  * Automatically retries on 429/503/502/504 with exponential backoff + jitter.
  */
-export function createInworldTTS(): TTSProvider {
+export function createInworldTTS(voice?: import('../../types.js').Teacher['voice']): TTSProvider {
   const apiKey  = process.env.INWORLD_API_KEY  ?? '';
-  const voiceId = process.env.INWORLD_VOICE_ID ?? '';
+  const config = typeof voice === 'object' ? voice : undefined;
+  if (config && config.provider !== 'inworld') throw new Error('Unsupported voice provider');
+  const alias = typeof voice === 'string' ? voice : config?.alias;
+  const voiceId = config?.voiceId.trim() || (alias === 'sumeet' ? process.env.INWORLD_VOICE_ID_SUMEET
+    : alias === 'khan' ? process.env.INWORLD_VOICE_ID_KHAN || process.env.INWORLD_VOICE_ID
+    : process.env.INWORLD_VOICE_ID || process.env.INWORLD_VOICE_ID_KHAN);
 
   if (!apiKey)  throw new Error('Inworld TTS: INWORLD_API_KEY not set');
-  if (!voiceId) throw new Error('Inworld TTS: INWORLD_VOICE_ID not set');
+  if (!voiceId) throw new Error(`Inworld TTS: missing voice configuration for ${alias ?? 'default'}`);
 
   // Inworld uses the raw API key directly as the Basic credential (no base64 encoding).
   const auth = `Basic ${apiKey}`;
@@ -60,7 +65,7 @@ export function createInworldTTS(): TTSProvider {
         voice_id:      voiceId,
         audio_config:  { audio_encoding: 'PCM', sample_rate_hertz: 24000, speaking_rate: 1 },
         delivery_mode: 'BALANCED',
-        model_id:      'inworld-tts-2',
+        model_id:      config?.model || 'inworld-tts-2',
         language:      'AUTO',
       }),
     });

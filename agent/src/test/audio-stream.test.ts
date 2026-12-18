@@ -34,3 +34,28 @@ it('parses HTTP fragments and final NDJSON lines, requests raw PCM, and exposes 
   await expect(iterator.next()).rejects.toThrow('failed');
   expect(JSON.parse(fetch.mock.calls[0][1].body as string).audio_config).toMatchObject({audio_encoding:'PCM',sample_rate_hertz:24000});
 });
+
+it('keeps concurrent teachers on separate voices without changing the default',async()=>{
+  vi.stubEnv('INWORLD_API_KEY','test');
+  vi.stubEnv('INWORLD_VOICE_ID','legacy');
+  vi.stubEnv('INWORLD_VOICE_ID_KHAN','a');
+  vi.stubEnv('INWORLD_VOICE_ID_SUMEET','b');
+  const fetch = vi.fn(async(_url:unknown,_init:RequestInit)=>new Response('{"result":{"audioContent":"AAA="}}\n'));
+  vi.stubGlobal('fetch',fetch);
+  const voices=[createInworldTTS('khan'),createInworldTTS('sumeet'),createInworldTTS()];
+  await Promise.all(voices.map(provider=>provider('Hello')[Symbol.asyncIterator]().next()));
+  expect(fetch.mock.calls.map(([,init])=>JSON.parse(init.body as string).voice_id)).toEqual(['a','b','legacy']);
+  vi.stubEnv('INWORLD_VOICE_ID_SUMEET','');
+  expect(()=>createInworldTTS('sumeet')).toThrow(/sumeet/);
+});
+
+it('uses the saved teacher voice and model without requiring a global default', async()=>{
+  vi.stubEnv('INWORLD_API_KEY','test');
+  vi.stubEnv('INWORLD_VOICE_ID','');
+  vi.stubEnv('INWORLD_VOICE_ID_KHAN','');
+  const fetch=vi.fn(async(_url:unknown,_init:RequestInit)=>new Response('{"result":{"audioContent":"AAA="}}\n'));
+  vi.stubGlobal('fetch',fetch);
+  const provider=createInworldTTS({provider:'inworld',model:'custom-model',voiceId:'teacher-voice'});
+  await provider('Hello')[Symbol.asyncIterator]().next();
+  expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toMatchObject({model_id:'custom-model',voice_id:'teacher-voice'});
+});

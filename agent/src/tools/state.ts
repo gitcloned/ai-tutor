@@ -71,6 +71,7 @@ export async function transitionState(ctx: AgentContext): Promise<boolean> {
         undefined,
         ctx.session.originTopicId,
         ctx.session.garagePreview,
+        ctx.session.teacher ?? ctx.concept.teacher,
       );
 
       const { plan, models } = buildConceptPlan(ctx.concept, newState);

@@ -2,6 +2,22 @@ import {z} from 'zod';
 import {crud,tool,id,version,object} from '../../shared/tools.mjs';
 const phase=z.enum(['assess','learn','master','getExamReady']);
 export function register(server,api){
+ tool(server,'teachers_list','List Garage teacher profiles, teaching styles, avatar paths and voice aliases. Use IDs from this list when assigning teachers.',{},async()=>{
+  const {teachers}=await api.workspace();
+  if(!teachers)throw new Error('Upgrade the Garage backend for teacher support.');
+  return {teachers};
+ },true);
+ tool(server,'content_progression_teachers_get','Read direct and inherited teachers, the default teacher and node updatedAt.',{nodeId:id},async({nodeId})=>{
+  await api.get('nodes',nodeId);
+  return api.request('/nodes/'+encodeURIComponent(nodeId)+'/teachers');
+ },true);
+ tool(server,'content_progression_teachers_save','Replace this node’s teacher IDs. First is default. Send [] to inherit. Read teachers_list before assigning.',{
+  nodeId:id,teacherIds:z.array(id),expectedUpdatedAt:version
+ },async({nodeId,teacherIds,expectedUpdatedAt})=>{
+  const {teachers}=await api.workspace();
+  if(!teachers || new Set(teacherIds).size!==teacherIds.length || teacherIds.some(id=>!teachers.some(t=>t.id===id)))throw new Error('Use unique IDs from teachers_list.');
+  return api.update('nodes',nodeId,{teacherIds},expectedUpdatedAt);
+ });
  crud(server,api,'content_progression_progressions','progressions',()=>true,{status:'draft'});
  crud(server,api,'content_progression_nodes','nodes',()=>true,{kind:'chapter',conceptId:null,parentId:null,resources:[],prerequisites:[],phases:[],outline:'',order:0});
  crud(server,api,'content_progression_concepts','concepts',()=>true,{resources:[],description:''});

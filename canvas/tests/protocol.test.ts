@@ -69,3 +69,12 @@ describe('the backend canvas stream', () => {
     expect(svg.width).toBe(400); expect(svg.height).toBe(80);
   });
 });
+
+it('updates the teacher on session changes and preserves a missing avatar',()=>{
+  const adapter=new BlockAdapter();
+  const session={type:'session',sessionId:'s',title:'Geometry',conceptId:'c'};
+  const khan={id:'khan-sir',title:'Khan Sir',avatar:'/images/coach/coach-sprites.png'};
+  const sumeet={id:'sumeet-sir',title:'Sumeet Sir',avatar:null};
+  expect(adapter.accept({...session,teacher:khan})[0].attrs).toMatchObject({teacherName:khan.title,avatar:khan.avatar});
+  expect(adapter.accept({...session,sessionId:'s2',teacher:sumeet})[0].attrs).toMatchObject({teacherName:sumeet.title,avatar:''});
+});

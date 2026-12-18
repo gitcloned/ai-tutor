@@ -1,0 +1,73 @@
+{
+ "_how": "Check this manifest before fetching. If a URL is here, read the cached file instead. Add an entry after every new fetch.",
+ "entries": [
+  {
+   "url": "https://ncert.nic.in/textbook/pdf/iemh205.pdf",
+   "file": "web/ncert-class9-ganita-manjari-ch13.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://ncert.nic.in/textbook/pdf/jemh103.pdf",
+   "file": "web/ncert-class10-ch3.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://cbseacademic.nic.in/web_material/SQP/ClassX_2026_27/MathsStandard-SQP.pdf",
+   "file": "web/cbse-sqp-2026-27-maths.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://cbseacademic.nic.in/web_material/SQP/ClassX_2026_27/MathsStandard-MS.pdf",
+   "file": "web/cbse-sqp-2026-27-maths.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://cbseacademic.nic.in/web_material/SQP/ClassX_2026_27/MathsBasic-SQP.pdf",
+   "file": "web/cbse-sqp-2026-27-maths.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://cbseacademic.nic.in/SQP_CLASSX_2026-27.html",
+   "file": "web/cbse-sqp-2026-27-maths.md",
+   "fetched": "2026-12-18",
+   "note": "index page; PDF links listed in file"
+  },
+  {
+   "url": "https://www.pw.live/important-questions-class-10-maths/chapter-3-pair-of-linear-equations-in-two-variables",
+   "file": "web/pw-class10-important-questions.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://www.pw.live/school-prep/exams/cbse-class-10-maths-notes-chapter-3",
+   "file": "web/pw-class10-notes-ch3.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://www.extramarks.com/studymaterials/ncert-solutions/ncert-solutions-for-class-10-maths-chapter-3-pair-of-linear-equations-in-two-variables",
+   "file": "web/cbse-pyqs-ch3.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://seshucheera.blogspot.com/2025/07/class-10-maths-chapter-3-pair-of-linear.html",
+   "file": "web/cbse-pyqs-ch3.md",
+   "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=WgwGkAxG1OM",
+   "file": "youtube/WgwGkAxG1OM.json",
+   "fetched": "2026-12-18",
+   "note": "human breakdown"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=QwAekKZ3IQI",
+   "file": "youtube/QwAekKZ3IQI.json",
+   "fetched": "2026-12-18",
+   "note": "human breakdown"
+  },
+  {
+   "url": "prodigy:diagrams/function-graph",
+   "file": "prodigy/diagram-function-graph.md",
+   "fetched": "2026-12-18"
+  }
+ ]
+}

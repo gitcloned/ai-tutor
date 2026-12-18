@@ -1,0 +1,112 @@
+{
+  "video_id": "WgwGkAxG1OM",
+  "title": "Linear Equations in 2 Variables ONE SHOT | Full Chapter | Class 9 Maths | Chapter 3",
+  "channel": "PW Class 9 - NEEV",
+  "url": "https://www.youtube.com/watch?v=WgwGkAxG1OM",
+  "total_duration": "01:03:22",
+  "segments": [
+    {
+      "id": 1,
+      "topic": "Introduction",
+      "type": "overview",
+      "start_time": "00:00:00",
+      "end_time": "00:01:37",
+      "start_time_seconds": 0,
+      "end_time_seconds": 97,
+      "outline": [
+        "Overview of the chapter (Linear Equations in Two Variables) and why it serves as a foundation for harder chapters",
+        "Common gaps in students' conceptual understanding when treating the chapter as too easy",
+        "Session plan: moving from basics to advanced concepts with practice questions"
+      ],
+      "questions": []
+    },
+    {
+      "id": 2,
+      "topic": "Linear Equation in One Variable",
+      "type": "concept_introduction",
+      "start_time": "00:01:37",
+      "end_time": "00:09:29",
+      "start_time_seconds": 97,
+      "end_time_seconds": 569,
+      "outline": [
+        "Recap of linear polynomials (degree 1)",
+        "Difference between an expression and an equation (presence of '=' creating LHS and RHS)",
+        "Meaning of 'one variable' in an equation",
+        "Transition to the general form of a linear equation in one variable"
+      ],
+      "questions": [
+        "Identify whether 2x + 3 is a linear polynomial and check the exponent of x (degree 1, not 0)",
+        "Classify equations as linear equations in one variable: 2x + 3 = 0, 2y - 3 = 0, 3x + 4 = 6"
+      ]
+    },
+    {
+      "id": 3,
+      "topic": "Linear Equation in Two Variables",
+      "type": "concept_introduction",
+      "start_time": "00:09:29",
+      "end_time": "00:15:46",
+      "start_time_seconds": 569,
+      "end_time_seconds": 946,
+      "outline": [
+        "Introduction to linear equations involving two variables (standard form concepts and identifying coefficients/constants)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 4,
+      "topic": "Question Practice",
+      "type": "question_practice",
+      "start_time": "00:15:46",
+      "end_time": "00:39:00",
+      "start_time_seconds": 946,
+      "end_time_seconds": 2340,
+      "outline": [
+        "Practice problems applying the concepts of linear equations in two variables (e.g., forming equations, finding/verifying solutions)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 5,
+      "topic": "Points to Remember",
+      "type": "revision",
+      "start_time": "00:39:00",
+      "end_time": "00:40:25",
+      "start_time_seconds": 2340,
+      "end_time_seconds": 2425,
+      "outline": [
+        "Summary of key takeaways and rules to keep in mind before moving into graphing"
+      ],
+      "questions": []
+    },
+    {
+      "id": 6,
+      "topic": "Graphical Problems & Summary",
+      "type": "application_and_revision",
+      "start_time": "00:40:25",
+      "end_time": "01:02:46",
+      "start_time_seconds": 2425,
+      "end_time_seconds": 3766,
+      "outline": [
+        "Plotting linear equations and solving graphical problems",
+        "The graph of a linear equation is a straight line",
+        "Every point on the line satisfies the equation; points not on the line do not",
+        "x = constant is a line parallel to the y-axis; y = constant is a line parallel to the x-axis",
+        "Equation of the x-axis is y = 0; equation of the y-axis is x = 0"
+      ],
+      "questions": []
+    },
+    {
+      "id": 7,
+      "topic": "Outro / Wrap-Up",
+      "type": "outro",
+      "start_time": "01:02:46",
+      "end_time": "01:03:22",
+      "start_time_seconds": 3766,
+      "end_time_seconds": 3802,
+      "outline": [
+        "Closing remarks, reassurance that all chapter concepts are covered, and call for comments on the next chapter"
+      ],
+      "questions": []
+    }
+  ]
+}

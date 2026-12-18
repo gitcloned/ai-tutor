@@ -1,6 +1,6 @@
 # Content Garage MCP
 
-Local stdio MCP server for content authoring. No skill or agent prompt is bundled. Uses the existing Garage HTTP API and its validation, writing only to `prodigy_cms`. The Garage UI sees the same records.
+Local stdio MCP server for content authoring. Uses the existing Garage HTTP API and its validation, writing only to `prodigy_cms`. The Garage UI sees the same records.
 
 ## Start
 
@@ -78,7 +78,7 @@ MCP exposes flat names formed with underscores. All registered tools return JSON
 - `content_progression_get({id})` returns progression + its nodes, shared concepts and plans.
 - Outline/phase/prerequisite `get({nodeId})` returns `{nodeId,value,updatedAt}`. `save({nodeId,expectedUpdatedAt,value})` updates only that field.
 - Phase values: `assess`, `learn`, `master`, `getExamReady`. Only leaf concepts support phases/plans.
-- Prerequisites: `[{nodeId, requiredPhase?}]`. Backend checks same-progression references and cycles.
+- Prerequisites: `[{nodeId, requiredPhase?}]`. Backend checks that the node exists and that there are no cycles; prerequisites may cross progressions.
 - Node move: `{nodeId,parentId,order,expectedUpdatedAt}`. Null parent means root.
 - Resource link/unlink: `{nodeId,resourceId,expectedUpdatedAt}`. For concept nodes, the resource must already be in the shared concept's `resources`; update that pool first. Unlink does not remove a reusable resource.
 - Plan get: `{nodeId,phase}` → `{plan}` (null if absent).
@@ -114,3 +114,13 @@ MCP_LIVE=1 node --test cms/packages/mcp/test/*.test.mjs
 ```
 
 The live test creates uniquely named fixtures in `prodigy_cms`, exercises authoring through real stdio MCP, verifies conflict rejection and export, then deletes only its fixtures in dependency order. Normal tests cover protocol discovery, filesystem access and concurrency handling without requiring the Garage backend.
+
+## Teacher assignments
+
+The [Claude Code project skill](../../../.claude/skills/garage-teachers/SKILL.md) describes the authoring workflow. Restart the MCP client after updating the server.
+
+- `teachers_list` returns teacher IDs, display names, personas, avatar paths and voice settings.
+- `content_progression_teachers_get` takes `nodeId` and returns the direct list, effective profiles, source node, default teacher and node version.
+- `content_progression_teachers_save` takes `nodeId`, `expectedUpdatedAt` and an ordered array such as `teacherIds: ["sumeet-sir", "khan-sir"]`. The first teacher leads new sessions. Empty lists restore inheritance. Node creation also accepts teacherIds.
+
+Manage shared profiles under a node’s Teachers tab. The Teachers page accepts square 2 × 2 PNG sheets up to 2.8 MB with an even side length of at most 4096 pixels. The CMS stores uploaded sheets by content hash. Existing Canvas artwork and name-only profiles still work. Set the Inworld model and voice ID on a profile to override the agent defaults. Keep API keys on the agent. The nearest mapped ancestor wins, with Khan Sir as the platform default. The agent resolves aliases using INWORLD_VOICE_ID_KHAN (legacy fallback INWORLD_VOICE_ID) and INWORLD_VOICE_ID_SUMEET. Configure these on each agent host. Session snapshots keep the profile on resume.

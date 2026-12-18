@@ -73,7 +73,11 @@ export async function buildContext(
     );
     const { plan: freshPlan, models } = buildConceptPlan(concept, journeyNode.state);
     const modelPrompt = buildModelPrompt(models);
-    const session = resumableSession(sessions,{id:journeyNodeId,state:journeyNode.state}) ?? await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId);
+    const session = resumableSession(sessions,{id:journeyNodeId,state:journeyNode.state}) ?? await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId, garagePreview, concept.teacher);
+    if (!session.teacher && concept.teacher) {
+      session.teacher = concept.teacher;
+      await lp.patch(`/sessions/${session.id}`, {teacher:session.teacher});
+    }
     if (garagePreview) { session.garagePreview=garagePreview; await lp.patch(`/sessions/${session.id}`,{garagePreview}); }
     const savedPlan=[...session.planHistory].reverse().find(entry=>entry.conceptId===concept.id)?.plan;
     const plan=savedPlan?.length?savedPlan:freshPlan;
@@ -114,7 +118,7 @@ export async function buildContext(
   // advance-state: node state already updated above; create fresh session for new phase
   const { plan, models } = buildConceptPlan(concept, journeyNode.state);
   const modelPrompt = buildModelPrompt(models);
-  const session = await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId, garagePreview);
+  const session = await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId, garagePreview, concept.teacher);
   const previous=(await lp.get<Session[]>(`/students/${studentId}/sessions?conceptId=${conceptId}&status=completed`))
     .filter(s=>s.journeyNodeId===journeyNodeId&&s.status==='completed')
     .sort((a,b)=>sessionActivity(b)-sessionActivity(a))[0];
@@ -156,9 +160,11 @@ export async function createSession(
   observationToStartWith?: string,
   originTopicId?:          string | null,
   garagePreview?: import('./types.js').GaragePreview,
+  teacher?: Concept['teacher'],
 ): Promise<Session> {
   const now = new Date().toISOString();
   return lp.post<Session>('/sessions', {
+    ...(teacher ? {teacher} : {}),
     ...(garagePreview ? {garagePreview} : {}),
     ...(observationToStartWith ? { observationToStartWith } : {}),
     ...(originTopicId         ? { originTopicId }          : {}),

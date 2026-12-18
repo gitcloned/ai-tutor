@@ -2,13 +2,16 @@ import {useEffect,useRef,useState} from 'react';
 import type {Phase} from './useLesson';
 import './tutorCoach.css';
 
-export function TutorCoach({phase,sampleLevel,completed=false}:{phase:Phase;sampleLevel:()=>number;completed?:boolean}){
+export function TutorCoach({teacher,phase,sampleLevel,completed=false}:{teacher?:{title:string;avatar:string};phase:Phase;sampleLevel:()=>number;completed?:boolean}){
+  const avatar = teacher?.avatar.startsWith('/garage/sprites/')
+    ? (import.meta.env.VITE_CMS_API_URL || '/api/content').replace(/\/$/,'') + teacher.avatar
+    : teacher?.avatar;
   const [frame,setFrame]=useState(0),[voicing,setVoicing]=useState(false);
   const read=useRef(sampleLevel);read.current=sampleLevel;
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(()=>{const query=matchMedia('(prefers-reduced-motion: reduce)');const change=()=>setReduced(query.matches);query.addEventListener('change',change);return()=>query.removeEventListener('change',change);},[]);
   useEffect(()=>{
-    if(reduced||phase==='paused'||phase==='offline'){setFrame(0);setVoicing(false);return;}
+    if(teacher?.avatar===''||reduced||phase==='paused'||phase==='offline'){setFrame(0);setVoicing(false);return;}
     let blinkAt=performance.now()+2800+Math.random()*2000;
     let smooth=0,peak=.12,currentFrame=0,changedAt=0,lastVoiceAt=0;
     const showFrame=(next:number,now:number)=>{
@@ -36,9 +39,10 @@ export function TutorCoach({phase,sampleLevel,completed=false}:{phase:Phase;samp
       else {showFrame(0,now);if(now>=blinkAt+140)blinkAt=now+3200+Math.random()*2600;}
     },33);
     return()=>clearInterval(timer);
-  },[reduced,phase]);
+  },[reduced,phase,teacher?.avatar]);
   const mood=completed?'complete':voicing?'speaking':phase==='thinking'?'thinking':phase==='waiting'?'listening':phase==='paused'?'paused':'ready';
-  return <aside className="tutor-coach" data-mood={mood} aria-label="AI tutor coach">
-    <div className="coach-stage" aria-hidden="true"><div className="coach-portrait" data-frame={frame} style={{backgroundPosition:`${frame%2*100}% ${Math.floor(frame/2)*100}%`}}/></div>
+  return <aside className="tutor-coach" data-mood={mood} aria-label={teacher ? "AI tutor "+teacher.title : "AI tutor coach"}>
+    {teacher && !teacher.avatar ? <span className="coach-name">{teacher.title}</span> :
+    <div className="coach-stage" aria-hidden="true"><div className="coach-portrait" data-frame={frame} style={{backgroundImage:teacher ? `url("${avatar}")` : undefined,backgroundPosition:`${frame%2*100}% ${Math.floor(frame/2)*100}%`}}/></div>}
   </aside>;
 }

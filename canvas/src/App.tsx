@@ -191,7 +191,7 @@ export default function App() {
       </PageStackContext.Provider>
     </section>
 
-    {(lesson.connected||binding)&&!lesson.video&&<TutorCoach phase={lesson.phase} sampleLevel={lesson.sampleVoiceLevel} completed={isComplete}/>}
+    {(binding ? lesson.teacher !== undefined : lesson.connected)&&!lesson.video&&<TutorCoach teacher={lesson.teacher ?? undefined} phase={lesson.phase} sampleLevel={lesson.sampleVoiceLevel} completed={isComplete}/>}
     {editor&&<PracticeHeader editor={editor}/>}
     {!hasContent && !lesson.connected && !openingNotebook && !reviewNotebook && !notebookError && <div className="welcome"><span className="welcome-mark"><Leaf size={28} strokeWidth={1.3}/></span><p className="welcome-kicker">Let curiosity lead.</p><h1>Big ideas start<br/>with a little scribble.</h1><p>A space to wonder, work things out,<br/>and learn together with your tutor.</p><button className="primary" onClick={connectTutor}>Start learning <ArrowUpRight size={17}/></button><span className="welcome-note">Or pick up a pencil and make this space yours.</span></div>}
     {hasContent && <div className="canvas-caption"><span className="tiny-leaf"><Leaf size={14}/></span><span>Your thinking belongs here.</span></div>}

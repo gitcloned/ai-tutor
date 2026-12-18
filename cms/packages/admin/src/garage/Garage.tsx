@@ -4,7 +4,7 @@ import './garage.css';
 
 export type Kind = 'objectives' | 'progressions' | 'concepts' | 'nodes' | 'resources' | 'plans';
 export type Doc = { id: string; title: string; updatedAt?: string; [key: string]: any };
-export type Workspace = Record<Kind, Doc[]> & { database: string };
+export type Workspace = Record<Kind, Doc[]> & { database: string; teachers?: Doc[] };
 const phaseNames: Record<string, string> = { assess: 'Assess', learn: 'Learn', master: 'Master', getExamReady: 'Get exam ready' };
 const resourceTypes = ['video', 'activity', 'note', 'theorem', 'question', 'practice-test', 'quiz', 'simulation', 'model', 'book-chapter'];
 const questionTemplate = { type: 'open', difficulty: 'easy', score: 1, stem: 'Write your question here.', idealAnswer: '', stepsToSolve: [], hints: [] };

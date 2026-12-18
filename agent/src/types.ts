@@ -66,7 +66,16 @@ export interface LessonStep {
 
 export interface GaragePreview { id:string; nodeId:string; phase:string; markdown:string; questions:Question[]; scopeId?:string; nodes?: (Concept & {order:number})[]; plans?: GaragePreview[]; }
 
+export interface Teacher {
+  id: string;
+  title: string;
+  persona: string;
+  avatar: string | null;
+  voice: 'khan' | 'sumeet' | {provider:'inworld'; model:string; voiceId:string; alias?:'khan'|'sumeet'};
+}
+
 export interface Concept {
+  teacher?: Teacher;
   garagePreview?: GaragePreview;
   garagePlans?: GaragePreview[];
   garageAliases?: Record<string,string>;
@@ -110,6 +119,7 @@ export interface PlanHistoryEntry {
 }
 
 export interface Session {
+  teacher?: Teacher;
   garagePreview?: GaragePreview;
   createdAt?: string;
   notebookId?: string;

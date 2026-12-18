@@ -12,9 +12,9 @@ export { createInworldTTS, createTestTTS };
  *   USE_TTS_PROVIDER=test     — Test TTS: base64-encodes text, mimeType text/plain (browser shows 🎤 text)
  *   unset / empty             — no TTS, speak: blocks are silent
  */
-export function getTTSProvider(): TTSProvider | undefined {
+export function getTTSProvider(voice?: import('../../types.js').Teacher['voice']): TTSProvider | undefined {
   switch (process.env.USE_TTS_PROVIDER?.toLowerCase()) {
-    case 'inworld': return createInworldTTS();
+    case 'inworld': return createInworldTTS(voice);
     case 'test':    return createTestTTS();
     default:        return undefined;
   }

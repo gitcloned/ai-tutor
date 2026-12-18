@@ -12,3 +12,57 @@
 @media(max-width:650px){.gp-node-tree{width:155px;padding:8px 2px}.gp-app .gp-node-layout .cg-editor-area.split textarea{min-height:160px}.gp-node-layout .cg-editor-bar{gap:4px}.gp-node-layout .gp-page{padding:15px}.gp-node-layout .gp-tabs,.gp-node-layout .gp-resource-tabs{padding-left:12px;gap:14px}.gp-tree-home{font-size:10px}.gp-nav-row>a{padding-left:2px}.gp-node-layout .cg-editor-area textarea{padding:16px}}
 
 .gp-filter-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:18px}.gp-filter-controls label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#69765f}.gp-filter-controls select{min-width:180px}.gp-filter-controls button{white-space:nowrap}
+.gp-teacher{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;border-top:1px solid #dce2d8}
+.gp-teacher-info{flex:1 1 320px;max-width:65ch}
+.gp-teacher p,.gp-profile p{margin:5px 0;color:#53665c}
+.gp-teacher small{color:#53665c}
+.gp-profile{display:grid;gap:12px;max-width:620px;padding-block:20px}
+.gp-profile label{display:grid;gap:4px}
+.gp-profile textarea{font:inherit;padding:10px;border:1px solid #dce2d8;border-radius:5px;resize:vertical}
+.gp-header nav{flex:1}
+.gp-directory-link{font-weight:600;padding:6px 10px;border:1px solid #dce2d8;border-radius:5px}
+.gp-directory-link:hover,.gp-directory-link[aria-current=page]{background:#edf4ea;color:#215535}
+.gp-teacher-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.gp-teacher-tools input,.gp-mappings input{width:min(100%,320px)}
+.gp-teacher .gp-actions{flex-wrap:wrap;flex-shrink:1}
+.gp-teacher-info{min-width:0;overflow-wrap:anywhere}
+.gp-mappings{margin-top:10px}
+.gp-mappings summary{cursor:pointer;font-weight:500;color:#23623e}
+.gp-mappings input{margin:12px 0}
+.gp-mappings a{display:block;padding:9px 0;border-top:1px solid #e6eae1}
+.gp-mappings a:hover{text-decoration:underline}
+.gp-mappings small{display:block}
+@media(max-width:600px){.gp-header{flex-wrap:wrap}.gp-header nav{order:3;flex-basis:100%;justify-content:flex-start}.gp-page-heading{flex-wrap:wrap}}
+.gp-switch{display:flex;flex:none;gap:3px;border-radius:8px;padding:3px;background:#f4f6f2;border:1px solid #e0e6dc}
+.gp-switch a{font-weight:550;font-size:14px;padding:7px 16px;border-radius:5px;color:#556456}
+.gp-switch a:hover{background:#e7eee4}
+.gp-switch a[aria-current=page]{background:#22583c;color:white}
+.gp-profile fieldset{border:0;margin:6px 0;padding:0;min-width:0}
+.gp-profile legend{font-weight:600;font-size:16px;margin-bottom:8px}
+.gp-voice{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}
+.gp-voice label:last-of-type,.gp-voice small{grid-column:1/-1}
+.gp-voice input,.gp-voice select{min-width:0;width:100%}
+.gp-sprite{display:grid;justify-items:center;gap:6px;flex:none}
+.gp-sprite.editing{grid-template-columns:auto 1fr;gap:18px;text-align:left}
+.gp-sprite.editing p{font-size:13px}
+.gp-sprite button{font-size:12px;padding:5px 8px}
+.gp-sprite [role=alert]{color:#962724;max-width:190px}
+.gp-sprite .gp-thumbnail,.gp-no-sprite{display:grid;place-items:center;width:100px;height:100px;border-radius:8px;background:#f5f7f3;border:1px solid #dce2d8;padding:0;overflow:hidden}
+.gp-sprite .gp-thumbnail{cursor:zoom-in}
+.gp-no-sprite{font-size:12px;color:#53665c;border-style:dashed}
+.gp-thumbnail img{width:100%;height:100%;object-fit:contain}
+.gp-sprite-dialog{position:fixed;margin:auto;padding:18px;border:0;border-radius:12px;color:inherit;max-width:94vw;max-height:94dvh}
+.gp-sprite-dialog::backdrop{background:#112c22a8}
+.gp-sprite-dialog header{display:flex;align-items:center;justify-content:space-between}
+.gp-sprite-dialog img{display:block;width:min(78vw,68dvh,760px);margin:12px auto}
+@media(max-width:600px){.gp-switch a{padding:6px 9px;font-size:12px}.gp-voice{grid-template-columns:1fr}.gp-sprite.editing{grid-template-columns:1fr;justify-items:start}.gp-teacher-info{flex-basis:180px}}
+.gp-teacher-info>small{display:block;margin-top:5px}
+.gp-profile h2{font-size:19px;font-weight:600}
+.gp-profile .gp-actions{justify-content:flex-start}
+@media(min-width:940px){
+  .gp-profile{max-width:960px;grid-template-columns:minmax(300px,620px) minmax(220px,1fr);column-gap:36px}
+  .gp-profile>*{grid-column:1}
+  .gp-profile .gp-avatar-field{grid-area:3/2/6/3;margin-top:0}
+  .gp-avatar-field .gp-sprite.editing{grid-template-columns:1fr;gap:12px;justify-items:start}
+  .gp-avatar-field .gp-thumbnail,.gp-avatar-field .gp-no-sprite{width:min(100%,240px);height:auto;aspect-ratio:1}
+}

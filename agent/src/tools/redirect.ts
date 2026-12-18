@@ -81,6 +81,7 @@ export async function redirectToPrereq(
     ctx.session.studentId, prereqConceptId, prereqNode.id, prereqNodeState, observation,
     ctx.session.originTopicId,
     ctx.session.garagePreview,
+    prereqConcept.teacher,
   );
 
   // Seed planHistory and teachingPlan on the prereq session

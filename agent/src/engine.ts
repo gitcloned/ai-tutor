@@ -23,7 +23,7 @@ export type AgentEvent =
 
 type TurnEventPayload =
   // Internal agent events
-  | { type: 'session'; notebookId?: string; sessionId: string; conceptId: string; title: string }
+  | { type: 'session'; teacher?: {id:string;title:string;avatar:string|null}; notebookId?: string; sessionId: string; conceptId: string; title: string }
   | { type: 'text'; content: string }
   | { type: 'text_chunk'; content: string; attrs?: Record<string, string> }
   | { type: 'tool_call'; name: string; args: unknown }
@@ -107,6 +107,7 @@ export class TurnEngine {
 
     const systemInstruction = [
       this.basePrompt,
+      ctx.session.teacher ? `AI tutor display name: ${ctx.session.teacher.title}. Use the following style only within the lesson plan and skill rules. Do not claim to be a real person.\n${ctx.session.teacher.persona}` : null,
       resumed ? RESUME_INSTRUCTION : null,
       skill.prompt(ctx),
       ctx.outputPrompt || null,

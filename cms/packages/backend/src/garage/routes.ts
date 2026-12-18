@@ -1,3 +1,5 @@
+import { decodeSprite } from './sprites.js';
+import { initialTeachers, resolveTeachers } from './teachers.js';
 import { Router, type RequestHandler } from 'express';
 import mongoose from 'mongoose';
 import { readdir, readFile } from 'node:fs/promises';
@@ -16,6 +18,17 @@ const handle = (fn: (req: any, res: any) => Promise<any>): RequestHandler => (re
 async function allRecords() {
   return Object.fromEntries(await Promise.all(kinds.map(async k => [k, await collection(k).find({}, { projection: { _id: 0 } }).toArray()]))) as Record<Kind, RecordData[]>;
 }
+garage.get('/sprites/:file', handle(async (req, res) => {
+  const file = req.params.file;
+  if (!/^[a-z0-9_-]+\.(png|webp)$/i.test(file)) return res.sendStatus(404);
+  res.set('X-Content-Type-Options','nosniff');
+  if (!/^[a-f0-9]{64}\.png$/.test(file)) {
+    return res.sendFile(file,{root:fileURLToPath(new URL('../../../../../canvas/public/images/coach/',import.meta.url))});
+  }
+  const sprite = await db().collection('garage_sprites').findOne({file});
+  if (!sprite) return res.sendStatus(404);
+  res.type('png').set('Cache-Control','public, max-age=31536000, immutable').send(Buffer.from(sprite.bytes.buffer));
+}));
 garage.get('/workspace', handle(async (_req, res) => res.json({ database: dbName, ...(await allRecords()) })));
 garage.get('/sources', handle(async (_req, res) => {
   const dirs = await readdir(contentRoot, { withFileTypes: true });
@@ -237,7 +250,7 @@ async function previewJourney(id: string) {
     try { plans.push(await previewPlan(p.id, all)); } catch { /* reported if requested */ }
   }
   return {...selected, scopeId:start.parentId || start.id,
-    nodes:nodes.map(n=>({id:n.id,slug:n.slug,title:n.title,topic:n.parentId,order:n.order ?? 0,supportedPhases:n.phases ?? [],nextConcepts:[]})), plans};
+    nodes:nodes.map(n=>({teacher:resolveTeachers(n,all.nodes,all.teachers).teacher,id:n.id,slug:n.slug,title:n.title,topic:n.parentId,order:n.order ?? 0,supportedPhases:n.phases ?? [],nextConcepts:[]})), plans};
 }
 garage.get('/plans/:id/preview', handle(async (req, res) => res.json(await previewJourney(req.params.id))));
 // Capability is restricted to a single saved-plan snapshot and redeemed once.
@@ -256,6 +269,13 @@ garage.post('/preview-tickets/redeem', handle(async (req, res) => {
   res.json(record.snapshot);
 }));
 
+garage.get('/nodes/:id/teachers', handle(async (req, res) => {
+  const nodes = await collection('nodes').find<RecordData>({}).toArray();
+  const node = nodes.find(n => n.id === req.params.id);
+  if (!node) return res.status(404).json({error:'Node not found'});
+  res.json(resolveTeachers(node, nodes, await collection('teachers').find<RecordData>({}).toArray()));
+}));
+
 garage.get('/nodes/:id', handle(async (req, res) => {
   const node = await db().collection('garage_nodes').findOne({ id: req.params.id });
   if (!node) return res.status(404).json({ error: 'Node not found' });
@@ -264,7 +284,7 @@ garage.get('/nodes/:id', handle(async (req, res) => {
 
 garage.get('/concepts/:id', handle(async (req, res) => {
   const nodes = db().collection('garage_nodes');
-  const node = await nodes.findOne({ id: req.params.id });
+  const node = await nodes.findOne<RecordData>({ id: req.params.id });
   if (!node) return res.status(404).json({ error: 'Not found' });
   const records = await allRecords();
   const savedPlans = [];
@@ -280,6 +300,7 @@ garage.get('/concepts/:id', handle(async (req, res) => {
     title:            node.title,
     topic:            node.parentId,
     supportedPhases:  node.phases ?? [],
+    teacher: resolveTeachers(node, records.nodes, records.teachers).teacher,
     garagePlans: savedPlans,
     garageAliases:Object.fromEntries(records.nodes.filter(n=>n.progressionId===node.progressionId).map(n=>[n.slug||n.id,n.id])),
     nextConcepts:     nextSibling ? [nextSibling.id] : [],
@@ -345,10 +366,20 @@ garage.put('/:kind/:id', handle(async (req, res) => {
   if (!kinds.includes(kind)) return res.sendStatus(404);
   const { _id, updatedAt, ...body } = req.body;
   const doc = { ...body, id: req.params.id } as RecordData;
+  let sprite: ReturnType<typeof decodeSprite> = null;
+  if (kind === 'teachers' && doc.spriteData != null) {
+    sprite = decodeSprite(doc.spriteData);
+    if (!sprite) return res.status(400).json({error:'Upload a square 2 × 2 PNG sheet up to 2.8 MB.'});
+    delete doc.spriteData;
+    doc.avatar = '/garage/sprites/' + sprite.file;
+  }
   const errors = validateShape(kind, doc);
   if (!errors.length) errors.push(...validateLinks(kind, doc, await allRecords()));
   if (errors.length) throw new Error(errors.join('\n'));
   const current = await collection(kind).findOne({ id: doc.id });
+  if (sprite) {
+    await db().collection('garage_sprites').updateOne({file:sprite.file},{$setOnInsert:sprite},{upsert:true});
+  }
   const saved = { ...doc, updatedAt: new Date().toISOString() };
   if (current) {
     const result = await collection(kind).replaceOne({ id: doc.id, updatedAt }, saved);
@@ -362,11 +393,16 @@ garage.delete('/:kind/:id', handle(async (req, res) => {
   const kind = req.params.kind as Kind;
   if (!kinds.includes(kind)) return res.sendStatus(404);
   const all = await allRecords(); const id = req.params.id;
-  const refs = [...all.progressions.filter(d => d.objectiveId === id), ...all.nodes.filter(d => d.id !== id && (d.progressionId === id || d.conceptId === id || d.parentId === id || d.resources.includes(id) || d.prerequisites.some((p: any) => p.nodeId === id))), ...all.concepts.filter(d => d.resources.includes(id)), ...all.plans.filter(d => d.nodeId === id || d.questionResources.includes(id)), ...all.resources.filter(d => d.data?.items?.some((i: any) => i.questionId === id))];
+  if (kind === 'teachers' && initialTeachers.some(t => t.id === id)) return res.status(409).json({error:'Built-in teachers cannot be removed.'});
+  const refs = [...all.nodes.filter(n => kind === 'teachers' && n.teacherIds?.includes(id)), ...all.progressions.filter(d => d.objectiveId === id), ...all.nodes.filter(d => d.id !== id && (d.progressionId === id || d.conceptId === id || d.parentId === id || d.resources.includes(id) || d.prerequisites.some((p: any) => p.nodeId === id))), ...all.concepts.filter(d => d.resources.includes(id)), ...all.plans.filter(d => d.nodeId === id || d.questionResources.includes(id)), ...all.resources.filter(d => d.data?.items?.some((i: any) => i.questionId === id))];
   if (refs.length) return res.status(409).json({ error: `Still used by: ${refs.map(r => r.title).join(', ')}. Remove those references first.` });
   await collection(kind).deleteOne({ id }); res.json({ deleted: true });
 }));
 export async function initializeGarage() {
   for (const kind of kinds) await collection(kind).createIndex({ id: 1 }, { unique: true });
+  await db().collection('garage_sprites').createIndex({file:1},{unique:true});
+  for (const teacher of initialTeachers) {
+    await collection('teachers').updateOne({id:teacher.id}, {$setOnInsert:{...teacher,updatedAt:new Date().toISOString()}}, {upsert:true});
+  }
   await collection('plans').createIndex({ nodeId: 1, phase: 1 }, { unique: true });
 }

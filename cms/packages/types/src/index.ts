@@ -220,6 +220,7 @@ export interface ILearningJourneyNode {
 }
 
 export interface ISession {
+  teacher?: unknown;
   garagePreview?: unknown;
   notebookId?: string;
   observationToStartWith?: string;

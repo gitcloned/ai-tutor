@@ -1,0 +1,94 @@
+{
+  "video_id": "QwAekKZ3IQI",
+  "title": "3 Most Important Problems of Pair of Linear Equations in two variables | Class 10th Maths Board",
+  "channel": "Physics Wallah Foundation",
+  "url": "https://www.youtube.com/watch?v=QwAekKZ3IQI",
+  "total_duration": "00:16:07",
+  "segments": [
+    {
+      "id": 1,
+      "topic": "Taxi Charges Word Problem (Concept Setup)",
+      "type": "concept_introduction",
+      "start_time": "00:00:00",
+      "end_time": "00:02:58",
+      "start_time_seconds": 0,
+      "end_time_seconds": 178,
+      "outline": [
+        "Overview of why taxi fare problems are important for CBSE board exams",
+        "Breaking down taxi charges into two components: fixed charge and variable charge per kilometer",
+        "Building intuition with a relatable analogy (10 km vs. 15 km journey) before forming algebraic equations"
+      ],
+      "questions": []
+    },
+    {
+      "id": 2,
+      "topic": "Taxi Charges Word Problem (Solution)",
+      "type": "worked_example",
+      "start_time": "00:02:58",
+      "end_time": "00:06:30",
+      "start_time_seconds": 178,
+      "end_time_seconds": 390,
+      "outline": [
+        "Defining variables: x = fixed charge, y = charge per km",
+        "Forming the two linear equations: x + 10y = 75 and x + 15y = 110",
+        "Solving using the elimination method to find x = ₹5 and y = ₹7/km",
+        "Computing the total fare for a 25 km journey: x + 25y = 5 + 175 = ₹180"
+      ],
+      "questions": [
+        "The taxi charges in a city comprise a fixed charge together with the charge for the distance covered. For a journey of 10 km, the charge paid is ₹75, and for a journey of 15 km, the charge paid is ₹110. What will a person have to pay for travelling a distance of 25 km?"
+      ]
+    },
+    {
+      "id": 3,
+      "topic": "Monthly Hostel Charges Word Problem",
+      "type": "question_practice",
+      "start_time": "00:06:30",
+      "end_time": "00:09:16",
+      "start_time_seconds": 390,
+      "end_time_seconds": 556,
+      "outline": [
+        "Mapping the same fixed + variable charge logic to college hostel mess fees",
+        "Defining variables: x = fixed monthly hostel charge, y = cost of food per day",
+        "Forming equations for Student A (20 days = ₹1000 → x + 20y = 1000) and Student B (26 days → x + 26y = total charge)",
+        "Reminder to write a clear concluding statement ('Hence, fixed charge is ... and cost per day is ...') in board exams"
+      ],
+      "questions": [
+        "A part of monthly hostel charges in a college is fixed and the remaining depends on the number of days one has taken food in the mess. When Student A takes food for 20 days, they pay ₹1000, and Student B takes food for 26 days."
+      ]
+    },
+    {
+      "id": 4,
+      "topic": "Negative Marking Test Problem (Concept Setup)",
+      "type": "concept_introduction",
+      "start_time": "00:09:16",
+      "end_time": "00:12:58",
+      "start_time_seconds": 556,
+      "end_time_seconds": 778,
+      "outline": [
+        "Explaining how scoring with negative marking works using a concrete example (+4 for right, -1 for wrong)",
+        "Testing intuition: 10 right and 2 wrong out of 12 attempted questions gives 40 - 2 = 38 marks",
+        "Generalizing to variables: x right answers and y wrong answers gives score = 4x - y"
+      ],
+      "questions": []
+    },
+    {
+      "id": 5,
+      "topic": "Negative Marking Test Problem (Raghav's Score)",
+      "type": "worked_example",
+      "start_time": "00:12:58",
+      "end_time": "00:16:07",
+      "start_time_seconds": 778,
+      "end_time_seconds": 967,
+      "outline": [
+        "Defining variables: x = number of right answers, y = number of wrong answers",
+        "Case 1 equation: 4x - y = 70 (+4 per right answer, -1 per wrong answer)",
+        "Case 2 equation: 5x - 2y = 80 (+5 per right answer, -2 per wrong answer)",
+        "How to find total questions in the test after solving for x and y (total = x + y)",
+        "Clarifying why wrong-answer marks are subtracted (-) rather than added (+)"
+      ],
+      "questions": [
+        "Raghav scored 70 marks in a test, getting 4 marks for each right answer and losing 1 mark for each wrong answer. Had 5 marks been awarded for each correct answer and 2 marks been deducted for each incorrect answer, then Raghav would have scored 80 marks. How many questions were there in the test?"
+      ]
+    }
+  ]
+}

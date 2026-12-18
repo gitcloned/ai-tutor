@@ -18,11 +18,17 @@ export class Speak extends BaseOutputModality {
   readonly key = 'speak';
   private buffer = '';
   reset(): void { this.buffer = ''; }
-  private readonly tts: TTSProvider | undefined;
+  private provider?: TTSProvider;
+  private voice?: import('../../../types.js').Teacher['voice'];
 
-  constructor() {
-    super();
-    this.tts = getTTSProvider();
+  private get tts() {
+    return this.provider ??= getTTSProvider(this.voice);
+  }
+
+  setVoice(voice?: import('../../../types.js').Teacher['voice']) {
+    this.reset();
+    this.provider = undefined;
+    this.voice = voice;
   }
 
   async *handle(chunk: string): AsyncGenerator<TurnEvent> {

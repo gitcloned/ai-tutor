@@ -1,3 +1,4 @@
+import { Speak } from './medium/modalities/output/speak.js';
 import { newAgent }       from './agent.js';
 import { lp, cms }       from './api.js';
 import type { Transport } from './transport.js';
@@ -159,6 +160,11 @@ export class SessionManager {
     let turnStart: number | null = null;
     let ttfrEmitted = false;
 
+    const announce = () => {
+      const speech = medium.outputModalities.get('speak');
+      if (speech instanceof Speak) speech.setVoice(agent.ctx.session.teacher?.voice);
+      transport.handle(makeSessionEvent(agent.ctx));
+    };
     let announcedSession = agent.ctx.session.id;
     const notebookId = agent.ctx.session.notebookId ?? agent.ctx.session.id;
     const pipe = async (event: TurnEvent): Promise<void> => {
@@ -166,7 +172,7 @@ export class SessionManager {
         agent.ctx.session.notebookId = notebookId;
         await lp.patch(`/sessions/${agent.ctx.session.id}`, { notebookId });
         announcedSession = agent.ctx.session.id;
-        transport.handle(makeSessionEvent(agent.ctx));
+        announce();
       }
       if (event.type === 'event' && event.event.type === 'tutor-started') {
         turnStart = Date.now();
@@ -221,7 +227,7 @@ export class SessionManager {
     transport.on('connected', async () => {
       transport.onLog({ level: 'info', message: `session connected: ${sessionId}` });
       try {
-        transport.handle(makeSessionEvent(agent.ctx));
+        announce();
         for await (const event of agent.initiate()) {
           await pipe(event);
         }

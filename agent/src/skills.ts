@@ -14,6 +14,7 @@
  *   {{concept.title}}   {{probingTree}}   {{plan}}   {{current_question}}   {{memories}}
  */
 
+import {activeStep,tutorContent} from './learning/stepPresentation.js';
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import type { ConceptState } from './types.js';
@@ -82,7 +83,8 @@ function parseFrontmatter(block: string): Record<string, string> {
 }
 
 function render(template: string, ctx: AgentContext): string {
-  const planLines = ctx.plan.map(s => `[${s.status}] ${s.id}. ${JSON.stringify(s.card?{...s.content,displayedQuestion:s.card}:s.content)}`).join('\n');
+  const current=activeStep(ctx);
+  const planLines = ctx.plan.map(s => `[${s.status}] ${s.id}. ${JSON.stringify(tutorContent(ctx,s,false,current))}`).join('\n');
   const currentQuestion = ctx.practice && ctx.journeyNode.state !== CS.NOT_ASSESSED && ctx.journeyNode.state !== CS.ASSESSING
     ? JSON.stringify(ctx.practice.isDone
       ? { done: true, total: ctx.practice.total, results: ctx.practice.progress }

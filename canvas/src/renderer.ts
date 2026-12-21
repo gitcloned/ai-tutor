@@ -1,3 +1,4 @@
+import {endReview,focusStem,reviewingQuestion} from './questionCamera';
 import {renderPractice,type PracticeShape,type PracticePresentation} from './PracticeQuestion';
 import {cleanNotebookCache,focusNotebookEnd} from './notebookStorage';
 import {appreciate,isPraise} from './appreciation';
@@ -38,12 +39,13 @@ export class CanvasRenderer {
       return {x:140,y:this.cursor};
     });
     if(id&&(id!==before||this.resumePracticeFocus)){
+      endReview(this.editor);
       this.focused=null;this.focus(id);
     }
     this.resumePracticeFocus=false;
   }
   private keepModelVisible=()=>{
-    if(!this.follow)return;
+    if(!this.follow||reviewingQuestion.has(this.editor))return;
     const model=this.teachingModels()[0];
     if(!model)return;
     let y=this.editor.getViewportPageBounds().y+80/this.editor.getZoomLevel();
@@ -110,16 +112,12 @@ export class CanvasRenderer {
   private focus(id:TLShapeId) {
     const page=this.editor.getCurrentPage();
     if(page.meta.lessonFocusId!==id)this.editor.updatePage({id:page.id,meta:{...page.meta,lessonFocusId:id}});
-    if(!this.follow) return;
+    if(!this.follow||reviewingQuestion.has(this.editor)) return;
     const model=this.teachingModels()[0];
     const question=this.editor.getShape(id);
     if(!model&&question?.type==='practice-question'){
-      const screen=this.editor.getViewportScreenBounds();
-      const toolbar=this.editor.getContainer().closest('.app')?.querySelector('.toolbar')?.getBoundingClientRect();
-      const left=Math.max(120,toolbar?toolbar.right-screen.x+24:0);
-      const z=Math.min(1,Math.max(.1,(screen.w-left-40)/question.props.w));
       this.focused=id;
-      this.editor.setCamera({x:left/z-question.x,y:110/z-question.y,z},{animation:{duration:350}});
+      focusStem(this.editor,question.id);
       return;
     }
     if(this.teachingModels().some(s=>s.id===id)&&this.focused&&this.editor.getCurrentPageShapeIds().has(this.focused))id=this.focused;
@@ -179,7 +177,7 @@ export class CanvasRenderer {
     );
   }
   get hasActiveQuestion(){return !!this.questions.active;}
-  refocus() {if(this.focused)this.focus(this.focused);}
+  refocus() {endReview(this.editor);if(this.focused)this.focus(this.focused);}
   render(block:Block,signal:AbortSignal):Promise<void> {
     // Steps depend on previous measured text and notes, even within parallel
     // narration. Keep layout operations ordered while audio plays alongside.
@@ -211,7 +209,11 @@ export class CanvasRenderer {
         await this.editor.fonts.ensureFontIsLoaded(DefaultFontFaces.tldraw_draw.normal.normal);
         if(signal.aborted)return;
       }
-      const id=this.questions.start(block.content,block.attrs);if(id)this.focus(id);
+      const id=this.questions.start(block.content,block.attrs);
+      if(id){
+        if(!this.editor.getShape(id)?.meta.cardWork)endReview(this.editor);
+        this.focus(id);
+      }
       const bounds=this.editor.getCurrentPageBounds();if(bounds)this.cursor=Math.max(this.cursor,bounds.maxY+60);
       return;
     }
@@ -266,6 +268,7 @@ export class CanvasRenderer {
     }
   }
   fit() {
+    endReview(this.editor);
     const model=this.teachingModels()[0];
     if(model){const following=this.follow;this.follow=true;this.focus(model.id);this.follow=following;return;}
     const bounds=this.editor.getCurrentPageShapes().map(s=>this.editor.getShapePageBounds(s.id)).filter((b):b is Box=>!!b);

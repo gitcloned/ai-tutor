@@ -1,3 +1,4 @@
+import {tutorContent} from '../learning/stepPresentation.js';
 import {evaluateOnExit} from '../learning/assessmentExit.js';
 import {loadPractice} from '../context.js';
 import type { Tool } from './index.js';
@@ -49,7 +50,7 @@ export const get_next_step: Tool = {
     const step = ctx.plan.find(s => s.status === 'in_progress')
                ?? ctx.plan.find(s => s.status === 'pending');
     if (!step) return { done: true, message: 'All steps completed.' };
-    return { step: formatStep(step) };
+    return { step: formatStep(ctx,step) };
   },
 };
 
@@ -175,7 +176,7 @@ export const update_step: Tool = {
         return {
           ok:       true,
           message:  msg,
-          nextStep: firstStep ? formatStep(firstStep) : null,
+          nextStep: firstStep ? formatStep(ctx,firstStep,true) : null,
           action:   { type: 'send-ok' },
           reminder: 'The next automatically triggered turn will introduce the new topic and follow nextStep.',
         };
@@ -216,7 +217,7 @@ export const update_step: Tool = {
             state:    targetState,
             concept:  ctx.concept.title,
             action:   { type: 'send-ok' },
-            nextStep: firstStep ? formatStep(firstStep) : null,
+            nextStep: firstStep ? formatStep(ctx,firstStep,true) : null,
             message:  `State updated to "${targetState}". Now moving to ${stateAction(targetState)} phase for "${ctx.concept.title}". Follow nextStep.`,
             reminder: 'Follow the plan. Do exactly what the next step says.',
           };
@@ -235,7 +236,7 @@ export const update_step: Tool = {
             state:    ctx.journeyNode.state,
             concept:  ctx.concept.title,
             action:   { type: 'send-ok' },
-            nextStep: firstStep ? formatStep(firstStep) : null,
+            nextStep: firstStep ? formatStep(ctx,firstStep,true) : null,
             message:  `State updated to "${targetState}". Now moving to ${stateAction(ctx.journeyNode.state)} phase for "${ctx.concept.title}". Follow nextStep.`,
             reminder: 'Follow the plan. Do exactly what the next step says.',
           };
@@ -257,7 +258,7 @@ export const update_step: Tool = {
           state:    ctx.journeyNode.state,
           concept:  ctx.concept.title,
           action:   { type: 'send-ok' },
-          nextStep: firstStep ? formatStep(firstStep) : null,
+          nextStep: firstStep ? formatStep(ctx,firstStep,true) : null,
           message:  `Plan complete. Now moving to ${stateAction(ctx.journeyNode.state)} phase for "${ctx.concept.title}". Follow nextStep.`,
           reminder: 'Follow the plan. Do exactly what the next step says.',
         };
@@ -270,7 +271,7 @@ export const update_step: Tool = {
     next.status = 'in_progress';
     return {
       ok:       true,
-      nextStep: formatStep(next),
+      nextStep: formatStep(ctx,next,true),
       reminder: 'Follow the plan. Do exactly what the next step says before responding to the student.',
     };
   }),
@@ -278,8 +279,8 @@ export const update_step: Tool = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatStep(step: import('../types.js').PlanStep) {
-  return { id: step.id, type: step.type, content: step.content };
+function formatStep(ctx:AgentContext,step: import('../types.js').PlanStep,entering=false) {
+  return { id: step.id, type: step.type, content: tutorContent(ctx,step,entering) };
 }
 
 function stepLabel(step: import('../types.js').PlanStep): string {

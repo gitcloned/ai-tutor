@@ -41,5 +41,5 @@ it('prefixes questions without duplicating backend question labels',()=>{
 
 it('reveals writing one character at a readable cadence', () => {
   expect(writingFrames('x = 2')).toEqual(['x', 'x ', 'x =', 'x = ', 'x = 2']);
-  expect(WRITE_CHARACTER_DELAY_MS).toBe(45);
+  expect(WRITE_CHARACTER_DELAY_MS).toBe(60);
 });

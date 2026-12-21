@@ -1,3 +1,4 @@
+import {assessmentQuestion} from '../learning/stepPresentation.js';
 import type { Tool } from './index.js';
 import type { QuestionOutcome } from '../types.js';
 import { CS } from '../types.js';
@@ -46,8 +47,7 @@ export const get_next_question: Tool = {
 
     let question = result.question;
     if (ctx.journeyNode.state === CS.NOT_ASSESSED || ctx.journeyNode.state === CS.ASSESSING) {
-      const { hints, stepsToSolve, writingHint, ...assessmentQuestion } = question;
-      question = assessmentQuestion;
+      question = assessmentQuestion(question);
     }
 
     return {

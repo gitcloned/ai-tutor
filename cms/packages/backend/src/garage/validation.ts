@@ -1,4 +1,4 @@
-import {questionRefs} from '../../../../lesson-questions.mjs';
+import {questionRefs,questionSources} from '../../../../lesson-questions.mjs';
 import {validateOutcomeShape,validateOutcomeLinks} from './outcomes.js';
 import {presets} from '../../../../../diagrams/linear/config.mjs';
 export const kinds = ['objectives', 'progressions', 'concepts', 'nodes', 'resources', 'plans', 'teachers'] as const;
@@ -53,8 +53,25 @@ export function validateShape(kind: Kind, doc: RecordData): string[] {
       const q = doc.data ?? {};
       if (typeof q.stem !== 'string' || !q.stem.trim()) errors.push('Question stem is required.');
       if (!['open', 'mcq'].includes(q.type)) errors.push('Question type must be open or mcq.');
+      // Older questions sometimes include choices in the stem alone.
+      if (q.choices !== undefined || q.multiple !== undefined) {
+        if (q.type !== 'mcq') errors.push('Use mcq for questions with choices.');
+        if (q.multiple !== undefined && typeof q.multiple !== 'boolean') errors.push('multiple must be a boolean.');
+        if (!Array.isArray(q.choices) || q.choices.length < 2 || q.choices.length > 8 ||
+            q.choices.some((choice:unknown)=>typeof choice !== 'string' || !choice.trim() || choice.length > 500))
+          errors.push('Provide 2 to 8 choices with up to 500 characters each.');
+      }
       if (!Number.isFinite(q.score) || q.score < 0) errors.push('Question score must be non-negative.');
       if (!strings(q.stepsToSolve) || !strings(q.hints)) errors.push('stepsToSolve and hints must be arrays of text.');
+      if (q.illustration !== undefined) {
+        const image = q.illustration;
+        if (!image || typeof image !== 'object' || Array.isArray(image)) errors.push('illustration must be an object.');
+        else {
+          if (image.assetId !== undefined && image.assetId !== 'taxi-fare') errors.push('Unknown illustration assetId.');
+          if (image.displayAfter !== undefined && (!Number.isFinite(image.displayAfter) || image.displayAfter < 0))
+            errors.push('illustration.displayAfter must be a non-negative number of seconds.');
+        }
+      }
       if (q.timeSeconds != null && (!Number.isFinite(q.timeSeconds) || q.timeSeconds <= 0)) errors.push('timeSeconds must be positive.');
     }
     if (['practice-test', 'quiz'].includes(doc.type) && (!Array.isArray(doc.data?.items) || doc.data.items.some((i: any) => !i || typeof i.questionId !== 'string'))) errors.push('items must contain questionId references.');
@@ -115,7 +132,18 @@ export function validateLinks(kind: Kind, doc: RecordData, all: Record<Kind, Rec
     if (node && !node.phases.includes(doc.phase)) errors.push('Enable this phase on the node first.');
     if (all.plans.some(p => p.id !== doc.id && p.nodeId === doc.nodeId && p.phase === doc.phase)) errors.push('This node already has a plan for this phase.');
     try {
-      for(const [step,id] of questionRefs(doc.markdown??"")){
+      const {refs,banks}=questionSources(doc.markdown??"");
+      if(banks.size){
+        if(doc.phase!=='assess')errors.push('Use questions: assessing only in Assess plans.');
+        const linked=new Set(refs.values());
+        const available=(id:string)=>!linked.has(id)&&!!exists('resources',id)?.data?.stem?.trim();
+        const hasBank=doc.questionResources.some((id:string)=>{
+          const resource=exists('resources',id);
+          return resource?.type==='question'?available(id):resource?.data?.items?.some((item:any)=>available(item.questionId));
+        });
+        if(!hasBank)errors.push('Select at least one bank question that is not assigned to an individual step.');
+      }
+      for(const [step,id] of refs){
         if(!['assess','learn'].includes(doc.phase))errors.push('Step '+step+' needs an Assess or Learn plan for question:.');
         const question=exists('resources',id);
         if(!doc.questionResources.includes(id)||question?.type!=='question'||!question.data?.stem?.trim())

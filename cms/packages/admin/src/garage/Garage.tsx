@@ -291,14 +291,17 @@ export default function Garage(props: EditorProps = {}) {
       try{
         for(const id of questionRefs(doc.markdown).values()){
           const resource=workspace?.resources.find(r=>r.id===id&&r.type==='question');
-          cards.set(id,doc.questionResources.includes(id)?resource?.data.stem??'':'');
+          const data=resource?.data;
+          const options=data?.type==='mcq'&&Array.isArray(data.choices)
+            ? data.choices.map((choice:string,i:number)=>String.fromCharCode(65+i)+'. '+choice) : [];
+          cards.set(id,doc.questionResources.includes(id)&&data?.stem?[data.stem,...options].join('\n'):'');
         }
       }catch(e){return <p role="alert">{(e as Error).message}</p>}
       return <><Markdown text={doc.markdown} cards={cards}/><h3>Selected questions</h3>{doc.questionResources.map((id: string) => <p key={String(id)}><button onClick={() => { const resource = workspace?.resources.find(r => r.id === id); if (resource) open('resources', resource); }}>{workspace?.resources.find(r => r.id === id)?.title || id}</button></p>)}</>;
     }
     if (selection?.kind === 'resources') {
       const data = doc.data;
-      if (doc.type === 'question') return <><small>{data.score} points {data.timeSeconds ? `· ${data.timeSeconds}s` : ''}</small><Markdown text={data.stem || ''} /><details><summary>Answer & tutor guidance</summary><Markdown text={data.idealAnswer || ''} /><ol>{(Array.isArray(data.stepsToSolve) ? data.stepsToSolve : []).map((s: string, i: number) => <li key={i}>{typeof s === 'string' ? s : JSON.stringify(s)}</li>)}</ol><p>{(Array.isArray(data.hints) ? data.hints : []).join('\n')}</p></details></>;
+      if (doc.type === 'question') return <><small>{data.score} points {data.timeSeconds ? `· ${data.timeSeconds}s` : ''}</small><Markdown text={data.stem || ''} />{data.type==='mcq'&&Array.isArray(data.choices)&&<><small>{data.multiple?'Select all that apply':'Choose one'}</small><ol type="A">{data.choices.map((text:unknown,i:number)=><li key={i}>{String(text)}</li>)}</ol></>}<details><summary>Answer & tutor guidance</summary><Markdown text={data.idealAnswer || ''} /><ol>{(Array.isArray(data.stepsToSolve) ? data.stepsToSolve : []).map((s: string, i: number) => <li key={i}>{typeof s === 'string' ? s : JSON.stringify(s)}</li>)}</ol><p>{(Array.isArray(data.hints) ? data.hints : []).join('\n')}</p></details></>;
       if (data?.markdown != null) return <Markdown text={data.markdown} />;
       if (Array.isArray(data?.items)) return <ol>{data.items.map((item: any, i: number) => <li key={i}>{workspace?.resources.find(r => r.id === item.questionId)?.data?.stem || `Missing question: ${item.questionId}`}</li>)}</ol>;
       return <><Markdown text={data?.description || doc.description || ''} />{typeof data?.url === 'string' && /^https?:\/\//.test(data.url) && <a href={data.url} target="_blank" rel="noreferrer">Open resource ↗</a>}<pre>{JSON.stringify(data, null, 2)}</pre></>;

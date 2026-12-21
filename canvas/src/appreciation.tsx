@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {useValue,type Editor,type TLShapeId} from 'tldraw';
 import './appreciation.css';
 export function appreciate(editor:Editor,key:string,shapeId?:TLShapeId,praise=false){
@@ -13,11 +13,23 @@ export function appreciate(editor:Editor,key:string,shapeId?:TLShapeId,praise=fa
 export const isPraise=(text:string)=>/^(spot on|exactly right|well done|great job|you got it|that's right|that’s right|correct)[!.\s]*$/i.test(text.trim());
 export function Appreciation({editor}:{editor:Editor}){
   const count=useValue('claps',()=>{const keys=editor.getCurrentPage().meta.clapKeys;return Array.isArray(keys)?keys.length:0;},[editor]);
-  const [clap,setClap]=useState<{x:number;y:number;id:number}|null>(null);
+  const stars=useValue('assessment stars',()=>{
+    const keys=editor.getCurrentPage().meta.clapKeys;
+    return Array.isArray(keys)?keys.filter(k=>typeof k==='string'&&k.startsWith('assess:')).length:0;
+  },[editor]);
+  const target=useRef<HTMLSpanElement>(null);
+  const [clap,setClap]=useState<{x:number;y:number;dx:number;dy:number;id:number}|null>(null);
   useEffect(()=>{
     let timer:ReturnType<typeof setTimeout>;
-    const receive=(event:Event)=>{setClap({...((event as CustomEvent).detail),id:Date.now()});clearTimeout(timer);timer=setTimeout(()=>setClap(null),1600);};
+    const receive=(event:Event)=>{
+      const icon=target.current?.getBoundingClientRect();
+      if(!icon)return;
+      const {x,y}=(event as CustomEvent).detail;
+      setClap({x,y,dx:icon.x+icon.width/2-x,dy:icon.y+icon.height/2-y,id:Date.now()});
+      clearTimeout(timer);
+      timer=setTimeout(()=>setClap(null),2000);
+    };
     window.addEventListener('prodigy-clap',receive);return()=>{clearTimeout(timer);window.removeEventListener('prodigy-clap',receive);};
   },[]);
-  return <><div className="clap-counter" aria-label={`${count} claps earned`}><span aria-hidden="true">👏</span><span>{count}</span></div>{clap&&<div key={clap.id} className="clap-burst" aria-hidden="true" style={{left:clap.x,top:clap.y,'--clap-x':`${window.innerWidth-65-clap.x}px`,'--clap-y':`${30-clap.y}px`} as React.CSSProperties}>👏</div>}</>;
+  return <>{stars>0&&<div className="assessment-stars" aria-label="Assessment points earned" key={stars}>⭐ {stars}</div>}<div className="clap-counter" aria-label={`${count} claps earned`}><span ref={target} aria-hidden="true">👏</span><span>{count}</span></div>{clap&&<div key={clap.id} className="clap-burst" aria-hidden="true" style={{left:clap.x,top:clap.y,'--clap-x':`${clap.dx}px`,'--clap-y':`${clap.dy}px`} as React.CSSProperties}>👏</div>}</>;
 }

@@ -1,4 +1,6 @@
-import {startPracticeTimer,type PracticePresentation,type PracticeShape} from './PracticeQuestion';
+import {LessonCue} from './lessonCue';
+import {appreciate} from './appreciation';
+import {hasActiveChoiceCard,startPracticeTimer,type PracticePresentation,type PracticeShape} from './PracticeQuestion';
 import {normalizeTutorUrl,rememberTutor} from './tutorUrl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Editor } from 'tldraw';
@@ -25,6 +27,25 @@ export function useLesson(editor:Editor|null) {
   const [tutorBusy,setTutorBusy]=useState(false);
   const [endedTurns,setEndedTurns]=useState(0);
   const [savedTurn,setSavedTurn]=useState(0);
+  const cue=useRef(new LessonCue());
+  const continuing=useRef(false);
+  const [opening,setOpening]=useState(false);
+  const openingTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  function finishConnecting(){
+    if(openingTimer.current)clearTimeout(openingTimer.current);
+    openingTimer.current=null;
+    setOpening(false);
+  }
+  function revealCard(event:PracticePresentation|null|undefined){
+    if(event?.question||event?.practice?.question)finishConnecting();
+    if(event)renderer.current?.practiceStep(event);
+  }
+  function speechStarted(){
+    record('speech:started');
+    finishConnecting();
+    showOpeningPractice();
+    revealCard(cue.current.startSpeech());
+  }
   const pendingPractice=useRef<PracticePresentation|null>(null);
   const openingPractice=useRef<PracticePresentation|null>(null);
   const openingPracticeTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -34,7 +55,7 @@ export function useLesson(editor:Editor|null) {
   }
   function showOpeningPractice(){
     const event=openingPractice.current;clearOpeningPractice();
-    if(event)renderer.current?.practiceStep(event);
+    revealCard(event);
   }
   const [previewStopReason,setPreviewStopReason]=useState('');
   const [completed,setCompleted]=useState(false);
@@ -77,7 +98,7 @@ export function useLesson(editor:Editor|null) {
   useEffect(()=>{
     if(!editor) return;
     renderer.current=new CanvasRenderer(editor,()=>paused.current);
-    audio.current.onBlocked=()=>notify('Tap Enable sound to hear your tutor and continue.','sound');
+    audio.current.onBlocked=()=>{finishConnecting();notify('Tap Enable sound to hear your tutor and continue.','sound');};
     const nameLesson=(name:string,sessionId='',conceptId='',notebookId=sessionId)=>{
       // Titles are presentation, not session identity. In particular a legacy
       // title arriving first after reconnect must never create an empty page.
@@ -112,13 +133,16 @@ export function useLesson(editor:Editor|null) {
         nameLesson(block.content,block.attrs.sessionId,block.attrs.conceptId,block.attrs.notebookId);return;
       }
       if(block.kind==='question'){
+        if(block.attrs.stem)finishConnecting();
+        if(block.content.trim()==='end')cue.current.close();
+        else revealCard(cue.current.finish());
         waiting.current=false;setQuestion('');await renderer.current!.render(block,signal);return;
       }
       if(block.kind==='write' && block.content.startsWith('📖')) {
         nameLesson(block.content.replace(/^📖\s*/,''));return;
       }
       if(block.kind==='speech') {
-        showOpeningPractice();
+        if(!block.attrs.localReplay)speechStarted();
         waiting.current=false;setQuestion('');setSimulated(true);setPhase('speaking');if(!block.attrs.localReplay)log('tutor',block.content);
         const duration=Math.min(4500,Math.max(1000,block.content.length*28));
         for(let elapsed=0;elapsed<duration;elapsed+=40) {
@@ -132,9 +156,9 @@ export function useLesson(editor:Editor|null) {
         waiting.current=false;setQuestion('');setSimulated(false);setPhase('speaking');
         const sentence=block.attrs.sentence;
         if(sentence){setCaption('');if(!block.attrs.localReplay)log('tutor',sentence);}
-        let visible='';
+        let visible='',started=false;
         const progress=(elapsed:number,duration:number)=>{
-          if(elapsed>0)showOpeningPractice();
+          if(elapsed>0&&!started&&!block.attrs.localReplay){started=true;speechStarted();}
           if(!sentence)return;
           const prefix=spokenPrefix(sentence,elapsed,duration);
           if(prefix.length>=visible.length){visible=prefix;setCaption(prefix);}
@@ -143,7 +167,7 @@ export function useLesson(editor:Editor|null) {
         else await audio.current.play(block.content,signal,progress);
         return;
       }
-      if(block.kind==='error') {turnActive.current=false;pendingReply.current=false;setSubmission('idle');notify(block.content);return;}
+      if(block.kind==='error') {finishConnecting();turnActive.current=false;pendingReply.current=false;setSubmission('idle');notify(block.content);return;}
       if(block.kind==='play'){
         // Playback has already drained this turn's narration and visuals.
         await delay(2000,signal,()=>paused.current);
@@ -151,7 +175,7 @@ export function useLesson(editor:Editor|null) {
         await renderer.current!.render(block,signal);
         const media=safeMedia(block.content);
         if(media&&media.kind!=='link'&&!signal.aborted){
-          setVideo(media);setPhase('waiting');log('play',media.url);
+          finishConnecting();setVideo(media);setPhase('waiting');log('play',media.url);
           await new Promise<void>(resolve=>{
             const done=()=>{signal.removeEventListener('abort',done);finishVideo.current=null;if(!preserveVideoOnAbort.current)setVideo(null);resolve();};
             finishVideo.current=done;signal.addEventListener('abort',done,{once:true});
@@ -164,13 +188,20 @@ export function useLesson(editor:Editor|null) {
         if(block.action && typeof block.action==='object' && 'type' in block.action) {
           if(block.action.type==='step-changed'){
             const event=block.action as unknown as PracticePresentation;
+            const current=editor.getCurrentPageShapes().find((s):s is PracticeShape=>s.type==='practice-question'&&s.meta.unpinned!==true);
+            if(event.earnedFor)appreciate(editor,'assess:'+event.earnedFor);
             if(event.question){
               clearOpeningPractice();
               pendingPractice.current=null;
-              renderer.current?.practiceStep(event);
+              const key=`${event.sessionId}:${event.step?.id}:${event.question.id}`;
+              if(current?.props.key===key)revealCard(event);
+              else cue.current.stage(event,!!current);
               return;
             }
-            const current=editor.getCurrentPageShapes().find((s):s is PracticeShape=>s.type==='practice-question'&&s.meta.unpinned!==true);
+            if(current && !event.practice && JSON.parse(current.props.data).index===undefined){
+              cue.current.stage(event,true);
+              return;
+            }
             const key=event.practice?.question?`${event.sessionId}:${event.step?.id}:${event.practice.question.id}`:null;
             const existing=editor.getCurrentPageShapes().some(s=>s.type==='practice-question'&&(s as PracticeShape).props.key===key);
             if(event.practice?.index===1&&key&&!existing){
@@ -178,27 +209,31 @@ export function useLesson(editor:Editor|null) {
               if(!openingPracticeTimer.current)openingPracticeTimer.current=setTimeout(showOpeningPractice,3000);
             }
             else if(pendingPractice.current||(current&&current.props.key!==key))pendingPractice.current=event;
-            else renderer.current?.practiceStep(event);
+            else revealCard(event);
           }
           else if(block.action.type==='send-ok') {
-            if(socket.current?.readyState===WebSocket.OPEN){pendingReply.current=true;setBusy(true);socket.current.send(JSON.stringify({type:'message',text:'Ok'}));}
+            if(socket.current?.readyState===WebSocket.OPEN){continuing.current=true;pendingReply.current=true;setBusy(true);socket.current.send(JSON.stringify({type:'message',text:'Ok'}));}
           } else if(block.action.type==='open-camera') {
             setOpenCamera(true);
           }
         } return;
       }
-      showOpeningPractice();
+      finishConnecting();showOpeningPractice();
       setPhase('writing');setCaption(block.kind==='svg'?'Let’s look at this together.':'Follow along, or try it yourself.');
       await renderer.current!.render(block,signal);
       if(signal.aborted) return;
       if(block.kind==='ask') {waiting.current=true;setQuestion(block.content);setCaption(block.content);setPhase('waiting');}
       log(block.kind,block.kind==='svg'?'Diagram added':block.content);
-    },error=>{record(`failed:${(error as Error).name}`);console.error('Canvas playback failed',error);notify((error as Error).message);},()=>{
+    },error=>{finishConnecting();record(`failed:${(error as Error).name}`);console.error('Canvas playback failed',error);notify((error as Error).message);},()=>{
       record('idle');
       const active=pendingReply.current||turnActive.current;
       setBusy(active);
       if(socket.current?.readyState===WebSocket.OPEN && !paused.current) setPhase(active?'thinking':waiting.current?'waiting':'ready');
     },undefined,()=>renderer.current?.hasActiveQuestion??false,()=>{
+      // send-ok automatically opens another turn. Its narration introduces
+      // the new lesson, so a silent redirect is not the no-audio fallback.
+      if(!continuing.current){finishConnecting();revealCard(cue.current.finish());}
+      continuing.current=false;
       showOpeningPractice();
       if(pendingPractice.current){renderer.current?.practiceStep(pendingPractice.current);pendingPractice.current=null;}
       startPracticeTimer(editor);
@@ -207,16 +242,16 @@ export function useLesson(editor:Editor|null) {
       const shapes=editor.getCurrentPageShapes();
       const active=shapes.find(s=>s.type==='frame'&&s.meta.questionActive===true);
       const mcq=active&&shapes.some(s=>s.type==='mcq'&&s.parentId===active.id);
-      editor.setCurrentTool(mcq?'select':'draw');
+      editor.setCurrentTool(mcq||hasActiveChoiceCard(editor)?'select':'draw');
       setSavedTurn(count=>count+1);
     });
     player.current=playback;
     const diagnostics=()=>({playback:playback.snapshot(),audio:audio.current.state,audioStreaming:audio.current.snapshot(),turnActive:turnActive.current,tutorBusy:busyRef.current,following:renderer.current?.follow,events:[...trace.current]});
     window.canvasPlaybackDiagnostics=diagnostics;
-    return ()=>{clearOpeningPractice();clearConnectTimer();if(window.canvasPlaybackDiagnostics===diagnostics)delete window.canvasPlaybackDiagnostics;if(sentTimer.current)clearTimeout(sentTimer.current);renderer.current?.dispose();socket.current?.close();socket.current=null;playback.cancel();audio.current.close();};
+    return ()=>{if(openingTimer.current)clearTimeout(openingTimer.current);cue.current.finish();clearOpeningPractice();clearConnectTimer();if(window.canvasPlaybackDiagnostics===diagnostics)delete window.canvasPlaybackDiagnostics;if(sentTimer.current)clearTimeout(sentTimer.current);renderer.current?.dispose();socket.current?.close();socket.current=null;playback.cancel();audio.current.close();};
   },[editor,notify]);
   function connect(url:string) {
-    clearOpeningPractice();setConnectionError('');setCompleted(false);setPreviewStopReason('');pendingPractice.current=null;
+    finishConnecting();continuing.current=false;cue.current.finish();clearOpeningPractice();setConnectionError('');setCompleted(false);setPreviewStopReason('');pendingPractice.current=null;
     try{url=normalizeTutorUrl(url);}catch(error){setConnectionError((error as Error).message);return false;}
     if(!player.current) return false;
     clearConnectTimer();setConnected(false);setTeacher(undefined);
@@ -227,12 +262,18 @@ export function useLesson(editor:Editor|null) {
     void audio.current.unlock().catch(()=>notify('Your browser paused lesson audio. Enable sound to hear your tutor.','sound'));
     let ws:WebSocket;
     try{ws=new WebSocket(url);}catch{socket.current=null;setPhase('offline');setConnectionError('This address could not be opened. Check it and try again.');return false;}
-    socket.current=ws;setPhase('connecting');setQuestion('');waiting.current=false;
+    socket.current=ws;setOpening(true);setPhase('connecting');setQuestion('');waiting.current=false;
     let opened=false;const connectedAt=Date.now();let lastReceivedAt=connectedAt;
-    const failed=(message:string)=>{if(socket.current!==ws)return;clearConnectTimer();socket.current=null;ws.close();setConnected(false);setPhase('offline');setConnectionError(message);};
+    const failed=(message:string)=>{if(socket.current!==ws)return;finishConnecting();clearConnectTimer();socket.current=null;ws.close();setConnected(false);setPhase('offline');setConnectionError(message);};
     connectTimer.current=setTimeout(()=>failed('Your tutor did not respond. Check that the server and tunnel are running, or choose another address.'),10000);
     ws.onopen=()=>{
       if(socket.current!==ws)return;
+      // An open socket can precede the first playable response by several seconds.
+      record('socket:open');
+      openingTimer.current=setTimeout(()=>{
+        finishConnecting();
+        notify('Your tutor is taking longer than expected. You can wait or reconnect.','connect');
+      },30000);
       opened=true;clearConnectTimer();rememberTutor(url);setSuccessfulUrl(url);
       setEntries([]);setFollow(true);
       setConnected(true);setPhase('ready');setCaption('Your tutor is getting ready.');
@@ -242,8 +283,8 @@ export function useLesson(editor:Editor|null) {
       try {
         lastReceivedAt=Date.now();
         const event=JSON.parse(e.data) as WireEvent;if(!event || typeof event.type!=='string') throw new Error();
-        if(event.type==='error'){showOpeningPractice();player.current?.cancel();adapter.current.reset();clearSubmission();setPhase('ready');notify(event.message||'Your tutor could not respond. Please try again.','tutor-retry');return;}
-        if(event.type==='event'&&event.event?.type==='session-completed'){setPreviewStopReason(typeof event.event.previewStopReason==='string'?event.event.previewStopReason:'');setCompleted(true);clearSubmission();setSavedTurn(count=>count+1);return;}
+        if(event.type==='error'){continuing.current=false;finishConnecting();revealCard(cue.current.finish());showOpeningPractice();player.current?.cancel();adapter.current.reset();clearSubmission();setPhase('ready');notify(event.message||'Your tutor could not respond. Please try again.','tutor-retry');return;}
+        if(event.type==='event'&&event.event?.type==='session-completed'){finishConnecting();setPreviewStopReason(typeof event.event.previewStopReason==='string'?event.event.previewStopReason:'');setCompleted(true);clearSubmission();setSavedTurn(count=>count+1);return;}
         record(`received:${event.type}${event.event?.type?`:${event.event.type}`:''}`);
         if(event.type==='event'&&event.event?.type==='tutor-started'){turnActive.current=true;receivedReply();setBusy(true);setPhase('thinking');}
         if(event.type==='event'&&event.event?.type==='tutor-ended'){turnActive.current=false;setEndedTurns(count=>count+1);}
@@ -268,12 +309,12 @@ export function useLesson(editor:Editor|null) {
     };
     ws.onerror=()=>{if(socket.current!==ws)return;if(!opened)failed('We could not reach this tutor. Check your Wi-Fi and that the tunnel is running, or choose another address.');else notify('We could not reach your tutor. Check your connection and try again.','connect');};
     ws.onclose=event=>{if(socket.current!==ws)return;
-      clearOpeningPractice();
+      finishConnecting();cue.current.finish();clearOpeningPractice();
       const details={time:new Date().toISOString(),code:event.code,reason:event.reason,wasClean:event.wasClean,connectedMs:Date.now()-connectedAt,lastMessageAgoMs:Date.now()-lastReceivedAt,online:navigator.onLine};
       console.warn('Tutor WebSocket closed',details);record(`socket-close:${JSON.stringify(details)}`);if(!opened){failed('The tutor connection closed before it was ready. Try another address or check that the server is running.');return;}clearConnectTimer();rewatching.current=false;clearSubmission();preserveVideoOnAbort.current=true;player.current?.cancel();preserveVideoOnAbort.current=false;adapter.current.reset();setConnected(false);setPhase('offline');setCaption('Your notebook is saved on this device.');paused.current=false;notify(navigator.onLine?'Your tutor connection was lost. Your notebook is saved. Reconnect when you are ready.':'Your internet connection was lost. Check your Wi-Fi, then reconnect. Your notebook is saved.','connect');};
     return true;
   }
-  function disconnect(){clearOpeningPractice();clearConnectTimer();setConnectionError('');rewatching.current=false;setVideo(null);paused.current=false;connectionVersion.current++;clearSubmission();const ws=socket.current;socket.current=null;ws?.close();setIssue(null);player.current?.cancel();adapter.current.reset();setConnected(false);setPhase('offline');}
+  function disconnect(){finishConnecting();cue.current.finish();clearOpeningPractice();clearConnectTimer();setConnectionError('');rewatching.current=false;setVideo(null);paused.current=false;connectionVersion.current++;clearSubmission();const ws=socket.current;socket.current=null;ws?.close();setIssue(null);player.current?.cancel();adapter.current.reset();setConnected(false);setPhase('offline');}
   function beforeDeletePage(id:ReturnType<Editor['getCurrentPageId']>){
     if(socket.current&&(connectionPage.current===id||(!connectionPage.current&&editor?.getCurrentPageId()===id))){
       disconnect();connectionPage.current=null;
@@ -321,5 +362,5 @@ export function useLesson(editor:Editor|null) {
     const media=safeMedia(url);if(!media||media.kind==='link')return;
     rewatching.current=true;paused.current=true;player.current?.setPaused(true);setVideo(media);setBusy(true);
   }
-  return {teacher,sampleVoiceLevel:()=>audio.current.sampleLevel(),completed,previewStopReason,savedTurn,beforeDeletePage,connectionError,successfulUrl,rewatch,rewatching:rewatching.current,canRepeat,repeatNarration,enableSound:()=>audio.current.unlock().catch(()=>notify("Sound is still blocked. Check this site’s sound permission in your browser, then try again.",'sound')),warnings,clearWarnings:()=>setWarnings([]),issue,dismissIssue:()=>setIssue(null),endedTurns,tutorBusy,phase,connected,caption,question,title,notify,entries,follow,simulated,video,doneWatching,submission,connect,disconnect,send,togglePause,recording,connectionVersion,stopFollowing,resumeFollowing,fit:()=>{if(renderer.current){renderer.current.follow=true;renderer.current.fit();}setFollow(true);},openCamera,resetOpenCamera:()=>setOpenCamera(false)};
+  return {opening,teacher,sampleVoiceLevel:()=>audio.current.sampleLevel(),completed,previewStopReason,savedTurn,beforeDeletePage,connectionError,successfulUrl,rewatch,rewatching:rewatching.current,canRepeat,repeatNarration,enableSound:()=>audio.current.unlock().catch(()=>notify("Sound is still blocked. Check this site’s sound permission in your browser, then try again.",'sound')),warnings,clearWarnings:()=>setWarnings([]),issue,dismissIssue:()=>setIssue(null),endedTurns,tutorBusy,phase,connected,caption,question,title,notify,entries,follow,simulated,video,doneWatching,submission,connect,disconnect,send,togglePause,recording,connectionVersion,stopFollowing,resumeFollowing,fit:()=>{if(renderer.current){renderer.current.follow=true;renderer.current.fit();}setFollow(true);},openCamera,resetOpenCamera:()=>setOpenCamera(false)};
 }

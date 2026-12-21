@@ -1,6 +1,7 @@
+import {ConnectingTutor} from './LessonPresentation';
 import {TutorCoach} from './TutorCoach';
 import {launchTest} from './journey/TestConcept';
-import {PracticeQuestionUtil,PracticeHeader} from './PracticeQuestion';
+import {PracticeQuestionUtil,PracticeHeader,pendingChoice} from './PracticeQuestion';
 import {request} from './journey/api';
 import {getNext,type NextLearning} from './journey/learning';
 import {NotebookSync,type LessonBinding} from './notebookStorage';
@@ -165,8 +166,11 @@ export default function App() {
       if(version!==lesson.connectionVersion.current||page!==editor.getCurrentPageId()){lesson.notify('The lesson changed. Your work is still pending.');return false;}
       const text=[draft,delta.text,photos.length?`My photographed work: ${photos.length} pages in capture order (the first ${photos.length} images).`:null].filter(Boolean).join('\n');
       const images=[...photos.map(({data,mimeType})=>({data,mimeType})),...delta.images];
+      const choice=activity?undefined:pendingChoice(editor);
+      activity??=choice?.activity;
       if(!text&&!voice&&!images.length&&!activity){lesson.notify('No new work to send. Draw, type, or hold the orb to speak.');return false;}
       if(lesson.send({...(activity?{activity}:{}),...(text?{text}:{}),...(voice?{audio:voice}:{}),...(images.length?{images}:{})})){
+        choice?.commit();
         delta.commit();
         if(photos.length){setCameraPages(current=>current.filter(p=>!photos.some(sent=>sent.id===p.id)));setCamera(false);try{addPageStack(editor,photos);}catch{lesson.notify('Your photos were sent, but the canvas preview could not be saved.');}}
         if(replyRef.current.trim()===draft)setReply('');if(pendingAudio.current===voice)pendingAudio.current=undefined;setSheet(null);return true;
@@ -190,9 +194,10 @@ export default function App() {
       </McqContext.Provider>
       </VideoCardContext.Provider>
       </PageStackContext.Provider>
+      {lesson.opening&&<ConnectingTutor connected={lesson.connected}/>}
     </section>
 
-    {(binding ? lesson.teacher !== undefined : lesson.connected)&&!lesson.video&&<TutorCoach teacher={lesson.teacher ?? undefined} phase={lesson.phase} sampleLevel={lesson.sampleVoiceLevel} completed={isComplete}/>}
+    {(binding ? lesson.teacher !== undefined : lesson.connected)&&!lesson.opening&&!lesson.video&&<TutorCoach teacher={lesson.teacher ?? undefined} phase={lesson.phase} sampleLevel={lesson.sampleVoiceLevel} completed={isComplete}/>}
     {editor&&<PracticeHeader editor={editor}/>}
     {!hasContent && !lesson.connected && !openingNotebook && !reviewNotebook && !notebookError && <div className="welcome"><span className="welcome-mark"><Leaf size={28} strokeWidth={1.3}/></span><p className="welcome-kicker">Let curiosity lead.</p><h1>Big ideas start<br/>with a little scribble.</h1><p>A space to wonder, work things out,<br/>and learn together with your tutor.</p><button className="primary" onClick={connectTutor}>Start learning <ArrowUpRight size={17}/></button><span className="welcome-note">Or pick up a pencil and make this space yours.</span></div>}
     {hasContent && <div className="canvas-caption"><span className="tiny-leaf"><Leaf size={14}/></span><span>Your thinking belongs here.</span></div>}

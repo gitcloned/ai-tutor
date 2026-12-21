@@ -36,9 +36,14 @@ export class InputParser {
           throw new Error('Invalid optics-attempt activity input.');
         parts.push('Student optics prediction (client-reported; verify against the scene. Assisted attempts are not independent assessment evidence): '+JSON.stringify(a));
       }else if(a.type==='choice-selected'){
+        // Multi-select submits one ordered set of letters and their labelled texts.
+        const multiple=typeof a.choice==='string'&&a.choice.includes(',');
+        const keys=multiple?a.choice.split(','):[];
         if(typeof a.questionId!=='string'||!a.questionId.trim()||a.questionId.length>200||
-          typeof a.choice!=='string'||!/^[a-z]$/.test(a.choice)||
-          typeof a.text!=='string'||!a.text.trim()||a.text.length>500||
+          typeof a.choice!=='string'||(multiple
+            ? !/^[a-h](,[a-h]){1,7}$/.test(a.choice)||new Set(keys).size!==keys.length||a.correct!==undefined
+            : !/^[a-z]$/.test(a.choice))||
+          typeof a.text!=='string'||!a.text.trim()||a.text.length>(multiple?keys.length*504:500)||
           (a.correct!==undefined&&typeof a.correct!=='boolean'))throw new Error('Invalid choice-selected activity input.');
         parts.push(`Student multiple-choice answer (client-reported result; evaluate against the question): ${JSON.stringify({type:a.type,questionId:a.questionId,choice:a.choice,text:a.text,...(a.correct!==undefined?{correct:a.correct}:{})})}`);
       }else{

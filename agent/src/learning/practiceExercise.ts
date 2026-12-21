@@ -1,3 +1,4 @@
+import {publicQuestion} from './stepPresentation.js';
 import type { Question, QuestionOutcome, QuestionResult } from '../types.js';
 import { lp } from '../api.js';
 
@@ -54,7 +55,7 @@ export class PracticeExercise {
     const earnedPoints=this.results.reduce((sum,r)=>sum+(r.outcome==='pass'?(points(this.questions.find(q=>q.id===r.questionId)!)??0):0),0);
     const question=this.currentQuestion;
     return {index:this.results.length+1,total:this.total,earnedPoints,question:question?{
-      id:question.id,stem:question.stem??'',points:points(question),
+      ...publicQuestion(question),points:points(question),
       timeSeconds:typeof question.timeSeconds==='number'&&Number.isFinite(question.timeSeconds)&&question.timeSeconds>0?question.timeSeconds:undefined,
     }:null,results:this.results.map(r=>({questionId:r.questionId,outcome:r.outcome,awardedPoints:r.outcome==='pass'?(points(this.questions.find(q=>q.id===r.questionId)!)??0):0}))};
   }

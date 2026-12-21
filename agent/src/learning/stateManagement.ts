@@ -1,7 +1,8 @@
 /**
  * Plan selection — single source of truth for building a concept plan.
  *
- * Priority: markdown file override (v2) → JSON-driven builder (v1).
+ * Priority: Garage preview → saved Garage plans → local Markdown → legacy builder.
+ * A Garage source owns all phases, even if the requested phase is missing.
  * Used by: context.ts, tools/state.ts, tools/redirect.ts
  */
 

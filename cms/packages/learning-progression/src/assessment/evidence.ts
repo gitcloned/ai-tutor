@@ -2,7 +2,7 @@ import type {AssessmentContext, ISession, Judgement, RawTurn} from '@prodigy/typ
 
 interface Step {
   id:string; type:string; status:string; outcome?:string;
-  card?:{stem:string;idealAnswer?:string;successCriteria?:string[];stepsToSolve?:string[]};
+  card?:{stem:string;choices?:string[];idealAnswer?:string;successCriteria?:string[];stepsToSolve?:string[]};
   content:{question?:string;instruction?:string};
 }
 export interface Snapshot {plan:Step[]; turns:RawTurn[]}
@@ -37,7 +37,9 @@ export function attempts(snapshot:Snapshot):Attempt[] {
     const step = id && steps.get(id);
     if (step && conversation.some(m=>m.role==='student') &&
         (step.card || step.content.question || ['pass','fail','not_sure'].includes(step.outcome ?? ''))) {
-      result.push({stepId:step.id,question:step.card?.stem ?? step.content.question ?? step.content.instruction ?? '',
+      const stem=step.card?.stem ?? step.content.question ?? step.content.instruction ?? '';
+      const choices=step.card?.choices?.map((text,i)=>String.fromCharCode(65+i)+'. '+text)??[];
+      result.push({stepId:step.id,question:[stem,...choices].join('\n'),
         expected:step.card?.idealAnswer,criteria:step.card?.successCriteria,solution:step.card?.stepsToSolve,outcome:step.outcome,conversation});
       steps.delete(step.id);
     }

@@ -66,7 +66,8 @@ export class Questions {
     const bounds=shapes.filter(s=>s.meta.unpinned===true||(s.type!=='model3d'&&s.type!=='function-graph'&&s.type!=='diagram')).map(s=>this.editor.getShapePageBounds(s.id)).filter((b):b is Box=>!!b);
     const x=model?model.x+Math.max(...shapes.filter(s=>(s.type==='function-graph'||s.type==='model3d'||s.type==='diagram')&&s.meta.unpinned!==true).map(s=>'w' in s.props?Number(s.props.w):0))+40:140,y=bounds.length?Math.max(...bounds.map(b=>b.maxY))+80:100;
     const id=createShapeId();
-    this.editor.createShape({id,type:'frame',x,y,meta:{author:'tutor',kind:'question',questionId:key,questionActive:true},props:{w:1132,h:140,name:'Question',color:'green'}});
+    const cardWork=!mcq&&shapes.some(s=>s.type==='practice-question'&&s.meta.unpinned!==true);
+    this.editor.createShape({id,type:'frame',x,y,meta:{author:'tutor',kind:'question',questionId:key,questionActive:true,cardWork},props:{w:1132,h:140,name:'Question',color:'green'}});
     if(mcq){
       const stemId=createShapeId(),step=this.beginStep()!;
       this.editor.createShape({id:stemId,type:'text',parentId:id,x:step.x,y:step.y,meta:step.meta,props:{...textStyle('write'),w:STEP_WIDTH,autoSize:false,richText:toRichText(mcq.stem)}});

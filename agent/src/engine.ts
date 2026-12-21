@@ -9,7 +9,7 @@ import {presetPrompt} from './learning/diagramPresets.js';
  */
 
 import { requestBeforeOutput, serviceError } from './network.js';
-import {stepPresentation} from './learning/stepPresentation.js';
+import {diagnosticStep,stepPresentation} from './learning/stepPresentation.js';
 import { GoogleGenAI } from '@google/genai';
 import type { AgentContext } from './context.js';
 import type { ToolRegistry } from './tools/index.js';
@@ -183,13 +183,25 @@ export class TurnEngine {
         yield { type: 'tool_call', name: call.name!, args: call.args };
 
         const tool = this.tools.get(call.name!);
+        const args=(call.args??{}) as Record<string,unknown>;
+        const answered=call.name==='update_step' && args?.outcome==='pass' &&
+          (ctx.journeyNode.state==='assessing'||ctx.journeyNode.state==='not_assessed')
+          ? ctx.plan.find(s=>s.id===args.id && s.status==='in_progress' && s.card) : undefined;
+        const earnedFor=answered?.card ? `${ctx.session.id}:${answered.id}:${answered.card.id}` : undefined;
+        const diagnostic=call.name==='get_next_question'&&args?.outcome==='pass'?diagnosticStep(ctx):undefined;
+        const previous=diagnostic&&ctx.practice?.currentQuestion;
         const result = tool
-          ? await tool.run(call.args as Record<string, unknown>, ctx)
+          ? await tool.run(args, ctx)
           : { error: `unknown tool: ${call.name}` };
 
         yield { type: 'tool_result', name: call.name!, result };
         if(ctx.session.garagePreview?.stopReason)return;
-        if(call.name==='get_next_question'||call.name==='update_step')yield {type:'event',event:stepPresentation(ctx)};
+        if(call.name==='get_next_question'||call.name==='update_step'){
+          const reward=previous&&diagnostic&&ctx.practice?.currentQuestion!==previous
+            ? `${ctx.session.id}:${diagnostic.id}:${previous.id}`
+            : answered?.outcome==='pass' && answered.status==='done' ? earnedFor : undefined;
+          yield {type:'event',event:stepPresentation(ctx,reward,call.name==='get_next_question'?result:null)};
+        }
 
         // If the tool result carries an action signal, emit it for the transport
         if ((result as any)?.action) {

@@ -1,4 +1,4 @@
-import {questionRefs} from '../../../cms/lesson-questions.mjs';
+import {questionRefs,questionSources} from '../../../cms/lesson-questions.mjs';
 import { presets, type Preset } from '../../../diagrams/linear/config.mjs';
 import { existsSync, readFileSync } from 'fs';
 import { join, dirname }            from 'path';
@@ -88,7 +88,7 @@ const HEADER_SPLIT_RE = /^## (?:Step )?[\w][\w-]*(?:\s+\([^)]+\))?\s*$/m;
 const MODELS_RE  = /^#\s+Models:\s*(.+)$/im;
 
 export function buildPlanFromMarkdown(markdown: string, questions?: import('../types.js').Question[]): MarkdownPlan {
-  const refs=questionRefs(markdown);
+  const {refs,banks}=questionSources(markdown);
   const headers = [...markdown.matchAll(HEADER_RE)];
   if (!headers.length) return { steps: [], models: [] };
 
@@ -102,8 +102,8 @@ export function buildPlanFromMarkdown(markdown: string, questions?: import('../t
 
   // parts[1..] are step bodies
   const raw: RawStep[] = headers.map((h, i) =>
-    parseStep(h[1], h[2]?.trim() ?? null, refs.has(h[1])
-      ? parts[i+1].trimStart().replace(/^question:[^\n]*/i,'') : parts[i+1]??''),
+    parseStep(h[1], h[2]?.trim() ?? null, refs.has(h[1])||banks.has(h[1])
+      ? parts[i+1].trimStart().replace(/^questions?:[^\n]*/i,'') : parts[i+1]??''),
   );
 
   // Auto-append store_memory with a fixed ID. State advancement is automatic —
@@ -124,12 +124,13 @@ export function buildPlanFromMarkdown(markdown: string, questions?: import('../t
   }));
 
   for(const step of steps){
+    if(banks.has(step.id))step.content.questionBank='assessing';
     const id=refs.get(step.id);
     if(!id)continue;
     const q=questions?.find(question=>question.id===id);
     if(!q?.stem?.trim())throw Error('Step '+step.id+' needs question '+id+'.');
     step.content.questionId=id;
-    step.card={id,stem:q.stem,idealAnswer:q.idealAnswer,stepsToSolve:q.stepsToSolve,successCriteria:q.successCriteria};
+    step.card={id,stem:q.stem,type:q.type,choices:q.choices,multiple:q.multiple,illustration:q.illustration,idealAnswer:q.idealAnswer,stepsToSolve:q.stepsToSolve,successCriteria:q.successCriteria};
   }
   const diagrams=presets(markdown);
   return { steps, models, ...(diagrams.length?{diagrams}:{}) };

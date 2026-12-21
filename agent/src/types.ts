@@ -36,6 +36,9 @@ export interface Resource {
 }
 
 export interface Question {
+  choices?: string[];
+  multiple?: boolean;
+  illustration?: {assetId?: string; displayAfter?: number};
   id:           string;
   stem?:        string | null;
   idealAnswer?: string | null;
@@ -94,7 +97,7 @@ export interface Concept {
 export type PlanStepType = 'probe' | 'teach' | 'redirect' | 'inline' | 'store_memory' | 'resource' | 'practice' | 'step';
 
 export interface PlanStep {
-  card?: Pick<Question, 'id' | 'stem' | 'idealAnswer' | 'stepsToSolve' | 'successCriteria'>;
+  card?: Partial<Pick<Question,'type'>> & Pick<Question, 'id' | 'stem' | 'choices' | 'multiple' | 'illustration' | 'idealAnswer' | 'stepsToSolve' | 'successCriteria'>;
   id:         string;
   content:    Record<string, unknown>;   // flexible JSON — shape depends on step type
   status:     'pending' | 'in_progress' | 'done';

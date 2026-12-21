@@ -55,3 +55,18 @@ test('lesson plans belong only to leaf concepts', () => {
   assert.match(validateLinks('nodes', node('parent'), records).join(), /must be a leaf/);
   assert.match(validateShape('nodes', node('group', {kind:'chapter',phases:['learn']})).join(), /Only leaf concepts/);
 });
+
+test('question illustration delay is in non-negative seconds',()=>{
+ const q=all().resources[0];
+ const validate=(displayAfter:unknown)=>validateShape('resources',{...q,data:{...q.data,illustration:{assetId:'taxi-fare',displayAfter}}});
+ for(const value of [0,1.5])assert.deepEqual(validate(value),[]);
+ for(const value of [-1,'1',Infinity])assert.match(validate(value).join(' '),/displayAfter/);
+});
+
+test('multi-select needs two to eight text choices, preserving legacy inline stems',()=>{
+ const q=all().resources[0];
+ const check=(fields:object)=>validateShape('resources',{...q,data:{...q.data,type:'mcq',...fields}});
+ assert.deepEqual(check({}),[]);
+ assert.deepEqual(check({multiple:true,choices:['one','two']}),[]);
+ for(const fields of [{multiple:true},{choices:['x']},{choices:['x',{}]},{choices:['','y']},{multiple:'yes',choices:['one','two']},{choices:Array(9).fill('a')}])assert.ok(check(fields).length);
+});

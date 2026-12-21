@@ -21,6 +21,7 @@ test('flows practice questions below feedback, preserves retry numbering, awards
  send({type:'question',content:'work',attrs:{}});send({type:'text_chunk',content:'Your working:\nx = ___\ny = ___',attrs:{}});end();
  await expect(page.getByRole('timer')).toHaveAttribute('title','Time remaining');
  const work=page.locator('.tl-shape[data-shape-type="text"]').filter({hasText:'Your working:'});
+ await expect(page.locator('.question-jump')).toHaveText('Q1');
  await expect(work).toBeInViewport();await expect(card).toBeInViewport({ratio:.999});
  expect((await work.boundingBox())!.y).toBeGreaterThan((await card.boundingBox())!.y+(await card.boundingBox())!.height);
  await expect(page.locator('.practice-countdown')).toHaveClass(/urgent/,{timeout:5000});
@@ -97,7 +98,7 @@ for(const speech of [true,false])test(`first practice question waits for ${speec
  send({type:'event',event:{type:'tutor-ended'}});
 });
 
-test('a linked assessment question appears once without practice controls or a speech delay',async({page})=>{
+test('a silent assessment falls back at turn end and retains each question once on canvas',async({page})=>{
  let socket:WebSocketRoute;
  await page.addInitScript(()=>sessionStorage.setItem('prodigy-journey-live-identity',JSON.stringify({type:'student',studentId:'child',token:'test',name:'Child'})));
  await page.route('**/me',r=>r.fulfill({json:{type:'student',studentId:'child',name:'Child'}}));
@@ -110,19 +111,20 @@ test('a linked assessment question appears once without practice controls or a s
  const send=(event:unknown)=>socket!.send(JSON.stringify({type:'event',event}));
  const card={type:'step-changed',sessionId:'assessment',step:{id:'1',type:'step'},practice:null,question};
  send({type:'tutor-started'});send(card);
- await expect(page.getByLabel('Lesson question')).toContainText('A taxi ride costs ₹105.');
- send({type:'tutor-ended'});send({type:'tutor-started'});send(card);send({type:'tutor-ended'});
- await expect(page.locator('.practice-card')).toHaveCount(1);
+ const cards=page.locator('.practice-card');
+ await expect(cards).toHaveCount(0);
+ send({type:'tutor-ended'});
+ await expect(cards).toContainText('A taxi ride costs ₹105.');
+ await expect(page.locator('.connecting-tutor')).toHaveCount(0);
+ send({type:'tutor-started'});send(card);send({type:'tutor-ended'});
+ await expect(cards).toHaveCount(1);
  await expect(page.locator('.practice-summary,.practice-score,.practice-countdown')).toHaveCount(0);
- const taxi=page.locator('.practice-card').filter({hasText:'A taxi ride'});
- await expect(taxi).toBeInViewport({ratio:.99});
  const next={...card,step:{id:'3',type:'step'},question:{id:'tickets',stem:'A movie ticket costs ₹x and a snack box costs ₹y.\n\nWrite one equation for each day.'}};
  send({type:'tutor-started'});send(card);send(next);send({type:'tutor-ended'});
- const tickets=page.locator('.practice-card').filter({hasText:'A movie ticket'});
- await expect(tickets).toBeInViewport({ratio:.99});
- await expect(taxi).not.toBeInViewport();
- await expect(taxi).toHaveCount(1);
+ await expect(cards.filter({hasText:'A movie ticket'})).toHaveCount(1);
+ await expect(page.locator('.question-jump')).toHaveText('Q2');
  send({type:'tutor-started'});send(next);send({type:'tutor-ended'});
- await expect(tickets).toHaveCount(1);
+ await expect(page.locator('.question-jump')).toHaveText('Q2');
+
  await expect(page.locator('.practice-summary,.practice-score,.practice-countdown')).toHaveCount(0);
 });

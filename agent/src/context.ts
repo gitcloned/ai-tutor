@@ -142,9 +142,8 @@ export async function buildContext(
 }
 
 /**
- * Load a PracticeExercise for the session if the state is mastering or
- * getting_exam_ready and the concept has mastery questions on the CMS.
- * Returns undefined if practice is not applicable.
+ * Load the unassigned bank from the preview or saved plan for this phase.
+ * Only concepts without Garage sources fall back to questions/<state>.json.
  */
 export async function loadPractice(state: ConceptState, conceptId: string, session: Session, plan: PlanStep[]=[]): Promise<PracticeExercise | undefined> {
   const linked=new Set(plan.flatMap(s=>s.card?[s.card.id]:[]));

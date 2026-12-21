@@ -28,7 +28,7 @@ import {update_step} from '../tools/plan.js';
 import {SkillLoader} from '../skills.js';
 it('displays an attached card on a normal update, keeping evaluation and practice separate',async()=>{
  const ctx=makeCtx();
- const card={id:'taxi',type:'open',stem:'Taxi fare?',score:5,timeSeconds:10,idealAnswer:'SECRET answer',stepsToSolve:['SECRET working']};
+ const card={id:'taxi',type:'open',stem:'Taxi fare?',illustration:{assetId:'taxi-fare',displayAfter:1.5},score:5,timeSeconds:10,idealAnswer:'SECRET answer',stepsToSolve:['SECRET working']};
  const saved={id:'assess',nodeId:ctx.concept.id,phase:'assess',questions:[card],markdown:'## 0 (Welcome)\nGreet\n## 1 (Taxi)\n\nquestion: taxi\nWait for the answer.\n## 2\nContinue'};
  ctx.session.garagePreview=saved;
  ctx.plan=buildConceptPlan({...ctx.concept,garagePreview:saved},CS.NOT_ASSESSED).plan;
@@ -37,10 +37,47 @@ it('displays an attached card on a normal update, keeping evaluation and practic
  expect(stepPresentation(ctx)).not.toHaveProperty('question');
  await update_step.run({id:'0',outcome:'done',nextStep:'1'},ctx);
  const event=stepPresentation(ctx);
- expect(event).toMatchObject({step:{id:'1',type:'step'},practice:null,question:{id:'taxi',stem:'Taxi fare?'}});
+ expect(event).toMatchObject({step:{id:'1',type:'step'},practice:null,question:{id:'taxi',stem:'Taxi fare?',illustration:{assetId:'taxi-fare',displayAfter:1.5}}});
  expect(JSON.stringify(event)).not.toMatch(/SECRET|score|timeSeconds/);
  expect(new SkillLoader('skills').get(CS.NOT_ASSESSED).prompt(ctx)).toContain('SECRET answer');
  expect(ctx.plan[1].content.instruction).toBe('Wait for the answer.');
  await update_step.run({id:'1',outcome:'pass',nextStep:'2'},ctx);
+ expect(stepPresentation(ctx)).not.toHaveProperty('question');
+});
+
+import {get_next_question} from '../tools/question.js';
+it.each([CS.NOT_ASSESSED,CS.ASSESSING])('displays a legacy bank only after a read in %s and restores the same public stem',async state=>{
+ const ctx=makeCtx();
+ ctx.journeyNode.state=state;
+ ctx.plan=[{id:'2',type:'step',status:'in_progress',content:{},ifCorrect:null,ifWrong:null}];
+ const first={id:'linear',type:'open',stem:'Which equations are linear?',idealAnswer:'SECRET',score:1};
+ ctx.practice=new PracticeExercise([first,{...first,id:'pairs',stem:'Find two pairs.'}],[],ctx.session.id);
+ const read=async(args:Record<string,unknown>)=>{
+  const result=await get_next_question.run(args,ctx);
+  ctx.session.rawHistory.push({role:'tool_result',name:'get_next_question',content:result,timestamp:new Date().toISOString()});
+  return stepPresentation(ctx,undefined,result);
+ };
+ expect(stepPresentation(ctx)).not.toHaveProperty('question');
+ const card=await read({});
+ expect(card.question).toEqual({id:first.id,stem:first.stem});
+ expect(card.practice).toBeNull();
+ expect(stepPresentation(ctx)).toEqual(card);
+ expect(await read({})).toEqual(card);
+ expect((await read({outcome:'pass'})).question?.id).toBe('pairs');
+ expect(await read({outcome:'fail'})).not.toHaveProperty('question');
+ expect(stepPresentation(ctx)).not.toHaveProperty('question');
+});
+
+it('presents the returned diagnostic question and clears the read on a step change',async()=>{
+ const ctx=makeCtx();
+ ctx.plan=[{id:'2',type:'step',status:'in_progress',content:{},ifCorrect:null,ifWrong:null}];
+ ctx.practice=new PracticeExercise([{id:'a',type:'open',stem:'First'},{id:'b',type:'open',stem:'Second'}],[],ctx.session.id);
+ const result=await get_next_question.run({outcome:'fail'},ctx);
+ expect(stepPresentation(ctx,undefined,result).question).toEqual({id:'b',stem:'Second'});
+ expect(ctx.practice.currentQuestion?.id).toBe('b');
+ const content=await get_next_question.run({},ctx);
+ ctx.session.rawHistory.push({role:'tool_result',name:'get_next_question',content,timestamp:''});
+ expect(stepPresentation(ctx).question?.id).toBe('b');
+ ctx.session.rawHistory.push({role:'tool_result',name:'update_step',content:{ok:true},timestamp:''});
  expect(stepPresentation(ctx)).not.toHaveProperty('question');
 });

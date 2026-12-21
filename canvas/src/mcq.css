@@ -5,3 +5,8 @@
 .mcq-option.chosen{border-color:#356aca;background:#e8effb}.mcq-option.correct{border-color:#50826a;background:#edf4e9}.mcq-option.incorrect{border-color:#b98150;background:#faf1e7}
 .mcq-letter{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#eaf0f8;color:#356aca;font:14px system-ui}
 .mcq-result{font:22px system-ui}.mcq-hint{height:28px;margin:0;font:12px/1.4 system-ui;color:#6e7c6b}
+
+.practice-card .mcq-options{height:auto;max-width:720px;gap:14px}
+.practice-card .mcq-option{flex:auto;font:500 25px/1.35 Inter,system-ui}
+.practice-card .mcq-actions{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.practice-card .mcq-hint{height:auto;font-size:18px}

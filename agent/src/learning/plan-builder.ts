@@ -14,6 +14,7 @@ import type { Concept, ConceptState, PlanStep, PlanStepType } from '../types.js'
 export function buildPlan(concept: Concept, state: ConceptState): PlanStep[] {
   switch (state) {
     case CS.NOT_ASSESSED: return buildProbingPlan(concept);
+    case CS.NEEDS_LEARNING:
     case CS.LEARNING:     return buildTeachingPlan(concept);
     case CS.CLARITY:      return buildMasteryPlan('lots');
     case CS.MASTERED:     return buildMasteryPlan('hots');

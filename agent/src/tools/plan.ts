@@ -1,6 +1,7 @@
+import {evaluateOnExit} from '../learning/assessmentExit.js';
 import {loadPractice} from '../context.js';
 import type { Tool } from './index.js';
-import type { ConceptState } from '../types.js';
+import type { ConceptState, JourneyNode } from '../types.js';
 import { CS }                from '../types.js';
 import { redirectToPrereq }  from './redirect.js';
 import { transitionState }   from './state.js';
@@ -80,7 +81,7 @@ export const update_step: Tool = {
     },
     required: ['id', 'outcome'],
   },
-  run: async ({ id, outcome, nextStep, observation }, ctx) => {
+  run: evaluateOnExit(async ({ id, outcome, nextStep, observation }, ctx) => {
     const step = ctx.plan.find(s => s.id === id);
     if (!step) return { error: `Step ${id} not found` };
 
@@ -133,8 +134,14 @@ export const update_step: Tool = {
       // ── prereq redirect: switch to another concept ──────────────────────────
       if (conceptId) {
         const conceptTitle = next!.content.conceptTitle as string;
-        const prereqState  = targetState as string | undefined;
-        const prereqMode: 'teach' | 'probe' = prereqState === CS.NOT_ASSESSED ? 'probe' : 'teach';
+        // Resolve the destination before validating the preview. A pending
+        // diagnosis already tells us to teach, even on a probe route.
+        const existing = await lp.get<JourneyNode[]>(
+          `/journey-nodes?journeyId=${ctx.journeyNode.journeyId}&conceptId=${encodeURIComponent(conceptId)}`,
+        );
+        const prereqNode = existing[0];
+        const prereqMode = targetState === CS.NOT_ASSESSED && prereqNode?.state !== CS.NEEDS_LEARNING
+          ? 'probe' : 'teach';
         const preview=ctx.session.garagePreview;
         const phase=prereqMode==='probe'?'assess':'learn';
         const destination=preview?.nodes?.find(n=>n.id===conceptId);
@@ -151,7 +158,7 @@ export const update_step: Tool = {
         const resumeStep   = next!.content.resumeStep as string | undefined;
         const reason       = next!.content.reason     as string | null ?? null;
 
-        await redirectToPrereq(conceptId, conceptTitle, ctx, prereqMode, resumeStep, typeof observation === 'string' ? observation.trim() || undefined : undefined, () => {
+        await redirectToPrereq(conceptId, conceptTitle, ctx, prereqNode, prereqMode, resumeStep, typeof observation === 'string' ? observation.trim() || undefined : undefined, () => {
           finishStep();
           if (next && next !== step) {
             next.status = 'done';
@@ -181,6 +188,14 @@ export const update_step: Tool = {
           lp.patch(`/sessions/${ctx.session.id}`, { conceptStateAtEnd: targetState }),
         ]);
         ctx.journeyNode.state = targetState;
+
+        // Explicit deferred teaching ends this assessment. Only opening the
+        // node again should start a Learn session.
+        if (targetState === CS.NEEDS_LEARNING) {
+          ctx.session.conceptStateAtEnd = targetState;
+          await completeSession(ctx);
+          return { ok: true, allDone: true, state: targetState, message: 'Assessment complete. Teaching is pending.' };
+        }
 
         if (isTransitionState(targetState)) {
           // Transition state — rebuild plan and continue within this session.
@@ -258,7 +273,7 @@ export const update_step: Tool = {
       nextStep: formatStep(next),
       reminder: 'Follow the plan. Do exactly what the next step says before responding to the student.',
     };
-  },
+  }),
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

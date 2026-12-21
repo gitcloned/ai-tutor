@@ -548,6 +548,7 @@ module.exports = {
       cwd: '$REPO_DIR/cms/packages/learning-progression',
       env: {
         PORT: 32002,
+        ASSESSMENT_ENV_FILE: '$REPO_DIR/agent/.env',
         NODE_ENV: 'production',
         MONGO_URL: '$MONGO_URL_VAL',
         DB_NAME:   '$DB_NAME_VAL',

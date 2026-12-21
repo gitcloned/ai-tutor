@@ -22,6 +22,15 @@ export const cms = {
 
 // Student progression data (journeys, sessions, memory)
 export const lp = {
+  async evaluateAssessment(body:unknown) {
+    const res = await fetch(LP_BASE+'/assessments/evaluate', {
+      method:'POST', signal:AbortSignal.timeout(120000),
+      headers:{'content-type':'application/json','x-service-secret':process.env.LP_SERVICE_SECRET ?? ''},
+      body:JSON.stringify(body),
+    });
+    if (!res.ok) throw Error('POST /assessments/evaluate → '+res.status);
+    await res.body?.cancel();
+  },
   get:   <T>(path: string)                => req<T>(LP_BASE, 'GET',   path),
   post:  <T>(path: string, body: unknown) => req<T>(LP_BASE, 'POST',  path, body),
   patch: <T>(path: string, body: unknown) => req<T>(LP_BASE, 'PATCH', path, body),

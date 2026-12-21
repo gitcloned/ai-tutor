@@ -33,3 +33,13 @@ it('recovers a session already saved at a state redirect without skipping into c
  expect(result.nextStep.id).toBe('lesson');
  expect(transitionState).not.toHaveBeenCalled();
 });
+
+it('ends an assessment at needs_learning without advancing to teaching immediately',async()=>{
+ const ctx=makeCtx({journeyNode:makeNode({state:'assessing'}),plan:[
+  {id:'defer',type:'redirect',status:'in_progress',content:{state:'needs_learning'},ifCorrect:null,ifWrong:null},
+ ]});
+ expect(await resolvePendingRedirect(ctx)).toMatchObject({allDone:true,state:'needs_learning'});
+ expect(ctx.journeyNode.state).toBe('needs_learning');
+ expect(ctx.session).toMatchObject({status:'completed',conceptStateAtEnd:'needs_learning'});
+ expect(transitionState).not.toHaveBeenCalled();
+});

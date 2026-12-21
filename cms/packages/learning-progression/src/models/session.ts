@@ -1,5 +1,5 @@
 import { Schema, model, Types } from 'mongoose';
-import type { ISession } from '@prodigy/types';
+import { CS, type ISession } from '@prodigy/types';
 
 const teachingPlanSchema = new Schema({
   content:   { type: String, default: '' },
@@ -43,8 +43,8 @@ const sessionSchema = new Schema<ISession>({
   notebookId:          { type: String },
   originTopicId:       { type: String, default: null },
   status:              { type: String, enum: ['initialised', 'started', 'completed'], default: 'initialised' },
-  conceptStateAtStart: { type: String, enum: ['not_assessed', 'assessing', 'learning', 'mastering', 'getting_exam_ready', 'learn-pre-req-before', 'clarity', 'mastered', 'exam_ready'], required: true },
-  conceptStateAtEnd:   { type: String, enum: ['not_assessed', 'assessing', 'learning', 'mastering', 'getting_exam_ready', 'learn-pre-req-before', 'clarity', 'mastered', 'exam_ready'], default: null },
+  conceptStateAtStart: { type: String, enum: Object.values(CS), required: true },
+  conceptStateAtEnd:   { type: String, enum: Object.values(CS), default: null },
   teachingPlan:        { type: teachingPlanSchema, required: true },
   planHistory:         { type: [planHistoryEntrySchema], default: [] },
   history:             { type: [messageSchema], default: [] },

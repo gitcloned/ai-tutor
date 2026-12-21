@@ -31,3 +31,14 @@ it('new topics still start at the last concept and completed topics have no cont
  expect(selectNextConcept(topic,concepts,new Map(),[])).toMatchObject({conceptId:'last',state:'not_assessed'});
  expect(selectNextConcept(topic,concepts,new Map(concepts.map(c=>[c.id,{conceptId:c.id,state:'clarity' as const}])),[])).toEqual({status:'completed'});
 });
+it('queues diagnosed needs by curriculum order behind active lessons and ahead of untouched nodes',()=>{
+ const concepts=['earlier','later','untouched'].map((id,order)=>({id,order,supportedPhases:['learn']}));
+ const pending=concepts.slice(0,2).map(c=>({conceptId:c.id,state:'needs_learning' as const,lastActivity:'2026-12-20'}));
+ const choose=(rows:import('../../../cms/packages/progression/dist/index.js').NodeSummary[]) =>
+   selectNextConcept(topic,concepts,new Map(rows.map(n=>[n.conceptId,n])),rows);
+ expect(choose(pending)).toMatchObject({conceptId:'earlier',state:'needs_learning'});
+ for (const lastActivity of [undefined,'2026-12-19']) {
+   expect(choose([...pending,{conceptId:'untouched',state:'learning',lastActivity}])).toMatchObject({conceptId:'untouched'});
+ }
+ expect(resumableSession([{...sessions[1],conceptStateAtEnd:'needs_learning'}],{id:'prereq-node',state:'needs_learning'})).toBeUndefined();
+});

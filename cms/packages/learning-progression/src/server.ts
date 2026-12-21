@@ -1,3 +1,5 @@
+import {registerAssessments} from './assessment/routes.js';
+import {Evaluations} from './assessment/store.js';
 import express from 'express';
 import { readFileSync } from 'fs';
 import { resolve, dirname, join } from 'path';
@@ -44,14 +46,15 @@ app.use('/audio-uploads', express.static(AUDIO_DIR));
 
 // ── Admin UI ───────────────────────────────────────────────────────────────────
 
-function readAdminHtml() {
+function readAdminHtml(file='admin.html') {
   try {
-    return readFileSync(resolve(__dirname, 'admin.html'), 'utf8');        // dev (src/)
+    return readFileSync(resolve(__dirname, file), 'utf8');        // dev (src/)
   } catch {
-    return readFileSync(resolve(__dirname, '../src/admin.html'), 'utf8'); // prod (dist/)
+    return readFileSync(resolve(__dirname, '../src',file), 'utf8'); // prod (dist/)
   }
 }
 // Read on every request so HTML changes take effect without a server restart.
+app.get('/admin.css', (_req,res)=>res.type('css').send(readAdminHtml('admin.css')));
 app.get('/admin', (_req, res) => res.type('html').send(readAdminHtml()));
 
 // ── Health ─────────────────────────────────────────────────────────────────────
@@ -97,6 +100,8 @@ async function cmsGetRaw(path: string): Promise<any> {
   if (!r.ok) throw new Error(`CMS ${path} → ${r.status}`);
   return r.json();
 }
+
+registerAssessments(app,IMAGE_DIR,checkServiceAuth,cmsGetRaw);
 
 // ── Class assignment sync (called by ERP) ──────────────────────────────────────
 
@@ -537,6 +542,7 @@ app.delete('/students/:studentId/all', wrap(async (req, res) => {
     Session.deleteMany({ studentId }),
     Memory.deleteMany({ studentId }),
     LearningJourney.deleteMany({ studentId }),
+    Evaluations.deleteMany({ studentId }),
   ]);
   res.json({
     deleted: {

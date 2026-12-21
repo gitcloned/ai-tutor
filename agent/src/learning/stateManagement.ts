@@ -43,12 +43,13 @@ export function buildConceptPlan(concept: Concept, state: ConceptState): Concept
       }
       return { plan: buildPlan(concept, CS.NOT_ASSESSED), models: [] };
 
+    case CS.NEEDS_LEARNING:
     case CS.LEARNING:
       if (hasTeachPlan(concept.id)) {
         const { steps, models, diagrams } = loadTeachPlan(concept.id);
         return { plan: steps, models, diagrams };
       }
-      return { plan: buildPlan(concept, state), models: [] };
+      return { plan: buildPlan(concept, CS.LEARNING), models: [] };
 
     case CS.CLARITY:
     case CS.MASTERING:
@@ -74,7 +75,7 @@ export function buildConceptPlan(concept: Concept, state: ConceptState): Concept
 }
 
 export function phaseForState(state:ConceptState):string {
-  return state===CS.NOT_ASSESSED||state===CS.ASSESSING?'assess':state===CS.LEARNING?'learn':state===CS.CLARITY||state===CS.MASTERING?'master':'getExamReady';
+  return state===CS.NOT_ASSESSED||state===CS.ASSESSING?'assess':(state===CS.NEEDS_LEARNING||state===CS.LEARNING)?'learn':state===CS.CLARITY||state===CS.MASTERING?'master':'getExamReady';
 }
 export function withPreview(concept:Concept, snapshot?:import('../types.js').GaragePreview):Concept {
   if(!snapshot)return concept;

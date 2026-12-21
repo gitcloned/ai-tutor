@@ -21,3 +21,21 @@ it('starts mastery in the completed teaching notebook',async()=>{
  expect(ctx.journeyNode.state).toBe('mastering');
  expect(ctx.session.notebookId).toBe('original-notebook');
 });
+
+it('starts a fresh Learn session from needs_learning and keeps the diagnosis if the plan is missing',async()=>{
+ const concept=CONCEPT_COMPLETING_SOLUTIONS;
+ const node={id:'node',journeyId:'journey',conceptId:concept.id,state:'needs_learning'};
+ get.mockImplementation(async(path:string)=>path.startsWith('/journey-nodes/')?node:[]);
+ cmsGet.mockResolvedValueOnce({...concept,garagePlans:[]});
+ await expect(buildContext('student',concept.id,'node')).rejects.toThrow(/no saved Garage learn/i);
+ expect(node.state).toBe('needs_learning');
+ cmsGet.mockResolvedValueOnce({...concept,garagePlans:[
+   {nodeId:concept.id,phase:'assess',markdown:'## 1 (Probe)\nAssess again'},
+   {nodeId:concept.id,phase:'learn',markdown:'## 2 (Lesson)\nTeach graphing'},
+ ]});
+ post.mockImplementationOnce(async(_path:string,body:any)=>({...makeSession(),...body,id:'lesson',planHistory:[]}));
+ const ctx=await buildContext('student',concept.id,'node');
+ expect(ctx.journeyNode.state).toBe('learning');
+ expect(ctx.session.conceptStateAtStart).toBe('learning');
+ expect(ctx.plan[0].id).toBe('2');
+});

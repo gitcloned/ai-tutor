@@ -11,6 +11,7 @@ export interface LogEntry {
 export const CS = {
   NOT_ASSESSED:          'not_assessed',
   ASSESSING:             'assessing',
+  NEEDS_LEARNING:        'needs_learning', // Diagnosis complete, teaching has not started.
   LEARNING:              'learning',
   LEARN_PRE_REQ_BEFORE:  'learn-pre-req-before',
   CLARITY:               'clarity',
@@ -131,6 +132,7 @@ export interface Session {
   journeyNodeId:       string;
   status:              'initialised' | 'started' | 'completed';
   conceptStateAtStart: ConceptState;
+  conceptStateAtEnd?: ConceptState | null;
   teachingPlan:        { content: string; updatedAt: string };
   planHistory:         PlanHistoryEntry[];
   history:             Message[];

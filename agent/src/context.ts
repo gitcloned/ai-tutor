@@ -33,7 +33,7 @@ export interface AgentContext {
  *   • Transition states (assessing / learning / mastering / getting_exam_ready)
  *     → the student is mid-flow; resume the existing plan for that state.
  *
- *   • Checkpoint states (not_assessed / clarity / mastered / exam_ready)
+ *   • Checkpoint states (not_assessed / needs_learning / clarity / mastered / exam_ready)
  *     → a phase boundary; call whatIsNext to advance the node and start a
  *       fresh session for the new state.
  *
@@ -97,6 +97,11 @@ export async function buildContext(
     resuming:        false,
   });
 
+  // Validate the Learn plan before consuming a pending diagnosis.
+  const pendingLesson = journeyNode.state === CS.NEEDS_LEARNING
+    ? buildConceptPlan(concept, CS.LEARNING) : undefined;
+  if (pendingLesson && !pendingLesson.plan.length) throw new Error('The Learn plan has no steps.');
+
   if (move.updateToCurrentNode) {
     await lp.patch(`/journey-nodes/${journeyNode.id}`, move.updateToCurrentNode);
     Object.assign(journeyNode, move.updateToCurrentNode);
@@ -109,7 +114,9 @@ export async function buildContext(
     );
     const nextNode = nextNodes[0];
     if (nextNode) {
-      if (move.updateToNextNode) {
+      const wouldResetPending = nextNode.state === CS.NEEDS_LEARNING
+        && move.updateToNextNode?.state === CS.NOT_ASSESSED;
+      if (move.updateToNextNode && !wouldResetPending) {
         await lp.patch(`/journey-nodes/${nextNode.id}`, move.updateToNextNode);
         Object.assign(nextNode, move.updateToNextNode);
       }
@@ -118,7 +125,7 @@ export async function buildContext(
   }
 
   // advance-state: node state already updated above; create fresh session for new phase
-  const { plan, models, diagrams } = buildConceptPlan(concept, journeyNode.state);
+  const { plan, models, diagrams } = pendingLesson ?? buildConceptPlan(concept, journeyNode.state);
   const modelPrompt = buildModelPrompt(models);
   const session = await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId, garagePreview, concept.teacher);
   const previous=(await lp.get<Session[]>(`/students/${studentId}/sessions?conceptId=${conceptId}&status=completed`))

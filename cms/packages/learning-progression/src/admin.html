@@ -4,237 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Prodigy Admin</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg:          #f5f2eb;
-      --surface:     #ffffff;
-      --border:      #ddd8cf;
-      --border-lt:   #ebe7de;
-      --accent:      #2c4a2e;
-      --accent-h:    #1e3620;
-      --accent-lt:   #e8f0e9;
-      --text:        #1c1f1c;
-      --muted:       #6b7568;
-      --green:       #2a7a3b; --green-bg:  #dcf0e0;
-      --yellow:      #92580a; --yellow-bg: #fef3c7;
-      --cyan:        #0e7490; --cyan-bg:   #e0f2fe;
-      --red:         #b91c1c; --red-bg:    #fee2e2;
-      --purple:      #6d28d9; --purple-bg: #ede9fe;
-      --orange:      #c2410c; --orange-bg: #ffedd5;
-    }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.45; }
-
-    /* ── Header ── */
-    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 16px; height: 48px; position: sticky; top: 0; z-index: 100; }
-    .logo { font-size: 15px; font-weight: 700; color: var(--accent); letter-spacing: -.02em; flex-shrink: 0; cursor: pointer; }
-    .logo span { opacity: .45; }
-    #breadcrumb { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); min-width: 0; flex: 1; }
-    .crumb { color: var(--accent); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
-    .crumb:hover { text-decoration: underline; }
-    .sep { color: var(--border); flex-shrink: 0; }
-    #hdr-search { margin-left: auto; }
-
-    /* ── Main ── */
-    main { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
-
-    /* ── Inputs ── */
-    input, select, button { font-family: inherit; font-size: 13px; }
-    input[type=search], input[type=text] { height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); outline: none; min-width: 200px; }
-    input[type=search]:focus, input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-lt); }
-    select { height: 32px; padding: 0 28px 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236b7568' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E") no-repeat right 9px center; color: var(--text); appearance: none; outline: none; cursor: pointer; }
-    select:focus { border-color: var(--accent); }
-    button { height: 32px; padding: 0 14px; border: 1px solid var(--border); border-radius: 6px; font-weight: 500; cursor: pointer; background: var(--surface); color: var(--text); white-space: nowrap; }
-    button:hover { background: var(--bg); }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    button.primary:hover { background: var(--accent-h); }
-    button.ghost { background: transparent; border: none; padding: 0 4px; color: var(--accent); height: auto; font-weight: 500; }
-    button.ghost:hover { text-decoration: underline; background: none; }
-    button.sort-btn { background: none; border: none; padding: 0; font-size: 11px; font-weight: 600; color: var(--muted); height: auto; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
-    button.sort-btn.active { color: var(--accent); }
-    button.sort-btn:hover { color: var(--text); background: none; }
-
-    /* ── Table ── */
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border-lt); vertical-align: middle; }
-    th { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; background: var(--bg); white-space: nowrap; }
-    tr:last-child td { border-bottom: none; }
-    tr.row { cursor: pointer; }
-    tr.row:hover td { background: var(--accent-lt); }
-
-    /* ── Badges ── */
-    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-    .g  { background: var(--green-bg);  color: var(--green); }
-    .y  { background: var(--yellow-bg); color: var(--yellow); }
-    .c  { background: var(--cyan-bg);   color: var(--cyan); }
-    .mu { background: #f0ede6;          color: var(--muted); }
-    .r  { background: var(--red-bg);    color: var(--red); }
-    .o  { background: var(--orange-bg); color: var(--orange); }
-    .a  { background: var(--accent-lt); color: var(--accent); }
-
-    /* ── Tabs ── */
-    .tab-bar { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); gap: 0; }
-    .tab { padding: 10px 18px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; border-radius: 0; height: auto; }
-    .tab:hover { color: var(--text); background: none; }
-    .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-
-    /* ── Student header ── */
-    .stu-hdr { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 24px 0; margin: -20px -24px 0; }
-    .stu-name { font-size: 20px; font-weight: 700; }
-    .stu-meta { display: flex; gap: 10px; align-items: center; margin: 5px 0 12px; flex-wrap: wrap; }
-    .pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 12px; font-size: 11px; font-weight: 500; background: var(--accent-lt); color: var(--accent); }
-
-    /* ── Subject tabs ── */
-    .subj-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 14px 0 0; }
-    .subj-tab { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--muted); height: auto; }
-    .subj-tab:hover { border-color: var(--accent); color: var(--accent); background: none; }
-    .subj-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-    /* ── Concept grid ── */
-    .concept-hdr, .concept-row {
-      display: grid;
-      grid-template-columns: 1fr 130px 150px 110px;
-      gap: 12px;
-      align-items: center;
-      padding: 8px 14px;
-      border-bottom: 1px solid var(--border-lt);
-    }
-    .concept-hdr { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--bg); padding: 6px 14px; }
-    .concept-row:last-child { border-bottom: none; }
-    .concept-row:hover { background: var(--accent-lt); }
-    .con-title { font-size: 13px; color: var(--text); }
-    .con-date { font-size: 12px; color: var(--muted); }
-    .con-sessions { font-size: 12px; }
-    .ses-link { color: var(--accent); cursor: pointer; font-weight: 500; }
-    .ses-link:hover { text-decoration: underline; }
-
-    /* ── Topic group ── */
-    .topic-group { margin-bottom: 14px; }
-    .topic-hdr { display: flex; align-items: baseline; gap: 8px; padding: 8px 14px; border-bottom: 2px solid var(--border); background: var(--surface); border-radius: 8px 8px 0 0; }
-    .topic-name { font-size: 13px; font-weight: 700; }
-    .topic-ctx { font-size: 11px; color: var(--muted); }
-    .topic-prog { margin-left: auto; font-size: 11px; color: var(--muted); }
-
-    /* ── Session context bar ── */
-    .ctx-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 24px; margin: -20px -24px 0; display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
-    .ctx-item label { display: block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
-    .ctx-item span { font-size: 12px; }
-
-    /* ── Chat ── */
-    .chat { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
-    .msg { display: flex; flex-direction: column; gap: 4px; max-width: 85%; }
-    .msg.student { align-self: flex-end; }
-    .msg.agent, .msg.tool_call, .msg.tool_result { align-self: flex-start; }
-    .msg-meta { font-size: 11px; color: var(--muted); }
-    .msg.student .msg-meta { text-align: right; }
-    .student-bubble { background: var(--accent); color: #fff; border-radius: 12px 12px 3px 12px; padding: 9px 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
-    .agent-blocks { display: flex; flex-direction: column; gap: 5px; }
-    .block { border-radius: 7px; padding: 8px 12px; font-size: 13px; line-height: 1.55; border: 1px solid var(--border); }
-    .block-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; opacity: .5; }
-    .block-speak    { background: #f8faf8; border-left: 3px solid var(--accent); }
-    .block-write    { background: #f0fdfc; border-left: 3px solid var(--cyan); font-family: monospace; font-size: 12px; white-space: pre-wrap; }
-    .block-ask      { background: #f0fdf4; border-left: 3px solid var(--green); }
-    .block-annotate { background: #fffbeb; border-left: 3px solid var(--yellow); font-size: 12px; }
-    .block-draw     { background: #fefce8; border-left: 3px solid var(--yellow); }
-    .block-draw svg { max-width: 100%; height: auto; display: block; background: #fff; border-radius: 4px; margin-top: 4px; border: 1px solid var(--border); }
-    .block-play     { background: #fff7ed; border-left: 3px solid var(--orange); }
-    .block-model3d  { background: #faf5ff; border-left: 3px solid var(--purple); }
-    .block-attrs    { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: monospace; }
-    .q-marker { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; color: var(--green); margin: 4px 0 2px; }
-    .q-marker::before, .q-marker::after { content: ''; flex: 1; height: 1px; background: var(--green-bg); }
-    .parallel-wrap { border: 1px dashed var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px; background: var(--bg); }
-    .parallel-lbl { font-size: 10px; color: var(--muted); text-align: center; margin-bottom: 2px; }
-    .tool-bubble { border-radius: 7px; padding: 8px 12px; font-size: 12px; font-family: monospace; border: 1px solid var(--border); white-space: pre-wrap; word-break: break-all; }
-    .tool-bubble.call   { background: #faf5ff; border-left: 3px solid var(--purple); }
-    .tool-bubble.result { background: #f0fdf4; border-left: 3px solid var(--green); }
-    .tool-name { font-size: 11px; font-weight: 700; margin-bottom: 4px; opacity: .7; }
-    .metric-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; background: var(--orange-bg); color: var(--orange); border: 1px solid #fed7aa; }
-    .student-images { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; justify-content: flex-end; }
-    .img-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,.35); cursor: pointer; }
-    .student-audio { margin-top: 6px; width: 100%; }
-    .student-audio audio { width: 100%; height: 32px; border-radius: 6px; }
-
-    /* ── Plan step ── */
-    .plan-step { display: flex; align-items: flex-start; gap: 12px; padding: 9px 16px; border-bottom: 1px solid var(--border-lt); }
-    .plan-step:last-child { border-bottom: none; }
-    .step-num { font-size: 11px; color: var(--muted); min-width: 24px; padding-top: 2px; }
-    .step-body { flex: 1; }
-    .step-type { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
-    .step-text { font-size: 13px; line-height: 1.5; }
-
-    /* ── Prompt ── */
-    .prompt-box { padding: 14px 16px; font-family: monospace; font-size: 12px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 400px; overflow-y: auto; }
-    .prompt-sec { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
-    .prompt-sec:first-child { border-top: none; padding-top: 0; margin-top: 0; }
-    .prompt-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
-
-    /* ── Raw turn ── */
-    .raw-turn { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 12px; }
-    .raw-turn summary { cursor: pointer; padding: 6px 10px; background: var(--surface); font-weight: 600; font-family: monospace; font-size: 11px; list-style: none; display: flex; align-items: center; gap: 8px; user-select: none; }
-    .raw-turn summary::before { content: '▶'; font-size: 9px; color: var(--muted); transition: transform .15s; }
-    .raw-turn[open] summary::before { transform: rotate(90deg); }
-    .raw-turn pre { margin: 0; padding: 10px 12px; background: #fafaf8; overflow-x: auto; font-family: monospace; font-size: 11px; line-height: 1.5; border-top: 1px solid var(--border); white-space: pre-wrap; word-break: break-word; }
-    .raw-media { padding: 8px 12px; border-top: 1px solid var(--border); background: #fafaf8; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .raw-media img { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 1px solid var(--border); }
-    .raw-media audio { height: 28px; flex: 1; min-width: 180px; }
-
-    /* ── Pagination ── */
-    .pagination { display: flex; align-items: center; gap: 6px; padding: 12px; justify-content: center; border-top: 1px solid var(--border-lt); }
-    .pg-btn { width: 30px; height: 30px; padding: 0; font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
-    .pg-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-    /* ── Modal ── */
-    #img-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 1000; align-items: center; justify-content: center; }
-    #img-modal.open { display: flex; }
-    #img-modal img { max-width: 90vw; max-height: 90vh; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,.6); }
-
-    /* ── Utils ── */
-    .loading { color: var(--muted); font-style: italic; padding: 32px; text-align: center; }
-    .empty   { color: var(--muted); padding: 24px; text-align: center; font-style: italic; }
-    .err     { color: var(--red); padding: 12px; }
-    .mt12    { margin-top: 12px; }
-    .filter-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: var(--accent-lt); color: var(--accent); border-radius: 12px; font-size: 11px; font-weight: 500; }
-    .filter-chip button { background: none; border: none; padding: 0 2px; color: var(--accent); cursor: pointer; height: auto; font-size: 14px; line-height: 1; font-weight: 400; }
-    details > summary { list-style: none; }
-    details > summary::-webkit-details-marker { display: none; }
-
-    /* Compact learning and session grids */
-    main { max-width:1440px; }
-    .section-intro { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:10px 0; }
-    .section-intro h2 { display:none; }
-    .section-intro p, .subtle { color:var(--muted); font-size:11px; }
-    .concept-hdr, .concept-row { grid-template-columns:minmax(180px,1.3fr) 120px minmax(230px,1.5fr) 95px 80px; gap:10px; }
-    .concept-row { padding:8px 14px; }
-    .technical { color:var(--muted); font-size:10px; overflow-wrap:anywhere; margin-top:4px; }
-    .node-ids { margin-top:3px; font-size:10px; color:var(--muted); }
-    .node-ids summary { cursor:pointer; width:fit-content; }
-    .routing { display:grid; gap:3px; font-size:11px; margin-top:4px; }
-    .routing>div { display:grid; grid-template-columns:40px minmax(0,1fr); gap:5px; }
-    .routing dt { color:var(--muted); font-size:10px; }
-    .route-link { border:0; padding:0; height:auto; white-space:normal; text-align:left; color:var(--accent); font-size:11px; line-height:1.3; text-decoration:underline; text-underline-offset:2px; }
-    .route-link:hover { background:transparent; color:var(--accent-h); }
-    .table-scroll, .topic-group { overflow-x:auto; }
-    .session-grid { min-width:1020px; table-layout:fixed; }
-    .session-grid th, .session-grid td { padding:9px 10px; vertical-align:top; }
-    .session-grid th { text-transform:none; letter-spacing:0; }
-    .session-grid th:nth-child(1) { width:130px; }
-    .session-grid th:nth-child(2) { width:19%; }
-    .session-grid th:nth-child(3) { width:160px; }
-    .session-grid th:nth-child(4) { width:135px; }
-    .session-grid th:nth-child(5) { width:23%; }
-    .session-grid th:nth-child(7) { width:65px; }
-    .session-grid tr:hover td { background:var(--accent-lt); }
-    .state-flow { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
-    .return-cell { font-size:11px; }
-    .date-cell { font-size:11px; white-space:nowrap; }
-    .ses-link { height:27px; padding:0 9px; font-size:12px; }
-    button:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-    @media(max-width:1000px) {
-      .concept-hdr, .concept-row { min-width:800px; }
-      .topic-hdr { min-width:800px; }
-    }
-  </style>
+  <link rel="stylesheet" href="admin.css">
 </head>
 <body>
 <div id="img-modal" onclick="this.classList.remove('open')"><img id="img-modal-src" src="" alt=""></div>
@@ -356,8 +126,8 @@ function setBreadcrumb(crumbs) {
   document.title = [...crumbs].reverse().map(c=>c.label).join(' · ') + ' — Prodigy Admin';
 }
 
-const STATE_LBL = { mastered:'Mastered', exam_ready:'Exam ready', learning:'Learning', assessing:'Assessing', mastering:'Mastering', getting_exam_ready:'Preparing for exam', clarity:'Clarity', not_assessed:'Not assessed', 'learn-pre-req-before':'Prereq detour' };
-const STATE_CLS = { mastered:'g', exam_ready:'g', learning:'c', assessing:'y', mastering:'c', getting_exam_ready:'c', clarity:'g', not_assessed:'mu', 'learn-pre-req-before':'o' };
+const STATE_LBL = { mastered:'Mastered', exam_ready:'Exam ready', learning:'Learning', assessing:'Assessing', needs_learning:'Needs learning', mastering:'Mastering', getting_exam_ready:'Preparing for exam', clarity:'Clarity', not_assessed:'Not assessed', 'learn-pre-req-before':'Prereq detour' };
+const STATE_CLS = { mastered:'g', exam_ready:'g', learning:'c', assessing:'y', needs_learning:'o', mastering:'c', getting_exam_ready:'c', clarity:'g', not_assessed:'mu', 'learn-pre-req-before':'o' };
 function stateBadge(s) { const l=STATE_LBL[s]??s??'Not assessed', c=STATE_CLS[s]??'mu'; return `<span class="badge ${c}">${esc(l||'Not assessed')}</span>`; }
 
 const STA_LBL = { completed:'Completed', started:'In progress', initialised:'Pending' };
@@ -386,13 +156,16 @@ function nodeRouting(node, studentId) {
   if (!node) return '<span class="subtle">—</span>';
   return `<dl class="routing">${[['preReqToLearn','Prereq'],['cameFrom','From'],['goTo','Go to']].filter(([key])=>node[key]).map(([key,label])=>`<div><dt title="${key}">${label}</dt><dd>${conceptLink(node[key],studentId)}</dd></div>`).join('') || '<span class="subtle">—</span>'}</dl>`;
 }
-function learningRow(id, title, node, sessions, studentId) {
+function learningRow(id, title, node, sessions, studentId, evidence) {
+  const proof=evidence.get(id);
+  const link=proof ? `<button class="ses-link" onclick="navigate(${navArgs({session:proof.sessionId,evidence:id})})">View steps</button>` : '—';
   return `<div class="concept-row">
     <div class="con-title"><strong>${esc(title)}</strong><details class="node-ids"><summary>IDs</summary><div class="technical">Concept: ${esc(id)}<br>Node: ${esc(node?.id??'Not created')}</div></details></div>
     <div class="node-state">${stateDetail(node?.state)}</div>
     <div>${nodeRouting(node,studentId)}</div>
     <div class="con-date">${activityDisplay(node,sessions)}</div>
     <div class="con-sessions">${sessions.length?`<button class="ses-link" onclick="navigate(${navArgs({student:studentId,tab:'sessions',concept:id})})">View ${sessions.length}</button>`:'No sessions'}</div>
+    <div>${link}</div>
   </div>`;
 }
 function resumeDisplay(s) {
@@ -417,24 +190,74 @@ async function loadStudents() {
   return C.students;
 }
 
+// Garage journeys use the assigned node ID, even when several nodes share a concept.
+function garageStrands(objectives) {
+  const strands = [];
+  for (const objective of objectives) {
+    const nodes = new Map(objective.nodes.map(n => [n.id,n]));
+    const subjects = new Map(), topics = new Map();
+    const progressions = new Map((objective.progressions??[]).map(p=>[p.id,p]));
+    for (const n of objective.nodes.filter(n => n.kind === 'concept')) {
+      const sid = n.subjectId;
+      if (!subjects.has(sid)) {
+        const title = nodes.get(sid)?.title ?? sid;
+        const strand = {subjectId:sid, subjectName:title, title:objective.title, units:[{topics:[]}]};
+        subjects.set(sid,strand);
+        strands.push(strand);
+      }
+      const parent = nodes.get(n.parentId) ?? nodes.get(sid) ?? n;
+      if (!topics.has(parent.id)) {
+        const topic = {id:parent.id,title:parent.title,order:parent.order,
+          context:n.path.slice(1,-1).join(' › '), concepts:[]};
+        topics.set(parent.id,topic);
+        subjects.get(sid).units[0].topics.push(topic);
+      }
+      topics.get(parent.id).concepts.push({...n,progression:progressions.get(n.progressionId)});
+    }
+  }
+  const names = strands.map(s=>s.subjectName);
+  for (const strand of strands) {
+    const topics = strand.units[0].topics;
+    topics.sort((a,b)=>a.order-b.order);
+    for (const topic of topics) topic.concepts.sort((a,b)=>a.order-b.order);
+    if (names.indexOf(strand.subjectName)!==names.lastIndexOf(strand.subjectName))
+      strand.subjectName += ' · ' + strand.subjectId;
+  }
+  return strands;
+}
+
 async function loadCms() {
   if (C.conceptMap) return;
-  const [hier, subs] = await Promise.all([
+  const [hier, subs, garage] = await Promise.all([
     api(CMS, '/admin/hierarchy').catch(() => []),
     api(CMS, '/subjects').catch(() => []),
+    api(CMS, '/garage/assignable').catch(() => []),
   ]);
   const subjName = new Map(subs.map(s => [s.id, s.name ?? s.title ?? s.id]));
   C.conceptMap = new Map();
   C.subjectMap = new Map();
-  for (const strand of hier) {
+  // Remove shared IDs before indexing either view. Otherwise legacy topics
+  // duplicate Learning rows and overwrite Garage breadcrumbs in session details.
+  const garageIds = new Set(garage.flatMap(o=>o.nodes.filter(n=>n.kind==='concept').map(n=>n.id)));
+  const fallback = hier.map(strand=>({
+    ...strand,
+    units:(strand.units??[]).map(unit=>({
+      ...unit,
+      topics:(unit.topics??[]).map(topic=>({
+        ...topic, concepts:(topic.concepts??[]).filter(c=>!garageIds.has(c.id)),
+      })).filter(topic=>topic.concepts.length),
+    })).filter(unit=>unit.topics.length),
+  })).filter(strand=>strand.units.length);
+  for (const strand of [...garageStrands(garage), ...fallback]) {
     const sid = strand.subjectId ?? strand.subject ?? null;
-    const sn  = subjName.get(sid) ?? sid ?? 'Unknown';
+    const sn  = strand.subjectName ?? subjName.get(sid) ?? sid ?? 'Unknown';
     if (sid && !C.subjectMap.has(sid)) C.subjectMap.set(sid, { name: sn, strands: [] });
     if (sid) C.subjectMap.get(sid).strands.push(strand);
     for (const unit of strand.units ?? []) {
       for (const topic of unit.topics ?? []) {
         for (const concept of topic.concepts ?? []) {
           C.conceptMap.set(concept.id, {
+            progression:concept.progression,
             title:      concept.title ?? 'Title unavailable',
             topicId:    topic.id,    topicTitle:  topic.title ?? 'Title unavailable',
             strandTitle:strand.title ?? '',       unitTitle: unit.title ?? '',
@@ -555,11 +378,17 @@ async function renderStudent(studentId, p) {
     const [students] = await Promise.all([loadStudents(), loadCms()]);
     const stu = students.find(s=>s.studentId===studentId) ?? { studentId, name: studentId, grade: null, classes: [] };
 
-    const [journeys, sessions, memories] = await Promise.all([
+    const [journeys, sessions, memories, assessments] = await Promise.all([
       api(LP,`/students/${studentId}/journeys`).catch(()=>[]),
       api(LP,`/students/${studentId}/sessions`).catch(()=>[]),
       api(LP,`/students/${studentId}/memories`).catch(()=>[]),
+      api(LP,`/students/${studentId}/assessments`).catch(()=>[]),
     ]);
+    const evidence=new Map();
+    for (const entry of assessments) for (const result of entry.results) {
+      if (!evidence.has(result.nodeId) && result.outcomes.some(o=>o.stepIds.length))
+        evidence.set(result.nodeId,entry);
+    }
     const nodeArrays = await Promise.all(journeys.map(j=>api(LP,`/journeys/${j.id}/nodes`).catch(()=>[])));
     const allNodes   = nodeArrays.flat();
     const nodeMap    = new Map(allNodes.map(n=>[n.conceptId,n]));
@@ -580,7 +409,19 @@ async function renderStudent(studentId, p) {
 
     // subjects from journeys
     const subjIds = new Set(journeys.map(j=>j.subjectId).filter(Boolean));
+    // A migrated journey may still point at an empty legacy subject.
+    for (const sid of subjIds) {
+      const ids=journeys.filter(j=>j.subjectId===sid).map(j=>j.id);
+      const assigned=allNodes.filter(n=>ids.includes(n.journeyId));
+      if (!C.subjectMap.has(sid) && assigned.length && assigned.every(n=>C.conceptMap.get(n.conceptId)?.subjectId))
+        subjIds.delete(sid);
+    }
     for (const n of allNodes) { const cm=C.conceptMap?.get(n.conceptId); if(cm?.subjectId) subjIds.add(cm.subjectId); }
+    // A partially observed prerequisite can have evidence before it has a saved state.
+    for (const id of evidence.keys()) {
+      const subjectId=C.conceptMap?.get(id)?.subjectId;
+      if (subjectId) subjIds.add(subjectId);
+    }
     const subjList = [...subjIds].map(id=>({id,name:C.subjectMap?.get(id)?.name??id})).sort((a,b)=>a.name.localeCompare(b.name));
     const activeSubj = subj || subjList[0]?.id || '';
 
@@ -614,7 +455,7 @@ async function renderStudent(studentId, p) {
       <div id="tab-content" style="padding-top:16px"></div>`);
 
     const tc = document.getElementById('tab-content');
-    if (tab==='learning') renderLearningTab(tc, studentId, activeSubj, subjList, allNodes, nodeMap, sesByConc, mp);
+    if (tab==='learning') renderLearningTab(tc, studentId, activeSubj, subjList, allNodes, nodeMap, sesByConc, mp, evidence);
     else if (tab==='sessions') renderSessionsTab(tc, studentId, conc, sessions, mp, allNodes);
     else renderMemoriesTab(tc, memories);
 
@@ -622,7 +463,7 @@ async function renderStudent(studentId, p) {
 }
 
 // ── Learning tab ──────────────────────────────────────────────────────────────
-function renderLearningTab(tc, studentId, activeSubj, subjList, allNodes, nodeMap, sesByConc, mp) {
+function renderLearningTab(tc, studentId, activeSubj, subjList, allNodes, nodeMap, sesByConc, mp, evidence) {
   if (!subjList.length) {
     tc.innerHTML = '<p class="empty">No learning started yet.</p>'; return;
   }
@@ -651,25 +492,25 @@ function renderLearningTab(tc, studentId, activeSubj, subjList, allNodes, nodeMa
       <div class="topic-group card">
         <div class="topic-hdr">
           <span class="topic-name">${esc(topic.title??'Untitled topic')}</span>
-          <span class="topic-ctx">${esc(strand.title??'')}${unit.title?' › '+unit.title:''}</span>
+          <span class="topic-ctx">${esc(strand.title??'')}${(topic.context || unit.title)?' › '+(topic.context || unit.title):''}</span>
           <span class="topic-prog">${mastered}/${concepts.length} mastered</span>
         </div>
-        <div class="concept-hdr"><span>Concept</span><span>State</span><span>Routing</span><span>Last activity</span><span>Sessions</span></div>`;
+        <div class="concept-hdr"><span>Concept</span><span>State</span><span>Routing</span><span>Last activity</span><span>Sessions</span><span>Evidence</span></div>`;
     for (const c of concepts) {
-      thtml += learningRow(c.id, c.title??'Title unavailable', nodeMap.get(c.id), sesByConc.get(c.id)??[], studentId);
+      thtml += learningRow(c.id, c.title??'Title unavailable', nodeMap.get(c.id), sesByConc.get(c.id)??[], studentId, evidence);
     }
     thtml += '</div>';
   }
 
   // Previous learning
-  const prev = allNodes.filter(n=>!currentConceptIds.has(n.conceptId));
+  const prev = allNodes.filter(n=>!currentConceptIds.has(n.conceptId) && !C.conceptMap.has(n.conceptId));
   if (prev.length) {
     thtml += `<details><summary style="cursor:pointer;padding:8px 0;font-size:12px;font-weight:600;color:var(--muted)">▶ Previous learning (${prev.length})</summary>
       <div class="card mt12">
-        <div class="concept-hdr"><span>Concept</span><span>State</span><span>Routing</span><span>Last activity</span><span>Sessions</span></div>`;
+        <div class="concept-hdr"><span>Concept</span><span>State</span><span>Routing</span><span>Last activity</span><span>Sessions</span><span>Evidence</span></div>`;
     for (const n of prev) {
       const cm = C.conceptMap?.get(n.conceptId);
-      thtml += learningRow(n.conceptId, cm?.title??n.conceptId, n, sesByConc.get(n.conceptId)??[], studentId);
+      thtml += learningRow(n.conceptId, cm?.title??n.conceptId, n, sesByConc.get(n.conceptId)??[], studentId, evidence);
     }
     thtml += '</div></details>';
   }
@@ -721,7 +562,11 @@ async function renderSession(sessionId) {
   setMain('<p class="loading">Loading session…</p>');
   try {
     await loadCms();
-    const s = await api(LP, `/sessions/${sessionId}`);
+    const [s,assessment] = await Promise.all([
+      api(LP, `/sessions/${sessionId}`),
+      api(LP, `/sessions/${sessionId}/assessment`).catch(()=>null),
+    ]);
+    const focus=new URLSearchParams(location.search).get('evidence');
     const students = await loadStudents().catch(()=>[]);
     const stu  = students.find(st=>st.studentId===s.studentId);
     const sname = stu?.name ?? s.studentId;
@@ -756,20 +601,65 @@ async function renderSession(sessionId) {
       <div class="tab-bar" style="margin:0 -24px;padding:0 24px">
         <button class="tab active" id="t-conv" onclick="switchSesTab('conv')">Conversation</button>
         <button class="tab" id="t-plan" onclick="switchSesTab('plan')">Teaching plan</button>
+        ${assessment?.results?'<button class="tab" id="t-evidence" onclick="switchSesTab(\'evidence\')">Assessment evidence</button>':''}
         <button class="tab" id="t-diag" onclick="switchSesTab('diag')">Diagnostics</button>
       </div>
       <div id="ses-content" style="padding-top:12px"></div>`);
 
     window.switchSesTab = tab => {
-      ['conv','plan','diag'].forEach(t => document.getElementById('t-'+t)?.classList.toggle('active', t===tab));
+      ['conv','plan','diag','evidence'].forEach(t => document.getElementById('t-'+t)?.classList.toggle('active', t===tab));
       const sc = document.getElementById('ses-content');
       if (tab==='conv') buildConvTab(sc, s);
       else if (tab==='plan') buildPlanTab(sc, s);
+      else if (tab==='evidence') buildEvidence(sc,assessment,focus);
       else buildDiagTab(sc, s);
     };
-    switchSesTab('conv');
+    switchSesTab(focus && assessment?.results?'evidence':'conv');
 
   } catch(e) { setMain(`<p class="err">Error: ${esc(e.message)}</p>`); }
+}
+
+function outcomeTable(outcomes) {
+  if (!outcomes.length) return '<p class="subtle">No learning outcomes available.</p>';
+  const colors={demonstrated:'g',partial:'y',difficulty:'o',unobserved:'mu',inconclusive:'c'};
+  return `<div class="outcome-table"><table aria-label="Learning outcomes">
+    <thead><tr><th scope="col"><abbr title="Learning outcome">LO</abbr></th><th scope="col">Status</th><th scope="col">Remarks</th></tr></thead>
+    <tbody>${outcomes.map(o=>{
+      const label=o.judgement.charAt(0).toUpperCase()+o.judgement.slice(1);
+      const steps=o.stepIds.length ? `<div class="subtle">${o.stepIds.length===1?'Step':'Steps'} ${esc(o.stepIds.join(', '))}</div>` : '';
+      return `<tr><td>${esc(o.text)}</td>
+        <td><span class="badge ${colors[o.judgement]??'mu'}">${esc(label)}</span>${steps}</td>
+        <td>${esc(o.reason || '—')}</td></tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+
+function buildEvidence(sc,assessment,focus) {
+  sc.replaceChildren();
+  const rows=[...assessment.results].sort((a,b)=>Number(b.nodeId===focus)-Number(a.nodeId===focus));
+  for (const row of rows) {
+    const panel=document.createElement('details');
+    panel.className='card evidence-panel';
+    panel.open=focus?row.nodeId===focus:row.outcomes.some(o=>o.stepIds.length);
+    const cm=C.conceptMap?.get(row.nodeId);
+    const trail=[cm?.progression?.audience,cm?.progression?.title,cm?.topicTitle].filter(Boolean);
+    panel.innerHTML=`<summary>
+      ${trail.length?`<span class="evidence-path" aria-label="Curriculum path">${trail.map(esc).join(' / ')}</span>`:''}
+      <span class="evidence-title"><strong>${esc(cm?.title ?? row.title)}</strong>
+        <span>${stateBadge(row.previousState)} → ${stateBadge(row.resultingState)}</span>
+        <span class="subtle">${shortDate(assessment.assessedAt)}</span>
+      </span></summary>
+      ${outcomeTable(row.outcomes)}`;
+    for (const attempt of assessment.attempts) {
+      if (!row.outcomes.some(o=>o.stepIds.includes(attempt.stepId))) continue;
+      const q=document.createElement('div');
+      q.style.whiteSpace='pre-wrap';
+      q.textContent='Step '+attempt.stepId+' · '+attempt.question;
+      panel.appendChild(q);
+      for (const turn of attempt.conversation) renderTurn(panel,turn);
+    }
+    sc.appendChild(panel);
+  }
 }
 
 function buildConvTab(sc, s) {
@@ -801,7 +691,7 @@ function buildPlanTab(sc, s) {
     const steps = entry.plan ?? [];
     return `<div class="card mt12">
       <div style="padding:10px 16px;border-bottom:1px solid var(--border-lt);display:flex;justify-content:space-between;font-weight:600;font-size:12px">
-        <span>${esc(entry.conceptTitle??entry.conceptId??'')}</span>
+        <span>${esc(C.conceptMap.get(entry.conceptId)?.title??entry.conceptTitle??entry.conceptId??'')}</span>
         <span style="color:var(--muted);font-weight:400">${steps.length} steps</span>
       </div>
       ${steps.map(step=>{

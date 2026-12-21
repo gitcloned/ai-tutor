@@ -74,6 +74,7 @@ export function nextStateFor(
 
   switch (current) {
     case CS.NOT_ASSESSED:        return CS.ASSESSING;
+    case CS.NEEDS_LEARNING:
     case CS.ASSESSING:           return CS.LEARNING;
     case CS.LEARNING:            return CS.CLARITY;
     case CS.CLARITY:
@@ -157,7 +158,7 @@ export function selectNextConcept(
   const topicNodes = conceptsInOrder
     .map(c => nodeByConceptId.get(c.id))
     .filter((n): n is NodeSummary => {
-      if (!n) return false;
+      if (!n || n.state === CS.NEEDS_LEARNING) return false;
       const phases = phasesByConceptId.get(n.conceptId) ?? [];
       return !isTerminalForConcept(n.state, phases) && !!n.lastActivity && new Date(n.lastActivity).getTime()>0;
     })
@@ -168,6 +169,16 @@ export function selectNextConcept(
     });
 
   let chosen: NodeSummary | null = topicNodes[0] ?? null;
+
+  // A diagnosis timestamp is not lesson activity. Keep active lessons and
+  // prerequisite detours ahead of pending teaching, even without timestamps.
+  if (!chosen && conceptsInOrder.some(c => nodeByConceptId.get(c.id)?.state === CS.NEEDS_LEARNING)) {
+    const ordered = [...conceptsInOrder].sort((a,b) => a.order - b.order)
+      .map(c => nodeByConceptId.get(c.id))
+      .filter((n): n is NodeSummary => !!n);
+    chosen = ordered.find(n => isTransitionState(n.state) || n.state === CS.LEARN_PRE_REQ_BEFORE)
+      ?? ordered.find(n => n.state === CS.NEEDS_LEARNING) ?? null;
+  }
 
   let isPrereqHop=false;
   if(chosen){
@@ -267,3 +278,4 @@ export function withSessionActivity<T extends NodeSummary & {id:string}>(nodes:T
   }
   return result;
 }
+export {resolveAssessmentState} from './assessment.js';

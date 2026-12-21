@@ -90,6 +90,7 @@ describe('prereq redirect — triggered by update_step when next step is teach-t
 
     it('stops a Garage preview on a missing Learn plan without advancing the journey',async()=>{
       const {probe,ctx}=setup();
+      vi.mocked(lp.get).mockResolvedValueOnce([]);
       const before=structuredClone(ctx.plan);
       const plan={id:'preview',nodeId:ctx.concept.id,phase:'assess',markdown:'',questions:[]};
       ctx.session.garagePreview={...plan,plans:[plan],nodes:[{...CONCEPT_ORDERED_PAIRS,order:0}]};
@@ -107,12 +108,25 @@ describe('prereq redirect — triggered by update_step when next step is teach-t
 
     it('keeps the origin intact when a redirect target cannot load', async () => {
       const {probe,ctx}=setup();
+      vi.mocked(lp.get).mockResolvedValueOnce([]);
       const before=structuredClone(ctx.plan);
       vi.mocked(cms.get).mockRejectedValueOnce(new Error('Unknown target'));
       await expect(update_step.run({id:probe.id,outcome:'fail'},ctx)).rejects.toThrow('Unknown target');
       expect(ctx.plan).toEqual(before);
       expect(lp.patch).not.toHaveBeenCalled();
       expect(lp.post).not.toHaveBeenCalled();
+    });
+
+    it('teaches a pending prerequisite even if the redirect normally probes it',async()=>{
+      const {probe,ctx}=setup();
+      ctx.plan.find(step=>step.content.conceptId===CONCEPT_ORDERED_PAIRS.id)!.content.state='not_assessed';
+      vi.mocked(lp.get).mockResolvedValueOnce([makeNode({id:'pending',conceptId:CONCEPT_ORDERED_PAIRS.id,state:'needs_learning'})]);
+      vi.mocked(cms.get).mockResolvedValueOnce(CONCEPT_ORDERED_PAIRS);
+      vi.mocked(lp.post).mockResolvedValueOnce(makeSession());
+      vi.mocked(lp.patch).mockResolvedValue({});
+      await update_step.run({id:probe.id,outcome:'fail'},ctx);
+      expect(ctx.journeyNode).toMatchObject({id:'pending',state:'learning'});
+      expect(lp.post).toHaveBeenCalledWith('/sessions',expect.objectContaining({conceptStateAtStart:'learning'}));
     });
 
     it('passes the observation into the destination session creation', async () => {

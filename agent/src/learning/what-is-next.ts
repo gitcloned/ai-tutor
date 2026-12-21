@@ -94,6 +94,7 @@ export function nextStateFor(
 
   switch (current) {
     case CS.NOT_ASSESSED:        return CS.ASSESSING;
+    case CS.NEEDS_LEARNING:
     case CS.ASSESSING:           return CS.LEARNING;
     case CS.LEARNING:            return CS.CLARITY;
     case CS.CLARITY:

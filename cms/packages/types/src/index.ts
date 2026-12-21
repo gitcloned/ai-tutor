@@ -14,6 +14,7 @@ export type LessonStepType = 'ido' | 'wedo' | 'youdo';
 export const CS = {
   NOT_ASSESSED:          'not_assessed',
   ASSESSING:             'assessing',
+  NEEDS_LEARNING:        'needs_learning', // Diagnosis complete, teaching has not started.
   LEARNING:              'learning',
   LEARN_PRE_REQ_BEFORE:  'learn-pre-req-before',
   CLARITY:               'clarity',
@@ -216,6 +217,7 @@ export interface ILearningJourneyNode {
   cameFrom?: string | null;
   /** Prereq concept blocking this node (set when state is learn-pre-req-before). */
   preReqToLearn?: string | null;
+  assessmentAt?: Date;
   lastActivity?: Date;
   completedAt?: Date | null;
 }
@@ -263,3 +265,4 @@ export interface IMemory {
   lastAccessedAt: Date;
   createdAt: Date;
 }
+export * from './assessment.js';

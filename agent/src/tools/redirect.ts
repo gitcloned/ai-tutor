@@ -22,6 +22,7 @@ export async function redirectToPrereq(
   prereqConceptId:    string,
   prereqConceptTitle: string,
   ctx:                AgentContext,
+  existingNode:       JourneyNode | undefined,
   mode:               'teach' | 'probe' = 'teach',
   resumeStep?:        string,
   observation?:       string,
@@ -53,15 +54,10 @@ export async function redirectToPrereq(
     Object.assign(ctx.journeyNode, move.updateToCurrentNode);
   }
 
-  // Find or create prereq journey node
-  const existingNodes = await lp.get<JourneyNode[]>(
-    `/journey-nodes?journeyId=${ctx.journeyNode.journeyId}&conceptId=${prereqConceptId}`,
-  );
-
   // mode overrides the prereq start state: probe starts at not_assessed, teach at learning
   const prereqNodePatch = { ...(move.updateToNextNode ?? {}), state: prereqNodeState };
 
-  let prereqNode = existingNodes[0];
+  let prereqNode = existingNode;
   if (!prereqNode) {
     prereqNode = await lp.post<JourneyNode>('/journey-nodes', {
       journeyId:     ctx.journeyNode.journeyId,
@@ -78,7 +74,11 @@ export async function redirectToPrereq(
 
   // Patch origin session with resumeFromStep so returnToOrigin can fast-forward the plan
   if (resumeStep) ctx.session.resumeFromStep = resumeStep;
-  await lp.patch(`/sessions/${ctx.session.id}`, { resumeFromStep: resumeStep, planHistory: ctx.session.planHistory });
+  await lp.patch(`/sessions/${ctx.session.id}`, {
+    resumeFromStep: resumeStep, planHistory: ctx.session.planHistory,
+    // Once ctx swaps, the normal end-of-turn save only sees the destination.
+    history: ctx.session.history, rawHistory: ctx.session.rawHistory,
+  });
 
   // Create a new session for the prereq, preserving originTopicId across hops.
   const prereqSession = await createSession(

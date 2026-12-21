@@ -81,7 +81,7 @@ function buildMap(docs, keyField) {
   return m;
 }
 
-const STATE_ORDER = ['not_assessed','assessing','learning','clarity','mastering','mastered','getting_exam_ready','exam_ready','learn-pre-req-before'];
+const STATE_ORDER = ['not_assessed','assessing','needs_learning','learning','clarity','mastering','mastered','getting_exam_ready','exam_ready','learn-pre-req-before'];
 function stateRank(s) { const i = STATE_ORDER.indexOf(s); return i === -1 ? -1 : i; }
 
 // ── Step 1: Subjects ──────────────────────────────────────────────────────────

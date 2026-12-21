@@ -19,7 +19,7 @@
  * button on the home screen points there. Use --flush-sessions to also wipe
  * in-flight sessions for that concept (forces a fresh start instead of resume).
  *
- * Valid states: not_assessed | assessing | learning | clarity |
+ * Valid states: not_assessed | assessing | needs_learning | learning | clarity |
  *               mastering | getting_exam_ready | mastered | exam_ready
  *
  * Env:
@@ -107,7 +107,7 @@ function stateColour(state) {
   if (!state) return c.dim('—');
   if (state === 'mastered' || state === 'exam_ready') return c.green(state);
   if (state === 'learning' || state === 'clarity')    return c.cyan(state);
-  if (state === 'learn-pre-req-before')               return c.yellow(state);
+  if (state === 'needs_learning' || state === 'learn-pre-req-before')               return c.yellow(state);
   return c.dim(state);   // not_assessed
 }
 
@@ -313,7 +313,7 @@ async function cmdSessionDetails() {
 //   5. If flushSessions: marks all started sessions completed (fresh start)
 
 const VALID_STATES = [
-  'not_assessed', 'assessing', 'learning', 'clarity',
+  'not_assessed', 'assessing', 'needs_learning', 'learning', 'clarity',
   'mastering', 'getting_exam_ready', 'mastered', 'exam_ready',
 ];
 const TRANSITION_STATES = new Set(['assessing', 'learning', 'mastering', 'getting_exam_ready']);
@@ -647,7 +647,7 @@ function usage() {
     node student.mjs delete          --student <id>   (ERP + LP)
     node student.mjs deleteAll                        (ERP + LP, all students)
 
-  setup states: not_assessed | assessing | learning | clarity |
+  setup states: not_assessed | assessing | needs_learning | learning | clarity |
                 mastering | getting_exam_ready | mastered | exam_ready
 
   Env:

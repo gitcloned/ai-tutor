@@ -10,6 +10,7 @@ import type { ConceptState } from '../types.js';
 const STATE_ACTION: Partial<Record<ConceptState, string>> = {
   [CS.NOT_ASSESSED]:       'assess',
   [CS.ASSESSING]:          'assess',
+  [CS.NEEDS_LEARNING]:     'teach',
   [CS.LEARNING]:           'teach',
   [CS.CLARITY]:            'master',
   [CS.MASTERING]:          'master',

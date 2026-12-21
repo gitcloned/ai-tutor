@@ -1,3 +1,4 @@
+import {assessmentContext} from './assessment.js';
 import {topicGraph} from './graph.js';
 import { canonicalMarkdown,dependencyOverview,requiredPlans,type PreviewWarning } from './dependencies.js';
 import { deletionReferences } from './references.js';
@@ -161,13 +162,16 @@ garage.get('/assignable', handle(async (_req, res) => {
   }
 
   const result = objectives.map(obj => {
-    const progIds = new Set(progressions.filter(p => p.objectiveId === obj.id).map(p => p.id));
+    const curricula = progressions.filter(p => p.objectiveId === obj.id)
+      .map(({id,title,audience}) => ({id,title,audience}));
+    const progIds = new Set(curricula.map(p => p.id));
     const assignable = nodes
       .filter(n => progIds.has(n.progressionId))
       .map(n => ({
         id:        n.id,
         title:     n.title || n.id,
         kind:      n.kind,
+        progressionId: n.progressionId,
         parentId:  n.parentId ?? null,
         order:     n.order ?? 0,
         phases:    n.phases ?? [],
@@ -175,7 +179,7 @@ garage.get('/assignable', handle(async (_req, res) => {
         topicId:   n.id,
         subjectId: rootOf(n.id),
       }));
-    return { id: obj.id, title: obj.title, nodes: assignable };
+    return { id: obj.id, title: obj.title, progressions:curricula, nodes: assignable };
   });
 
   res.json(result);
@@ -274,7 +278,7 @@ async function previewJourney(id: string) {
     }
   }
   const nodes=all.nodes.filter(n=>included.has(n.id));
-  return {...selected, warnings, scopeId:start.parentId || start.id,
+  return {...selected, warnings, assessmentContext:assessmentContext(start.parentId,all.nodes), scopeId:start.parentId || start.id,
     nodes:nodes.map(n=>({teacher:resolveTeachers(n,all.nodes,all.teachers).teacher,id:n.id,slug:n.slug,title:n.title,topic:n.parentId,order:n.order ?? 0,supportedPhases:n.phases ?? [],nextConcepts:[]})), plans};
 }
 garage.get('/plans/:id/preview', handle(async (req, res) => res.json(await previewJourney(req.params.id))));
@@ -334,6 +338,23 @@ garage.get('/concepts/:id', handle(async (req, res) => {
     nextConcepts:     nextSibling ? [nextSibling.id] : [],
     prerequisites:    node.prerequisites ?? [],
   });
+}));
+
+garage.get('/topics/:id/assessment-context', handle(async (req,res)=>{
+  const nodes = collection('nodes');
+  const fields = {projection:{_id:0,id:1,title:1,parentId:1,kind:1,groupType:1,order:1,
+    prerequisites:1,learningOutcomes:1,outcomeMappings:1,outline:1}};
+  const children = await nodes.find<RecordData>({parentId:req.params.id,kind:'concept'},fields).toArray();
+  if (!children.length) return res.sendStatus(404);
+  const ids = children.flatMap(n => (n.prerequisites ?? []).map((p:{nodeId:string})=>p.nodeId));
+  const all = new Map(children.map(n=>[n.id,n]));
+  let missing = [...new Set([...ids,req.params.id])];
+  while (missing.length) {
+    const rows = await nodes.find<RecordData>({id:{$in:missing}},fields).toArray();
+    for (const row of rows) all.set(row.id,row);
+    missing = [...new Set(rows.map(n=>n.parentId).filter(id=>id && !all.has(id)))];
+  }
+  res.json(assessmentContext(req.params.id,[...all.values()]));
 }));
 
 garage.get('/topics/:id/concepts', handle(async (req, res) => {

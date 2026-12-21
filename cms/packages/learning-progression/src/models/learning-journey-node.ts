@@ -14,6 +14,7 @@ const learningJourneyNodeSchema = new Schema<ILearningJourneyNode>({
   goTo:           { type: String, default: null },
   cameFrom:       { type: String, default: null },
   preReqToLearn:  { type: String, default: null },
+  assessmentAt: { type: Date },
   lastActivity:   { type: Date },
   completedAt:    { type: Date, default: null },
 }, { collection: 'learning_journey_nodes', id: false });

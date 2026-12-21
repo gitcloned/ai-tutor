@@ -1,7 +1,7 @@
 import {BaseBoxShapeUtil,HTMLContainer,T,createShapeId,type Editor,type TLShape,useEditor,useValue} from 'tldraw';
 import {useEffect,useState,useRef,useLayoutEffect} from 'react';
 import './practiceQuestion.css';
-export type PracticePresentation={sessionId:string;step:{id:string;type:string}|null;practice?:{index:number;total:number;earnedPoints:number;question:{id:string;stem:string;points?:number;timeSeconds?:number}|null;results:{questionId:string;outcome:string;awardedPoints:number}[]}|null};
+export type PracticePresentation={sessionId:string;question?:{id:string;stem:string};step:{id:string;type:string}|null;practice?:{index:number;total:number;earnedPoints:number;question:{id:string;stem:string;points?:number;timeSeconds?:number}|null;results:{questionId:string;outcome:string;awardedPoints:number}[]}|null};
 declare module 'tldraw'{interface TLGlobalShapePropsMap{'practice-question':{w:number;h:number;key:string;data:string;deadline:number;finishedAt:number;awarded:number}}}
 export type PracticeShape=TLShape<'practice-question'>;
 export class PracticeQuestionUtil extends BaseBoxShapeUtil<PracticeShape>{
@@ -26,27 +26,30 @@ function PracticeCard({shape}:{shape:PracticeShape}){
  },[editor,shape.id]);
  const data=JSON.parse(shape.props.data) as NonNullable<PracticePresentation['practice']>;
  const question=data.question!;
- return <section ref={card} className="practice-card" style={{width:shape.props.w}} aria-label={`Practice question ${data.index}`}>
-  <div className="practice-stem">{question.stem.split(/\n\s*\n/).map((paragraph,i)=><p key={i}>{paragraph}</p>)}</div>
+ return <section ref={card} className="practice-card" style={{width:shape.props.w}} aria-label={data.index===undefined?'Lesson question':`Practice question ${data.index}`}>
+  <div className="practice-stem">{question.stem.split(/\n\s*\n/).map((paragraph,i)=>
+    <p key={i} style={data.index===undefined&&i?{marginTop:14}:undefined}>{paragraph}</p>)}</div>
   {shape.props.awarded>=0&&<span className="practice-score">+{shape.props.awarded} points awarded</span>}
  </section>;
 }
 
 export function renderPractice(editor:Editor,event:PracticePresentation,locate:()=>{x:number;y:number}){
- editor.deleteShapes(editor.getCurrentPageShapes().filter(s=>s.meta.kind==='practice-working'&&s.meta.author==='tutor').map(s=>s.id));
+ if(!event.question)editor.deleteShapes(editor.getCurrentPageShapes().filter(s=>s.meta.kind==='practice-working'&&s.meta.author==='tutor').map(s=>s.id));
  const cards=editor.getCurrentPageShapes().filter((s):s is PracticeShape=>s.type==='practice-question');
  const practice=event.practice;
  for(const card of cards){
   const result=practice?.results.find(r=>card.props.key===`${event.sessionId}:${event.step?.id}:${r.questionId}`);
   if(result)editor.updateShape<PracticeShape>({id:card.id,type:card.type,props:{awarded:result.awardedPoints,finishedAt:card.props.finishedAt||Date.now()}});
  }
- const key=practice?.question?`${event.sessionId}:${event.step?.id}:${practice.question.id}`:null;
+ const question=event.question??practice?.question;
+ const data=event.question?{question:event.question}:practice;
+ const key=question?`${event.sessionId}:${event.step?.id}:${question.id}`:null;
  for(const card of cards)if(card.props.key!==key&&card.meta.unpinned!==true)editor.updateShape({id:card.id,type:card.type,meta:{...card.meta,unpinned:true},props:{finishedAt:card.props.finishedAt||Date.now()}});
- if(event.step?.type!=='practice'||!practice?.question)return null;
+ if(!question||(!event.question&&event.step?.type!=='practice'))return null;
  const existing=cards.find(s=>s.props.key===key);
- if(existing){editor.updateShape<PracticeShape>({id:existing.id,type:existing.type,...(!existing.meta.practiceFlow?locate():{}),meta:{...existing.meta,unpinned:false,practiceFlow:true},props:{data:JSON.stringify(practice),w:Math.min(existing.props.w,900)}});return existing.id;}
- const id=createShapeId(),lines=practice.question.stem.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/60)),0);
- editor.createShape<PracticeShape>({id,type:'practice-question',...locate(),meta:{author:'tutor',kind:'practice',unpinned:false,practiceFlow:true},props:{key:key!,data:JSON.stringify(practice),w:900,h:Math.max(60,lines*34)}});
+ if(existing){editor.updateShape<PracticeShape>({id:existing.id,type:existing.type,...(!existing.meta.practiceFlow?locate():{}),meta:{...existing.meta,unpinned:false,practiceFlow:true},props:{data:JSON.stringify(data),w:Math.min(existing.props.w,900)}});return existing.id;}
+ const id=createShapeId(),lines=question.stem.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/60)),0);
+ editor.createShape<PracticeShape>({id,type:'practice-question',...locate(),meta:{author:'tutor',kind:'practice',unpinned:false,practiceFlow:true},props:{key:key!,data:JSON.stringify(data),w:900,h:Math.max(60,lines*34)}});
  return id;
 }
 export function startPracticeTimer(editor:Editor){

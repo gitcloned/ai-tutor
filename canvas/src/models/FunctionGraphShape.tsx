@@ -9,7 +9,7 @@ import {compileEquation,graphConfig,type GraphAttempt,type GraphConfig,type Grap
 type Props={w:number;h:number;activityId:string;config:string;points:string};
 declare module 'tldraw'{interface TLGlobalShapePropsMap{'function-graph':Props}}
 export type FunctionGraphShape=TLShape<'function-graph'>;
-export const GraphActivityContext=createContext<{enabled:boolean;submit:(attempt:GraphAttempt|OpticsAttempt)=>boolean}>({enabled:false,submit:()=>false});
+export const GraphActivityContext=createContext<{enabled:boolean;submit:(attempt:GraphAttempt|OpticsAttempt|import('../../../diagrams/linear/config.mjs').LinearEvent)=>boolean}>({enabled:false,submit:()=>false});
 export class FunctionGraphShapeUtil extends BaseBoxShapeUtil<FunctionGraphShape>{
   static override type='function-graph' as const;
   static override props={w:T.number,h:T.number,activityId:T.string,config:T.string,points:T.string};

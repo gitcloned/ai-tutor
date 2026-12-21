@@ -8,7 +8,7 @@ const server=fileURLToPath(new URL('../src/server.mjs',import.meta.url));
 async function connect(){const c=new Client({name:'content-mcp-test',version:'1.0.0'});await c.connect(new StdioClientTransport({command:process.execPath,args:[server],env:{...process.env},stderr:'pipe'}));return c;}
 const parse=r=>{assert.ok(!r.isError,r.content?.[0]?.text);return JSON.parse(r.content[0].text);};
 test('stdio handshake, module discovery and filesystem capture access',async()=>{const c=await connect();try{const {tools}=await c.listTools();
- for(const name of ['teachers_list','content_progression_teachers_get','content_progression_teachers_save'])assert.ok(tools.some(t=>t.name===name),name);
+ for(const name of ['content_progression_dependencies_get','teachers_list','content_progression_teachers_get','content_progression_teachers_save'])assert.ok(tools.some(t=>t.name===name),name);
  assert.ok(tools.some(t=>t.name==='content_progression_lesson_plans_save'));assert.ok(tools.some(t=>t.name==='external_sources_khan_academy_start_scrape'));assert.ok(tools.some(t=>t.name==='diagrams_list'));assert.ok(tools.some(t=>t.name==='diagrams_get'));const diagrams=parse(await c.callTool({name:'diagrams_list',arguments:{query:'mirror'}}));assert.ok(diagrams.total>=1);assert.ok(diagrams.diagrams.some(d=>d.id==='spherical-mirror'));const mirror=parse(await c.callTool({name:'diagrams_get',arguments:{id:'spherical-mirror'}}));assert.ok(mirror.examples.some(example=>example.example.includes('/mode: ask')));assert.ok(mirror.parameters.includes('focal-length'));const unknown=await c.callTool({name:'diagrams_get',arguments:{id:'../escape'}});assert.equal(unknown.isError,true);const captures=parse(await c.callTool({name:'external_sources_khan_academy_list_captures',arguments:{}}));assert.ok(Array.isArray(captures));if(captures.length){const capture=parse(await c.callTool({name:'external_sources_khan_academy_get_capture',arguments:{captureId:captures[0].captureId}}));assert.ok(capture.inventory.resources.length>0);}
  const invalid=await c.callTool({name:'external_sources_khan_academy_get_capture',arguments:{captureId:'../escape'}});assert.equal(invalid.isError,true);
 }finally{await c.close();}});
@@ -38,4 +38,17 @@ test('live Garage authoring workflow through MCP', {skip:process.env.MCP_LIVE!==
   // Remove only this test's exact generated IDs, in dependency order.
   for(const kind of ['plans','nodes','concepts','resources','progressions','objectives'])for(const [k,id] of created.filter(([k])=>k===kind)){const r=await fetch(`${base}/${k}/${id}`,{method:'DELETE'});assert.ok(r.ok,`Fixture cleanup failed: ${k}/${id}`);}
  }
+});
+
+test('Claude can discover prepared linear diagrams with lesson examples and action sequences',async()=>{
+ const c=await connect();
+ try{
+  const result=parse(await c.callTool({name:'diagrams_list',arguments:{query:'linear'}}));
+  for(const id of ['linear-equation','linear-equations-pair','linear-equations-explorer']){
+   assert.ok(result.diagrams.some(d=>d.id===id));
+   const manifest=parse(await c.callTool({name:'diagrams_get',arguments:{id}}));
+   assert.match(manifest.examples[0].example,/^# Diagram: /);
+   assert.match(manifest.sequence[0],/^model: @/);
+  }
+ }finally{await c.close();}
 });

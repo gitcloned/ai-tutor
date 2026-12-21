@@ -77,8 +77,9 @@ export default function App() {
   const [binding]=useState<LessonBinding|null>(()=>location.pathname==='/test-session'?null:JSON.parse(sessionStorage.getItem('prodigy-journey-lesson')||'null'));
   const [finished,setFinished]=useState(!!binding?.completed),[nextLearning,setNextLearning]=useState<NextLearning|null>(null),[completionError,setCompletionError]=useState(''),[startingNext,setStartingNext]=useState(false),[completionRetry,setCompletionRetry]=useState(0);
   const isComplete=finished||lesson.completed;
+  const previewStop=lesson.previewStopReason||(nextLearning?.status==='unavailable'&&nextLearning.previewStopped?nextLearning.reason:'');
   useEffect(()=>{
-    if(!isComplete||!binding||(binding.test&&!binding.garageJourney))return;
+    if(lesson.previewStopReason||!isComplete||!binding||(binding.test&&!binding.garageJourney))return;
     let cancelled=false;
     setCompletionError('');
     void (async()=>{
@@ -89,7 +90,7 @@ export default function App() {
       if(!cancelled)setNextLearning(next);
     })().catch(e=>{if(!cancelled)setCompletionError(e.message);});
     return()=>{cancelled=true;};
-  },[isComplete,binding,completionRetry]);
+  },[isComplete,binding,completionRetry,lesson.previewStopReason]);
   async function continueLearning(){
     if(!binding||nextLearning?.status!=='continue'||startingNext)return;
     setStartingNext(true);setCompletionError('');
@@ -197,7 +198,11 @@ export default function App() {
     {hasContent && <div className="canvas-caption"><span className="tiny-leaf"><Leaf size={14}/></span><span>Your thinking belongs here.</span></div>}
     {!lesson.follow&&hasContent&&<button className="follow-button" onClick={lesson.resumeFollowing}><Focus size={16}/>Back to the lesson</button>}
 
-    {isComplete&&!openingNotebook&&<div className="notebook-resume" role="status"><span>Lesson complete.</span><p>{binding?.test&&!binding.garageJourney?'Test session complete. Restart or choose another concept from Home.':nextLearning?.status==='completed'?'You’ve completed this topic.':nextLearning?.status==='continue'?'Ready for your next step?':'Finding your next step…'}</p>{nextLearning?.status==='continue'&&<button className="primary" disabled={startingNext} onClick={()=>void continueLearning()}>{startingNext?'Opening…':['clarity','mastering'].includes(nextLearning.state)?(nextLearning.resumeSessionId?'Resume practice':'Start practice'):'Continue'} <ArrowUpRight size={18}/></button>}{(completionError||nextLearning?.status==='unavailable')&&<p role="alert">{completionError||(nextLearning?.status==='unavailable'?nextLearning.reason:'')} <button onClick={()=>setCompletionRetry(v=>v+1)}>Try again</button></p>}<button disabled={startingNext} onClick={()=>void leaveLesson()}>Back to Home</button></div>}
+    {isComplete&&!openingNotebook&&previewStop&&<div className="notebook-resume" role="status">
+      <span>Preview stopped</span><p>{previewStop}</p>
+      <button onClick={()=>void leaveLesson()}>Back to Home</button>
+    </div>}
+    {isComplete&&!openingNotebook&&!previewStop&&<div className="notebook-resume"  role="status"><span>Lesson complete.</span><p>{binding?.test&&!binding.garageJourney?'Test session complete. Restart or choose another concept from Home.':nextLearning?.status==='completed'?'You’ve completed this topic.':nextLearning?.status==='continue'?'Ready for your next step?':'Finding your next step…'}</p>{nextLearning?.status==='continue'&&<button className="primary" disabled={startingNext} onClick={()=>void continueLearning()}>{startingNext?'Opening…':['clarity','mastering'].includes(nextLearning.state)?(nextLearning.resumeSessionId?'Resume practice':'Start practice'):'Continue'} <ArrowUpRight size={18}/></button>}{(completionError||nextLearning?.status==='unavailable')&&<p role="alert">{completionError||(nextLearning?.status==='unavailable'?nextLearning.reason:'')} <button onClick={()=>setCompletionRetry(v=>v+1)}>Try again</button></p>}<button disabled={startingNext} onClick={()=>void leaveLesson()}>Back to Home</button></div>}
     {!isComplete&&(openingNotebook||reviewNotebook||notebookError)&&<div className="notebook-resume" role="status">
       {openingNotebook?<span>Opening your notebook…</span>:notebookError?<><span>{notebookError}</span><button className="primary" onClick={()=>location.reload()}>Try again</button></>:<><span>Take a moment to look back.</span><button className="primary" onClick={()=>{setReviewNotebook(false);if(binding)tryConnect(binding.wsUrl);}}>Let’s start <ArrowUpRight size={18}/></button></>}
     </div>}

@@ -82,7 +82,7 @@ function parseFrontmatter(block: string): Record<string, string> {
 }
 
 function render(template: string, ctx: AgentContext): string {
-  const planLines = ctx.plan.map(s => `[${s.status}] ${s.id}. ${JSON.stringify(s.content)}`).join('\n');
+  const planLines = ctx.plan.map(s => `[${s.status}] ${s.id}. ${JSON.stringify(s.card?{...s.content,displayedQuestion:s.card}:s.content)}`).join('\n');
   const currentQuestion = ctx.practice && ctx.journeyNode.state !== CS.NOT_ASSESSED && ctx.journeyNode.state !== CS.ASSESSING
     ? JSON.stringify(ctx.practice.isDone
       ? { done: true, total: ctx.practice.total, results: ctx.practice.progress }
@@ -99,7 +99,7 @@ function render(template: string, ctx: AgentContext): string {
   return template
     .replace('{{concept.title}}',  ctx.concept.title)
     .replace('{{probingTree}}',    JSON.stringify(ctx.concept.probingTree ?? {}, null, 2))
-    .replace('{{plan}}',           planLines)
+    .replace('{{plan}}',           ()=>planLines)
     .replace('{{current_question}}', currentQuestion)
     .replace('{{memories}}',       memLines)
     .replace('{{prereq_context}}', prereqContext);

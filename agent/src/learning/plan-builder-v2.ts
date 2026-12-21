@@ -1,3 +1,5 @@
+import {questionRefs} from '../../../cms/lesson-questions.mjs';
+import { presets, type Preset } from '../../../diagrams/linear/config.mjs';
 import { existsSync, readFileSync } from 'fs';
 import { join, dirname }            from 'path';
 import { fileURLToPath }            from 'url';
@@ -20,7 +22,7 @@ export function hasProbePlan(conceptId: string): boolean {
 
 export function loadProbePlan(conceptId: string): MarkdownPlan {
   const md = readFileSync(probePlanPath(conceptId), 'utf8');
-  return buildPlanFromMarkdown(md);
+  return buildPlanFromMarkdown(md,questionRefs(md).size?loadStateQuestionsFromJson(conceptId,'assessing'):undefined);
 }
 
 export function teachPlanPath(conceptId: string): string {
@@ -33,7 +35,7 @@ export function hasTeachPlan(conceptId: string): boolean {
 
 export function loadTeachPlan(conceptId: string): MarkdownPlan {
   const md = readFileSync(teachPlanPath(conceptId), 'utf8');
-  return buildPlanFromMarkdown(md);
+  return buildPlanFromMarkdown(md,questionRefs(md).size?loadStateQuestionsFromJson(conceptId,'learning'):undefined);
 }
 
 export function masteryPlanPath(conceptId: string): string {
@@ -75,6 +77,7 @@ interface RawStep {
 }
 
 export interface MarkdownPlan {
+  diagrams?: Preset[];
   steps:  PlanStep[];
   models: string[];  // model IDs declared via "# Models: a, b" in the preamble
 }
@@ -84,7 +87,8 @@ const HEADER_RE = /^## (?:Step )?([\w][\w-]*)(?:\s+\(([^)]+)\))?\s*$/gm;
 const HEADER_SPLIT_RE = /^## (?:Step )?[\w][\w-]*(?:\s+\([^)]+\))?\s*$/m;
 const MODELS_RE  = /^#\s+Models:\s*(.+)$/im;
 
-export function buildPlanFromMarkdown(markdown: string): MarkdownPlan {
+export function buildPlanFromMarkdown(markdown: string, questions?: import('../types.js').Question[]): MarkdownPlan {
+  const refs=questionRefs(markdown);
   const headers = [...markdown.matchAll(HEADER_RE)];
   if (!headers.length) return { steps: [], models: [] };
 
@@ -98,7 +102,8 @@ export function buildPlanFromMarkdown(markdown: string): MarkdownPlan {
 
   // parts[1..] are step bodies
   const raw: RawStep[] = headers.map((h, i) =>
-    parseStep(h[1], h[2]?.trim() ?? null, parts[i + 1] ?? ''),
+    parseStep(h[1], h[2]?.trim() ?? null, refs.has(h[1])
+      ? parts[i+1].trimStart().replace(/^question:[^\n]*/i,'') : parts[i+1]??''),
   );
 
   // Auto-append store_memory with a fixed ID. State advancement is automatic —
@@ -118,7 +123,16 @@ export function buildPlanFromMarkdown(markdown: string): MarkdownPlan {
     ifWrong:   r.ifWrong,
   }));
 
-  return { steps, models };
+  for(const step of steps){
+    const id=refs.get(step.id);
+    if(!id)continue;
+    const q=questions?.find(question=>question.id===id);
+    if(!q?.stem?.trim())throw Error('Step '+step.id+' needs question '+id+'.');
+    step.content.questionId=id;
+    step.card={id,stem:q.stem,idealAnswer:q.idealAnswer,stepsToSolve:q.stepsToSolve,successCriteria:q.successCriteria};
+  }
+  const diagrams=presets(markdown);
+  return { steps, models, ...(diagrams.length?{diagrams}:{}) };
 }
 
 const KV_RE      = /^(redirect|mode|reason|play|then|state|practice):\s*(.+)$/i;

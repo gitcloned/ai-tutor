@@ -15,3 +15,10 @@
 .event-reference{border-top:1px solid #e1e6eb;padding:10px 0 22px}
 .event-reference h3{font-size:15px}
 .event-reference h4{font-size:12px;margin-bottom:8px}
+@media(min-width:721px){
+  .workbench:has(.linear-graph){min-height:0;height:clamp(480px,calc(100dvh - 295px),850px)}
+  .workbench:has(.linear-graph) .controls{overflow-y:auto;min-height:0;padding:16px}
+  .workbench:has(.linear-graph) .controls label{margin-bottom:10px}
+  .workbench:has(.linear-graph) .preview,.workbench:has(.linear-graph) .preview-body{min-height:0}
+  .workbench:has(.linear-graph) .preview-body{height:auto}
+}

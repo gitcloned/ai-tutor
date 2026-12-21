@@ -1,0 +1,81 @@
+{
+  "id": "linear-equations-explorer",
+  "version": 1,
+  "kind": "activity",
+  "renderer": "linear-equations-explorer",
+  "title": "Linear equations explorer",
+  "whenToUse": "Vary k and explore how coefficient ratios affect consistency.",
+  "studentEvents": [
+    "graph-parameter"
+  ],
+  "capabilities": [
+    "explore",
+    "show-ratios",
+    "show-classification",
+    "reset"
+  ],
+  "parameters": [
+    "line1",
+    "line2",
+    "labels",
+    "range",
+    "step",
+    "start",
+    "x-range",
+    "y-range",
+    "axis-labels",
+    "quadrant",
+    "snap",
+    "point-labels"
+  ],
+  "authoring": "Place one named block before the first ## step. Use a unique alias per setup. In steps use model: @slider followed by /action: NAME. Do not repeat configuration. Wait after ask actions. Use /action: remove to unpin.",
+  "defaults": {
+    "line1": "2x + 3y = 7",
+    "line2": "(k-1)x + (k+2)y = 3",
+    "labels": "L1,L2",
+    "range": "-5,10",
+    "step": "1",
+    "start": "0",
+    "x-range": "-8,12",
+    "y-range": "-6,10",
+    "axis-labels": "x,y",
+    "quadrant": "all",
+    "snap": "1",
+    "point-labels": "yes"
+  },
+  "parameterGuide": {
+    "line1": "First linear equation",
+    "line2": "Second linear equation",
+    "labels": "Two short line names separated by a comma",
+    "range": "Minimum and maximum k",
+    "step": "Slider increment, up to 500 intervals",
+    "start": "Initial k",
+    "x-range": "Visible x minimum and maximum, comma separated",
+    "y-range": "Visible y minimum and maximum, comma separated",
+    "axis-labels": "Horizontal, vertical axis names",
+    "quadrant": "all or first (sets both lower bounds to zero)",
+    "snap": "Grid interval 0.01 to 10. All answers must be reachable.",
+    "point-labels": "yes or no"
+  },
+  "actionGuide": {
+    "explore": "Let the student adjust k.",
+    "show-ratios": "Display coefficient ratios.",
+    "show-classification": "Display the solution case.",
+    "reset": "Clear answers and restore the starting graph."
+  },
+  "sequence": [
+    "model: @slider\n/action: explore",
+    "model: @slider\n/action: show-ratios",
+    "model: @slider\n/action: show-classification"
+  ],
+  "examples": [
+    {
+      "description": "Parallel at k = 7",
+      "example": "# Diagram: slider\nmodel: linear-equations-explorer\n/line1: 2x + 3y = 7\n/line2: (k-1)x + (k+2)y = 3\n/labels: L1,L2\n/range: -5,10\n/step: 1\n/start: 0\n/x-range: -8,12\n/y-range: -6,10\n/axis-labels: x,y\n/quadrant: all\n/snap: 1\n/point-labels: yes"
+    },
+    {
+      "description": "Coincident at k = 2",
+      "example": "# Diagram: slider\nmodel: linear-equations-explorer\n/line1: x + y = 5\n/line2: kx + 2y = 10\n/labels: L1,L2\n/range: -5,10\n/step: 1\n/start: 0\n/x-range: -8,12\n/y-range: -6,10\n/axis-labels: x,y\n/quadrant: all\n/snap: 1\n/point-labels: yes"
+    }
+  ]
+}

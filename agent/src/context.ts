@@ -15,6 +15,7 @@ export interface AgentContext {
   journeyNode:    JourneyNode;
   memories:       Memory[];
   plan:           PlanStep[];   // compiled fresh each session, lives in memory only
+  diagrams?: import('./learning/diagramPresets.js').Preset[];
   modelPrompt:    string;       // prompt fragment for interactive models declared in the plan
   log:            (entry: LogEntry) => void;
   outputPrompt?:  string;       // injected by session manager from medium.promptTemplate()
@@ -71,7 +72,7 @@ export async function buildContext(
     const sessions = await lp.get<Session[]>(
       `/students/${studentId}/sessions?conceptId=${conceptId}&status=started`,
     );
-    const { plan: freshPlan, models } = buildConceptPlan(concept, journeyNode.state);
+    const { plan: freshPlan, models, diagrams: freshDiagrams } = buildConceptPlan(concept, journeyNode.state);
     const modelPrompt = buildModelPrompt(models);
     const session = resumableSession(sessions,{id:journeyNodeId,state:journeyNode.state}) ?? await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId, garagePreview, concept.teacher);
     if (!session.teacher && concept.teacher) {
@@ -79,13 +80,14 @@ export async function buildContext(
       await lp.patch(`/sessions/${session.id}`, {teacher:session.teacher});
     }
     if (garagePreview) { session.garagePreview=garagePreview; await lp.patch(`/sessions/${session.id}`,{garagePreview}); }
-    const savedPlan=[...session.planHistory].reverse().find(entry=>entry.conceptId===concept.id)?.plan;
-    const plan=savedPlan?.length?savedPlan:freshPlan;
+    const saved=[...session.planHistory].reverse().find(entry=>entry.conceptId===concept.id);
+    const plan=saved?.plan.length?saved.plan:freshPlan;
+    const diagrams=saved?.plan.length?saved.diagrams:freshDiagrams;
     if (session.planHistory.length === 0) {
-      session.planHistory.push({ conceptId: concept.id, conceptTitle: concept.title, plan, startedAt: new Date().toISOString() });
+      session.planHistory.push({ conceptId: concept.id, conceptTitle: concept.title, plan, diagrams, startedAt: new Date().toISOString() });
     }
-    const practice = await loadPractice(journeyNode.state, concept.id, session);
-    return { session, concept, journeyNode, memories, plan, modelPrompt, log: () => {}, practice };
+    const practice = await loadPractice(journeyNode.state, concept.id, session, plan);
+    return { session, concept, journeyNode, memories, plan, modelPrompt, diagrams, log: () => {}, practice };
   }
 
   // ── Checkpoint state — advance via whatIsNext ─────────────────────────────────
@@ -116,7 +118,7 @@ export async function buildContext(
   }
 
   // advance-state: node state already updated above; create fresh session for new phase
-  const { plan, models } = buildConceptPlan(concept, journeyNode.state);
+  const { plan, models, diagrams } = buildConceptPlan(concept, journeyNode.state);
   const modelPrompt = buildModelPrompt(models);
   const session = await createSession(studentId, conceptId, journeyNodeId, journeyNode.state, undefined, originTopicId, garagePreview, concept.teacher);
   const previous=(await lp.get<Session[]>(`/students/${studentId}/sessions?conceptId=${conceptId}&status=completed`))
@@ -126,10 +128,10 @@ export async function buildContext(
     session.notebookId=previous.notebookId??previous.id;
     await lp.patch(`/sessions/${session.id}`,{notebookId:session.notebookId});
   }
-  session.planHistory.push({ conceptId: concept.id, conceptTitle: concept.title, plan, startedAt: new Date().toISOString() });
-  const practice = await loadPractice(journeyNode.state, concept.id, session);
+  session.planHistory.push({ conceptId: concept.id, conceptTitle: concept.title, plan, diagrams, startedAt: new Date().toISOString() });
+  const practice = await loadPractice(journeyNode.state, concept.id, session, plan);
 
-  return { session, concept, journeyNode, memories, plan, modelPrompt, log: () => {}, practice };
+  return { session, concept, journeyNode, memories, plan, modelPrompt, diagrams, log: () => {}, practice };
 }
 
 /**
@@ -137,19 +139,23 @@ export async function buildContext(
  * getting_exam_ready and the concept has mastery questions on the CMS.
  * Returns undefined if practice is not applicable.
  */
-export async function loadPractice(state: ConceptState, conceptId: string, session: Session): Promise<PracticeExercise | undefined> {
+export async function loadPractice(state: ConceptState, conceptId: string, session: Session, plan: PlanStep[]=[]): Promise<PracticeExercise | undefined> {
+  const linked=new Set(plan.flatMap(s=>s.card?[s.card.id]:[]));
+  function exercise(questions:Question[]){
+    const bank=questions.filter(q=>!linked.has(q.id));
+    return bank.length?new PracticeExercise(bank,session.questionProgress??[],session.id):undefined;
+  }
   const phase=phaseForState(state);
   const snapshot=session.garagePreview;
   const concept=snapshot?null:await cms.get<Concept>(`/garage/concepts/${conceptId}`);
   const sources=snapshot?(snapshot.plans??[snapshot]):concept?.garagePlans;
   if(sources){
     const saved=sources.find(p=>p.nodeId===conceptId&&p.phase===phase);
-    return saved?.questions.length?new PracticeExercise(saved.questions,session.questionProgress??[],session.id):undefined;
+    return exercise(saved?.questions??[]);
   }
   if (!hasStateQuestionsJson(conceptId, state)) return undefined;
   const questions = loadStateQuestionsFromJson(conceptId, state);
-  if (!questions.length) return undefined;
-  return new PracticeExercise(questions, session.questionProgress ?? [], session.id);
+  return exercise(questions);
 }
 
 export async function createSession(

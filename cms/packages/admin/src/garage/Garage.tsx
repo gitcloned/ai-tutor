@@ -1,16 +1,54 @@
+import {questionRefs} from '../../../../lesson-questions.mjs';
+import { Link } from 'react-router-dom';
 import {tutorPreviewUrl} from './tutorPreview';
 import { useEffect, useState } from 'react';
 import './garage.css';
 
 export type Kind = 'objectives' | 'progressions' | 'concepts' | 'nodes' | 'resources' | 'plans';
 export type Doc = { id: string; title: string; updatedAt?: string; [key: string]: any };
-export type Workspace = Record<Kind, Doc[]> & { database: string; teachers?: Doc[] };
+export type Dependency = {from:string; to?:string; ref:string; phase?:string; planId?:string; step?:string; error?:string};
+export type Workspace = Record<Kind, Doc[]> & { database: string; teachers?: Doc[]; dependencies?: Dependency[]; outcomes?: Record<string,string[]> };
 const phaseNames: Record<string, string> = { assess: 'Assess', learn: 'Learn', master: 'Master', getExamReady: 'Get exam ready' };
 const resourceTypes = ['video', 'activity', 'note', 'theorem', 'question', 'practice-test', 'quiz', 'simulation', 'model', 'book-chapter'];
 const questionTemplate = { type: 'open', difficulty: 'easy', score: 1, stem: 'Write your question here.', idealAnswer: '', stepsToSolve: [], hints: [] };
+type PreviewWarning={source:string;from:string;step?:string;target:string;to:string;phase:string};
+type Blocker = {kind:Kind;id:string;title:string;nodeId?:string;progressionId?:string;objectiveId?:string};
+const recordNames:Record<Kind,string>={plans:'Lesson plan',nodes:'Node',concepts:'Shared concept',progressions:'Progression',resources:'Resource',objectives:'Objective'};
+
+function blockerUrl(ref:Blocker) {
+  const {kind,id,objectiveId,progressionId,nodeId}=ref;
+  const params=new URLSearchParams();
+  let path='/garage';
+  if(objectiveId && progressionId){
+    path+='/objectives/'+encodeURIComponent(objectiveId)+'/progressions/'+encodeURIComponent(progressionId);
+    if(nodeId)path+='/nodes/'+encodeURIComponent(nodeId);
+    if(kind==='nodes' && nodeId)return path+'?tab=details';
+    if(kind==='plans')params.set('tab','plans');
+  }
+  params.set('document',kind+':'+id);
+  params.set('field',kind==='plans'?'markdown':'json');
+  return path+'?'+params;
+}
+
+class DeleteConflict extends Error {
+  constructor(message:string,readonly references:Blocker[]){super(message);}
+}
+
+function ReferenceErrorMessage({references}:{references:Blocker[]}){
+  return <div className="cg-blockers">
+    <strong>Cannot delete this item yet</strong>
+    <p>Open the linked records and remove their references first.</p>
+    <ul>{references.map(ref=><li key={ref.kind+':'+ref.id}>
+      <span>{recordNames[ref.kind]}</span> <Link to={blockerUrl(ref)}>{ref.title}</Link>
+    </li>)}</ul>
+  </div>;
+}
+
 export async function request(path: string, method = 'GET', body?: unknown) {
   const response = await fetch(`/api/garage${path}`, { method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const result = await response.json();
+  if (method==='DELETE' && response.status===409 && Array.isArray(result.references) && result.references.length)
+    throw new DeleteConflict(result.error,result.references);
   if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
   return result;
 }
@@ -25,15 +63,59 @@ function Inline({ text }: { text: string }) {
     return link ? <a key={i} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a> : part;
   })}</>;
 }
-function Markdown({ text }: { text: string }) {
-  return <div className="cg-markdown">{String(text ?? '').split(/(```[\s\S]*?```)/g).map((block, i) => block.startsWith('```') ? <pre key={i}>{block.replace(/^```[^\n]*\n?/, '').replace(/```$/, '')}</pre> : <div key={i}>{block.split('\n').map((line, j) => {
-    const heading = line.match(/^(#{1,4})\s+(.*)/);
-    if (heading) return <div key={j} className={`cg-h${heading[1].length}`}><Inline text={heading[2]} /></div>;
-    if (/^[-*] /.test(line)) return <div key={j} className="cg-list">• <Inline text={line.slice(2)} /></div>;
-    return line ? <p key={j}><Inline text={line} /></p> : <div className="cg-blank" key={j} />;
-  })}</div>)}</div>;
+function tableCells(line: string) {
+  return line.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map(cell => cell.trim().replace(/\\\|/g, '|'));
 }
-type EditorProps = { workspace?: Workspace; onRefresh?: () => Promise<Workspace>; embedded?: boolean; progression?: string; document?: { kind: Kind; id: string; field?: string }; onOpen?: (kind: Kind, doc: Doc, field: string) => void; onDirty?: (dirty: boolean) => void; onSaved?: () => void };
+
+function MarkdownLines({ text, cards }: { text: string; cards?:Map<string,string> }) {
+  const lines = text.split(/\r?\n/);
+  const elements = [];
+  for (let j = 0; j < lines.length; j++) {
+    const line = lines[j];
+    const directive=cards&&line.trim().match(/^question:\s*([\w-]+)$/i);
+    if(directive&&cards?.has(directive[1])){
+      const stem=cards.get(directive[1]);
+      elements.push(<section key={j} className="cg-question-card">
+        <small>Question · {directive[1]}</small>
+        {stem?<div>{stem}</div>:<p role="alert">Select this question in the lesson plan.</p>}
+      </section>);
+      continue;
+    }
+    const divider = lines[j + 1];
+    if (line.includes('|') && divider?.includes('|')) {
+      const headers = tableCells(line);
+      const rules = tableCells(divider);
+      if (rules.length === headers.length && rules.every(rule => /^:?-+:?$/.test(rule))) {
+        const align = rules.map(rule => rule.endsWith(':') ? rule.startsWith(':') ? 'center' : 'right' : 'left');
+        const rows = [];
+        const start = j++;
+        while (lines[j + 1]?.includes('|') && !/^#|^[-*] /.test(lines[j + 1])) {
+          const cells = tableCells(lines[++j]);
+          rows.push(<tr key={j}>{headers.map((_, col) =>
+            <td key={col} style={{textAlign:align[col]}}><Inline text={cells[col] ?? ''} /></td>)}</tr>);
+        }
+        elements.push(<div className="cg-table" key={start}>
+          <table><thead><tr>{headers.map((header, col) =>
+            <th key={col} scope="col" style={{textAlign:align[col]}}><Inline text={header} /></th>)}</tr></thead>
+            <tbody>{rows}</tbody></table>
+        </div>);
+        continue;
+      }
+    }
+    const heading = line.match(/^(#{1,4})\s+(.*)/);
+    if (heading) elements.push(<div key={j} className={`cg-h${heading[1].length}`}><Inline text={heading[2]} /></div>);
+    else if (/^[-*] /.test(line)) elements.push(<div key={j} className="cg-list">• <Inline text={line.slice(2)} /></div>);
+    else elements.push(line ? <p key={j}><Inline text={line} /></p> : <div className="cg-blank" key={j} />);
+  }
+  return <div>{elements}</div>;
+}
+
+function Markdown({ text,cards }: { text: string; cards?:Map<string,string> }) {
+  return <div className="cg-markdown">{String(text ?? '').split(/(```[\s\S]*?```)/g).map((block, i) =>
+    block.startsWith('```') ? <pre key={i}>{block.replace(/^```[^\n]*\n?/, '').replace(/```$/, '')}</pre>
+      : <MarkdownLines key={i} text={block} cards={cards}/>)}</div>;
+}
+type EditorProps = { workspace?: Workspace; onRefresh?: () => Promise<Workspace>; embedded?: boolean; progression?: string; document?: { kind: Kind; id: string; field?: string }; onOpen?: (kind: Kind, doc: Doc, field: string) => void; onDirty?: (dirty: boolean) => void; onSaved?: () => void; onDeleted?: (kind:Kind) => void };
 export default function Garage(props: EditorProps = {}) {
   const [localWorkspace, setWorkspace] = useState<Workspace>();
   const workspace=props.workspace ?? localWorkspace;
@@ -42,10 +124,13 @@ export default function Garage(props: EditorProps = {}) {
   const [draft, setDraft] = useState('');
   const [field, setField] = useState('json');
   const [view, setView] = useState('edit');
+  useEffect(() => {
+    setView(selection?.kind === 'plans' && field === 'markdown' ? 'split' : 'edit');
+  }, [selection?.kind, selection?.doc.id, field]);
   const [library, setLibrary] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<React.ReactNode>('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [create, setCreate] = useState<Kind>();
@@ -89,7 +174,31 @@ export default function Garage(props: EditorProps = {}) {
   }
   async function perform(fn: () => Promise<void>) {
     setError(''); setNotice(''); setBusy(true);
-    try { await fn(); } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+    try { await fn(); }
+    catch (e: any) { setError(e instanceof DeleteConflict ? <ReferenceErrorMessage references={e.references}/> : e.message); }
+    finally { setBusy(false); }
+  }
+  const [gaps,setGaps]=useState<PreviewWarning[]>([]);
+  async function launch(tab:Window,id:string,acceptedWarnings?:PreviewWarning[]){
+    const response=await request('/plans/'+id+'/preview-ticket','POST',{acceptedWarnings});
+    if(response.warnings?.length){
+      tab.close();
+      setGaps(response.warnings);
+      return;
+    }
+    if(!response.ticket)throw Error('Garage could not prepare this preview.');
+    tab.location.href=tutorPreviewUrl(response.ticket);
+    setGaps([]);
+  }
+  function proceed(){
+    if(!selection)return;
+    const tab=window.open('about:blank','_blank');
+    if(!tab){setGaps([]);setError('Allow pop-ups to open the tutor.');return;}
+    tab.opener=null;
+    void perform(async()=>{
+      try{await launch(tab,selection.doc.id,gaps)}
+      catch(e){tab.close();setGaps([]);throw e}
+    });
   }
   async function save(preview = false) {
     if (!selection) return;
@@ -102,7 +211,7 @@ export default function Garage(props: EditorProps = {}) {
       setSelection({ kind: selection.kind, doc: result });
       setDraft(fieldValue(result, field));
       await refresh(); props.onSaved?.(); setNotice('Saved');
-      if(previewTab){const {ticket}=await request(`/plans/${result.id}/preview-ticket`,'POST');previewTab.location.href=tutorPreviewUrl(ticket);}
+      if(previewTab)await launch(previewTab,result.id);
       } catch(e){previewTab?.close();throw e;}
     });
   }
@@ -177,7 +286,16 @@ export default function Garage(props: EditorProps = {}) {
   function preview() {
     if (!doc || !doc.title || (selection?.kind === 'resources' && !doc.data) || (selection?.kind === 'plans' && (!Array.isArray(doc.questionResources) || typeof doc.markdown !== 'string'))) return <p className="cg-muted">Fix the JSON syntax to preview.</p>;
     if (field === 'outline' || field === 'scratchpad') return <Markdown text={draft} />;
-    if (selection?.kind === 'plans') return <><Markdown text={field === 'outline' || field === 'scratchpad' ? draft : doc.markdown} /><h3>Selected questions</h3>{doc.questionResources.map((id: string) => <p key={String(id)}><button onClick={() => { const resource = workspace?.resources.find(r => r.id === id); if (resource) open('resources', resource); }}>{workspace?.resources.find(r => r.id === id)?.title || id}</button></p>)}</>;
+    if (selection?.kind === 'plans') {
+      const cards=new Map<string,string>();
+      try{
+        for(const id of questionRefs(doc.markdown).values()){
+          const resource=workspace?.resources.find(r=>r.id===id&&r.type==='question');
+          cards.set(id,doc.questionResources.includes(id)?resource?.data.stem??'':'');
+        }
+      }catch(e){return <p role="alert">{(e as Error).message}</p>}
+      return <><Markdown text={doc.markdown} cards={cards}/><h3>Selected questions</h3>{doc.questionResources.map((id: string) => <p key={String(id)}><button onClick={() => { const resource = workspace?.resources.find(r => r.id === id); if (resource) open('resources', resource); }}>{workspace?.resources.find(r => r.id === id)?.title || id}</button></p>)}</>;
+    }
     if (selection?.kind === 'resources') {
       const data = doc.data;
       if (doc.type === 'question') return <><small>{data.score} points {data.timeSeconds ? `· ${data.timeSeconds}s` : ''}</small><Markdown text={data.stem || ''} /><details><summary>Answer & tutor guidance</summary><Markdown text={data.idealAnswer || ''} /><ol>{(Array.isArray(data.stepsToSolve) ? data.stepsToSolve : []).map((s: string, i: number) => <li key={i}>{typeof s === 'string' ? s : JSON.stringify(s)}</li>)}</ol><p>{(Array.isArray(data.hints) ? data.hints : []).join('\n')}</p></details></>;
@@ -188,6 +306,22 @@ export default function Garage(props: EditorProps = {}) {
     return <><Markdown text={doc.description || doc.outcomes || ''} /><dl>{Object.entries(doc).filter(([k]) => !['id', 'updatedAt', 'title'].includes(k)).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{Array.isArray(value) ? value.map((v: any) => typeof v === 'string' ? workspace?.resources.find(r => r.id === v)?.title || phaseNames[v] || v : JSON.stringify(v)).join(', ') || 'None' : typeof value === 'object' ? JSON.stringify(value) : String(value ?? '—')}</dd></div>)}</dl></>;
   }
   return <div className={`cg-app ${props.embedded ? 'cg-embedded' : ''}`}>
+    {!!gaps.length&&<dialog className="gg-dialog cg-preview-gaps" aria-labelledby="preview-warning-title"
+      ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)setGaps([])}}>
+      <h2 id="preview-warning-title">Some lessons are missing</h2>
+      <p>Your plan is saved. You can try it now. The preview will stop only if the tutor follows one of these redirects.</p>
+      <ul>{gaps.map((gap,i)=>{
+        const node=workspace?.nodes.find(n=>n.id===gap.to);
+        const progression=workspace?.progressions.find(p=>p.id===node?.progressionId);
+        return <li key={i}>
+          <small>{gap.source} · Step {gap.step}</small>
+          {progression?<Link target="_blank" rel="noopener" to={`/garage/objectives/${progression.objectiveId}/progressions/${progression.id}/nodes/${gap.to}?tab=plans`}>{gap.target} ↗</Link>:gap.target}
+          <span>Missing {phaseNames[gap.phase]} plan</span>
+        </li>;
+      })}</ul>
+      <footer><button disabled={busy} onClick={()=>setGaps([])}>Cancel</button>
+        <button className="cg-primary" disabled={busy} onClick={proceed}>Start preview anyway</button></footer>
+    </dialog>}
     <header className="cg-top"><a href="/admin/garage" className="cg-brand">Prodigy <span>Content garage</span></a><nav><button className={!library ? 'active' : ''} onClick={() => setLibrary(false)}>Progressions</button><button className={library ? 'active' : ''} onClick={() => setLibrary(true)}>Resources <small>{workspace?.resources.length || 0}</small></button></nav><span className="cg-db">{workspace?.database || 'Connecting…'}</span></header>
     <div className="cg-body"><aside className="cg-sidebar">
       {library ? <><div className="cg-side-heading"><strong>Resource library</strong><button onClick={() => beginCreate('resources')}>＋ New</button></div><input aria-label="Search resources" placeholder="Search all resource content…" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="Resource type" value={filter} onChange={e => setFilter(e.target.value)}><option value="">All types</option>{resourceTypes.map(t => <option key={t}>{t}</option>)}</select><div className="cg-tree">{filteredResources.map(r => <button className={`cg-resource-row ${selection?.doc.id === r.id ? 'selected' : ''}`} key={r.id} onClick={() => open('resources', r)}>{r.title}<small>{r.type}</small></button>)}{!filteredResources.length && <p className="cg-hint">No resources yet. Create one, or copy an existing lesson into a progression.</p>}</div></> : <>
@@ -201,14 +335,14 @@ export default function Garage(props: EditorProps = {}) {
         })}>Validate & export</button></>}
       </>}
     </aside><main className="cg-main">
-      {error && <div className="cg-error" role="alert">{error}<button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
+      {error && <div className="cg-error" role="alert"><button onClick={() => setError('')} aria-label="Dismiss error">×</button>{error}</div>}
       {notice && <div className="cg-notice" role="status">{notice}</div>}
       {!workspace ? <div className="cg-empty"><h1>Connecting to your workspace</h1><button onClick={() => perform(async () => { await refresh(); })}>Retry</button></div> : !selection ? <div className="cg-empty"><span className="cg-eyebrow">A place to build learning</span><h1>Start with an idea.<br />Shape it into a lesson.</h1><p>Organise a progression, collect reusable resources, and write in Markdown or JSON. Preview as you go.</p><div><button className="cg-primary" onClick={() => beginCreate(workspace.objectives.length ? 'progressions' : 'objectives')}>{workspace.objectives.length ? 'Create a progression' : 'Create your first objective'}</button><button onClick={() => { setLibrary(true); beginCreate('resources'); }}>Create a resource</button></div></div> : <>
         {!props.embedded && <div className="cg-document-heading"><div><span className="cg-eyebrow">{selection.kind === 'resources' ? selection.doc.type : progression?.title || selection.kind}</span><h1>{selection.doc.title}</h1><small className="cg-muted">{dirty ? 'Unsaved changes' : selection.doc.updatedAt ? `Saved ${new Date(selection.doc.updatedAt).toLocaleString()}` : 'New document'}</small></div><div className="cg-toolbar"><button onClick={restoreDraft}>Recover draft</button><button disabled={busy || !dirty} className="cg-primary" onClick={()=>save()}>{busy ? 'Saving…' : 'Save'}</button></div></div>}
         {node && <div className="cg-tabs"><button className={selection.kind === 'nodes' ? 'active' : ''} onClick={() => open('nodes', node)}>Node</button>{concept && <button onClick={() => open('concepts', concept)}>Shared concept</button>}{node.phases.map((p: string) => <button key={p} className={selection.kind === 'plans' && selection.doc.phase === p ? 'active' : ''} onClick={() => openPlan(node, p)}>{phaseNames[p]}{workspace.plans.some(plan => plan.nodeId === node.id && plan.phase === p) ? '' : ' ＋'}</button>)}</div>}
         <div className="cg-editor-bar"><div>{selection.kind === 'plans' ? ['markdown', 'outline', 'scratchpad', 'json'].map(f => <button className={field === f ? 'active' : ''} key={f} onClick={() => open(selection.kind, selection.doc, f)}>{({ markdown: 'Lesson', outline: 'Outline', scratchpad: 'Scratchpad', json: 'Settings / questions' } as any)[f]}</button>) : selection.kind === 'resources' && selection.doc.data?.markdown != null ? ['content', 'json'].map(f => <button key={f} className={field === f ? 'active' : ''} onClick={() => open(selection.kind, selection.doc, f)}>{f === 'content' ? 'Content' : 'Settings'}</button>) : <span>{field === 'json' ? 'JSON' : 'Markdown'}</span>}</div><div className="cg-editor-actions">{selection.kind==='plans'&&<button disabled={busy||selection.doc.phase==='getExamReady'} onClick={()=>save(true)}>Save &amp; try with tutor</button>}{props.embedded && <><small className="cg-save-state" title={selection.doc.updatedAt}>{dirty ? 'Unsaved' : 'Saved'}</small><button onClick={restoreDraft} title="Restore unsaved browser draft">Recover draft</button><button disabled={busy || !dirty} className="cg-primary" onClick={()=>save()}>{busy ? 'Saving…' : 'Save'}</button></>}{['edit', 'split', 'preview'].map(v => <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div></div>
         <div className={`cg-editor-area ${view}`}>{view !== 'preview' && <textarea aria-label="Document editor" spellCheck={field !== 'json'} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } if (e.key === 'Tab') { e.preventDefault(); const el = e.currentTarget; const start = el.selectionStart, end = el.selectionEnd; setDraft(draft.slice(0, start) + '  ' + draft.slice(end)); requestAnimationFrame(() => { el.selectionStart = el.selectionEnd = start + 2; }); } }} />}{view !== 'edit' && <article className="cg-preview">{preview()}</article>}</div>
-        {(!props.embedded || field === 'json' || selection.kind === 'plans') && <footer className="cg-editor-footer"><div>{['nodes', 'concepts', 'plans'].includes(selection.kind) && <button disabled={!doc} onClick={() => { setPicker(true); setQuery(''); setFilter(''); }}>{selection.kind === 'plans' ? '＋ Select questions' : '＋ Link resource'}</button>}<button onClick={() => navigator.clipboard.writeText(selection.doc.id).then(() => setNotice('ID copied')).catch(() => setError('Clipboard unavailable. ID: ' + selection.doc.id))}>Copy ID</button><span className="cg-muted">{field === 'json' ? 'Edit fields directly · references use IDs' : 'Markdown · numbered steps match Prodigy plans'}</span></div><button className="cg-danger" disabled={busy} onClick={() => { if (window.confirm(`Delete “${selection.doc.title}”? This cannot be undone.`)) perform(async () => { await request(`/${selection.kind}/${selection.doc.id}`, 'DELETE'); setSelection(undefined); await refresh(); props.onSaved?.(); }); }}>Delete</button></footer>}
+        {(!props.embedded || field === 'json' || selection.kind === 'plans') && <footer className="cg-editor-footer"><div>{['nodes', 'concepts', 'plans'].includes(selection.kind) && <button disabled={!doc} onClick={() => { setPicker(true); setQuery(''); setFilter(''); }}>{selection.kind === 'plans' ? '＋ Select questions' : '＋ Link resource'}</button>}<button onClick={() => navigator.clipboard.writeText(selection.doc.id).then(() => setNotice('ID copied')).catch(() => setError('Clipboard unavailable. ID: ' + selection.doc.id))}>Copy ID</button><span className="cg-muted">{field === 'json' ? 'Edit fields directly · references use IDs' : 'Markdown · numbered steps match Prodigy plans'}</span></div><button className="cg-danger" disabled={busy} onClick={() => { if (window.confirm(`Delete “${selection.doc.title}”? This cannot be undone.`)) perform(async () => { await request(`/${selection.kind}/${selection.doc.id}`, 'DELETE'); setSelection(undefined); await refresh(); props.onDeleted?.(selection.kind); }); }}>Delete</button></footer>}
       </>}
     </main></div>
     {(create || sources || picker) && <div className="cg-modal-backdrop"><section className="cg-modal" role="dialog" aria-modal="true" aria-label={create ? `Create ${create}` : picker ? 'Select resource' : 'Copy existing lesson'}>

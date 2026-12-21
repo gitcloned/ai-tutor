@@ -96,3 +96,33 @@ for(const speech of [true,false])test(`first practice question waits for ${speec
  }else await expect(card).toBeVisible({timeout:3500});
  send({type:'event',event:{type:'tutor-ended'}});
 });
+
+test('a linked assessment question appears once without practice controls or a speech delay',async({page})=>{
+ let socket:WebSocketRoute;
+ await page.addInitScript(()=>sessionStorage.setItem('prodigy-journey-live-identity',JSON.stringify({type:'student',studentId:'child',token:'test',name:'Child'})));
+ await page.route('**/me',r=>r.fulfill({json:{type:'student',studentId:'child',name:'Child'}}));
+ await page.routeWebSocket('**/step-card',ws=>{socket=ws;});
+ await page.goto('/test-session');
+ await page.getByLabel('Tutor address').fill('ws://localhost:32004/step-card');
+ await page.getByRole('button',{name:'Connect to tutor',exact:true}).click();
+ await expect(page.locator('.connection')).toContainText('Connected');
+ const question={id:'taxi',stem:'A taxi ride costs ₹105.\n\n(a) Write an equation.'};
+ const send=(event:unknown)=>socket!.send(JSON.stringify({type:'event',event}));
+ const card={type:'step-changed',sessionId:'assessment',step:{id:'1',type:'step'},practice:null,question};
+ send({type:'tutor-started'});send(card);
+ await expect(page.getByLabel('Lesson question')).toContainText('A taxi ride costs ₹105.');
+ send({type:'tutor-ended'});send({type:'tutor-started'});send(card);send({type:'tutor-ended'});
+ await expect(page.locator('.practice-card')).toHaveCount(1);
+ await expect(page.locator('.practice-summary,.practice-score,.practice-countdown')).toHaveCount(0);
+ const taxi=page.locator('.practice-card').filter({hasText:'A taxi ride'});
+ await expect(taxi).toBeInViewport({ratio:.99});
+ const next={...card,step:{id:'3',type:'step'},question:{id:'tickets',stem:'A movie ticket costs ₹x and a snack box costs ₹y.\n\nWrite one equation for each day.'}};
+ send({type:'tutor-started'});send(card);send(next);send({type:'tutor-ended'});
+ const tickets=page.locator('.practice-card').filter({hasText:'A movie ticket'});
+ await expect(tickets).toBeInViewport({ratio:.99});
+ await expect(taxi).not.toBeInViewport();
+ await expect(taxi).toHaveCount(1);
+ send({type:'tutor-started'});send(next);send({type:'tutor-ended'});
+ await expect(tickets).toHaveCount(1);
+ await expect(page.locator('.practice-summary,.practice-score,.practice-countdown')).toHaveCount(0);
+});

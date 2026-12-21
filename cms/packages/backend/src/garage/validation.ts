@@ -1,3 +1,6 @@
+import {questionRefs} from '../../../../lesson-questions.mjs';
+import {validateOutcomeShape,validateOutcomeLinks} from './outcomes.js';
+import {presets} from '../../../../../diagrams/linear/config.mjs';
 export const kinds = ['objectives', 'progressions', 'concepts', 'nodes', 'resources', 'plans', 'teachers'] as const;
 export type Kind = typeof kinds[number];
 export type RecordData = { id: string; title: string; updatedAt?: string; [key: string]: any };
@@ -26,6 +29,7 @@ export function validateShape(kind: Kind, doc: RecordData): string[] {
     if (!strings(doc.resources)) errors.push('resources must be an array of resource IDs.');
   }
   if (kind === 'nodes') {
+    errors.push(...validateOutcomeShape(doc));
     if (doc.priority != null && !['', 'A', 'Adv', 'B', 'C', 'D'].includes(doc.priority)) errors.push('Priority must be A, Adv, B, C, D or empty.');
     if (doc.groupType != null && !['subject','unit','chapter'].includes(doc.groupType)) errors.push('groupType must be subject, unit or chapter.');
     if (typeof doc.progressionId !== 'string') errors.push('Choose a progression.');
@@ -78,12 +82,14 @@ export function validateLinks(kind: Kind, doc: RecordData, all: Record<Kind, Rec
     if (doc.kind === 'concept' && all.nodes.some(n => n.parentId === doc.id)) errors.push('A concept must be a leaf. Move its children first.');
     if (doc.kind !== 'concept' && all.plans.some(p => p.nodeId === doc.id)) errors.push('Remove this concept’s plans before converting it to a group.');
     const nodes = all.nodes.filter(n => n.id !== doc.id).concat(doc);
+    errors.push(...validateOutcomeLinks(doc,nodes));
     // Parent must stay inside this progression so the tree remains intact.
     if (doc.parentId) {
       const parent = nodes.find(n => n.id === doc.parentId);
       if (!parent || parent.progressionId !== doc.progressionId) errors.push(`Parent ${doc.parentId} must belong to this progression.`);
     }
     // Prerequisites may point to any existing node, including other progressions/grades.
+    if(new Set(doc.prerequisites.map((p:any)=>p.nodeId)).size!==doc.prerequisites.length)errors.push('Choose each prerequisite once.');
     for (const p of doc.prerequisites) {
       if (!nodes.some(n => n.id === p.nodeId)) errors.push(`Prerequisite ${p.nodeId} does not exist.`);
     }
@@ -108,6 +114,14 @@ export function validateLinks(kind: Kind, doc: RecordData, all: Record<Kind, Rec
     if (node && (node.kind !== 'concept' || all.nodes.some(n => n.parentId === node.id))) errors.push('Lesson plans are only supported on leaf concepts.');
     if (node && !node.phases.includes(doc.phase)) errors.push('Enable this phase on the node first.');
     if (all.plans.some(p => p.id !== doc.id && p.nodeId === doc.nodeId && p.phase === doc.phase)) errors.push('This node already has a plan for this phase.');
+    try {
+      for(const [step,id] of questionRefs(doc.markdown??"")){
+        if(!['assess','learn'].includes(doc.phase))errors.push('Step '+step+' needs an Assess or Learn plan for question:.');
+        const question=exists('resources',id);
+        if(!doc.questionResources.includes(id)||question?.type!=='question'||!question.data?.stem?.trim())
+          errors.push('Step '+step+': select the individual question '+id+' on this plan.');
+      }
+    } catch(error){errors.push((error as Error).message);}
     for (const id of doc.questionResources) {
       const r = exists('resources', id);
       if (!r || !['question', 'practice-test', 'quiz'].includes(r.type)) errors.push(`Not a question or question set: ${id}`);
@@ -115,6 +129,8 @@ export function validateLinks(kind: Kind, doc: RecordData, all: Record<Kind, Rec
     }
   }
   if (kind === 'resources') {
+    if(doc.type!=='question' && all.plans.some(p=>p.questionResources.includes(doc.id)&&[...questionRefs(p.markdown??"").values()].includes(doc.id)))
+      errors.push('This question is linked directly to a lesson step.');
     if (!['question', 'practice-test', 'quiz'].includes(doc.type) && all.plans.some(p => p.questionResources.includes(doc.id))) errors.push('This resource is used as questions in a plan.');
     if (doc.type !== 'question' && all.resources.some(r => r.data?.items?.some((i: any) => i.questionId === doc.id))) errors.push('This resource is used as a question in a question set.');
   }
@@ -126,6 +142,7 @@ export function validateLinks(kind: Kind, doc: RecordData, all: Record<Kind, Rec
 export function planErrors(plan: RecordData): string[] {
   const ids = [...plan.markdown.matchAll(/^## (?:Step )?([\w][\w-]*)(?:\s+\([^)]+\))?\s*$/gm)].map(m => m[1]);
   const errors: string[] = [];
+  try { presets(plan.markdown); } catch (err) { errors.push(plan.title+': '+(err as Error).message); }
   if (!ids.length) errors.push(`${plan.title}: add numbered steps, such as ## 1 (Introduction).`);
   if (new Set(ids).size !== ids.length) errors.push(`${plan.title}: step numbers must be unique.`);
   for (const m of plan.markdown.matchAll(/^then:\s*(\S+)/gm)) if (!ids.includes(m[1])) errors.push(`${plan.title}: then references missing step ${m[1]}.`);

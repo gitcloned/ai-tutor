@@ -64,7 +64,7 @@ export interface LessonStep {
   learningIndicator?: LessonIndicator;
 }
 
-export interface GaragePreview { id:string; nodeId:string; phase:string; markdown:string; questions:Question[]; scopeId?:string; nodes?: (Concept & {order:number})[]; plans?: GaragePreview[]; }
+export interface GaragePreview { stopReason?:string; redirectsResolved?:boolean; id:string; nodeId:string; phase:string; markdown:string; questions:Question[]; scopeId?:string; nodes?: (Concept & {order:number})[]; plans?: GaragePreview[]; }
 
 export interface Teacher {
   id: string;
@@ -93,10 +93,11 @@ export interface Concept {
 export type PlanStepType = 'probe' | 'teach' | 'redirect' | 'inline' | 'store_memory' | 'resource' | 'practice' | 'step';
 
 export interface PlanStep {
+  card?: Pick<Question, 'id' | 'stem' | 'idealAnswer' | 'stepsToSolve' | 'successCriteria'>;
   id:         string;
   content:    Record<string, unknown>;   // flexible JSON — shape depends on step type
   status:     'pending' | 'in_progress' | 'done';
-  outcome?:   'pass' | 'fail' | 'not_sure';  // recorded when step completes
+  outcome?:   'pass' | 'fail' | 'not_sure' | 'done';  // recorded when step completes
   type:       PlanStepType;
   ifCorrect:  string | null;   // step id to follow on pass or not_sure
   ifWrong:    string | null;   // step id to follow on fail
@@ -112,6 +113,7 @@ export interface RawTurn {
 }
 
 export interface PlanHistoryEntry {
+  diagrams?: import('./learning/diagramPresets.js').Preset[];
   conceptId:    string;
   conceptTitle: string;
   plan:         PlanStep[];

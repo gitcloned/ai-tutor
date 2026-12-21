@@ -1,3 +1,4 @@
+import {presetPrompt} from './learning/diagramPresets.js';
 /**
  * TurnEngine — the agent loop.
  * Inspired by openworker's engine.py: runs until the model yields (end_turn),
@@ -18,7 +19,7 @@ import type { Skill } from './skills.js';
 export type AgentEvent =
   | ReturnType<typeof stepPresentation>
   | { type: 'tutor-started' }
-  | { type: 'session-completed'; topicId?: string | null }
+  | { type: 'session-completed'; previewStopReason?:string; topicId?: string | null }
   | { type: 'tutor-ended' };
 
 type TurnEventPayload =
@@ -80,13 +81,15 @@ export class TurnEngine {
 
     try { if(ctx.session.status!=='completed')yield* this.#run(skill, ctx, options); }
     finally {
-      if(ctx.session.status==='completed')yield {type:'event',event:{type:'session-completed',topicId:ctx.session.originTopicId}};
+      if(ctx.session.status==='completed')yield {type:'event',event:{type:'session-completed',topicId:ctx.session.originTopicId,previewStopReason:ctx.session.garagePreview?.stopReason}};
       yield { type: 'event', event: { type: 'tutor-ended' } };
     }
   }
 
   async *#run(skill: Skill, ctx: AgentContext, options: { resumed?: boolean }): AsyncGenerator<TurnEvent> {
-    const toolDefs = this.tools.forSkill(skill.tools).map(t => ({
+    const usesCards=ctx.plan.some(s=>s.card);
+    const tools=usesCards&&!ctx.practice?skill.tools.filter(name=>name!=='get_next_question'):skill.tools;
+    const toolDefs = this.tools.forSkill(tools).map(t => ({
       name: t.name,
       description: t.description,
       parameters: t.schema,
@@ -111,7 +114,9 @@ export class TurnEngine {
       resumed ? RESUME_INSTRUCTION : null,
       skill.prompt(ctx),
       ctx.outputPrompt || null,
+      usesCards ? 'Steps with questionId have a displayedQuestion in the plan. Canvas automatically displays its stem when that step becomes active. Never call get_next_question for it. Use speech alone to introduce it briefly, then wait. Do not emit a question tag, write the question, narrate the full stem or write commentary. Keep the answer and evaluation guidance private. Use the existing update_step routing only after the attempt. Other steps follow their normal presentation rules.' : null,
       ctx.modelPrompt || null,
+      ctx.diagrams?.length ? presetPrompt(ctx.diagrams) : null,
       ctx.session.observationToStartWith?.trim()
         ? `Session opening observation (context about the student's work): ${JSON.stringify(ctx.session.observationToStartWith)}\nWhen starting this session, briefly acknowledge this observation, then introduce the lesson naturally. Do not invent praise or ask for confirmation. If it has already been acknowledged in the conversation, continue without repeating it.`
         : null,
@@ -183,6 +188,7 @@ export class TurnEngine {
           : { error: `unknown tool: ${call.name}` };
 
         yield { type: 'tool_result', name: call.name!, result };
+        if(ctx.session.garagePreview?.stopReason)return;
         if(call.name==='get_next_question'||call.name==='update_step')yield {type:'event',event:stepPresentation(ctx)};
 
         // If the tool result carries an action signal, emit it for the transport

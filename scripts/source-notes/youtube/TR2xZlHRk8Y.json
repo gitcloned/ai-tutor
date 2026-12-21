@@ -1,0 +1,91 @@
+{
+  "video_id": "TR2xZlHRk8Y",
+  "title": "PAIR OF LINEAR EQUATIONS IN 2 VARIABLES in 1 Shot FULL CHAPTER (Concepts+PYQs) || Class 10th Boards",
+  "channel": "Physics Wallah Foundation",
+  "url": "https://www.youtube.com/watch?v=TR2xZlHRk8Y",
+  "total_duration": "05:57:32",
+  "has_official_chapters": false,
+  "segments": [
+    {
+      "id": 1,
+      "topic": "Introduction, Exam Weightage & Syllabus Overview",
+      "type": "overview",
+      "start_time": "00:00:00",
+      "end_time": "00:03:11",
+      "start_time_seconds": 0,
+      "end_time_seconds": 191,
+      "outline": [
+        "Greeting and audio/video check for the ~5–6 hour live Warrior Series session (~70 questions planned)",
+        "Exam pattern & weightage: 4-mark or 5-mark questions, heavily featuring case-based and assertion-reason problems",
+        "Deleted CBSE topics explicitly excluded: Equations reducible to a pair of linear equations and Cross-Multiplication Method",
+        "Session roadmap: Linear equations in 1 variable, 2 variables, pair of linear equations, Graphical/Elimination/Substitution methods, solvability conditions, and word problems"
+      ],
+      "questions": []
+    },
+    {
+      "id": 2,
+      "topic": "Linear Equation in One Variable",
+      "type": "concept_introduction",
+      "start_time": "00:03:11",
+      "end_time": "00:14:28",
+      "start_time_seconds": 191,
+      "end_time_seconds": 868,
+      "outline": [
+        "Definition of a linear equation in one variable (degree/highest power of the single variable x is 1)",
+        "Connecting a linear polynomial p(x) = ax + b to a linear equation by equating it to 0 or a constant (e.g., ax + b = 0)",
+        "Condition that coefficients a and b cannot both be zero simultaneously (one can be zero, or both non-zero)"
+      ],
+      "questions": [
+        "Examples of linear equations in one variable: 3x + 4 = 0, 5x + 7 = 0, 8x + 3 = 0"
+      ]
+    },
+    {
+      "id": 3,
+      "topic": "Linear Equation in Two Variables & Infinitely Many Solutions",
+      "type": "concept_introduction",
+      "start_time": "00:14:28",
+      "end_time": "00:23:58",
+      "start_time_seconds": 868,
+      "end_time_seconds": 1438,
+      "outline": [
+        "Concept of solutions for a linear equation in two variables",
+        "Key takeaway: a linear equation in two variables has infinitely many solutions",
+        "Demonstrating ordered-pair solutions with multiple integer and decimal pairs"
+      ],
+      "questions": [
+        "Verify ordered-pair solutions such as (0, 2), (2, 0), (0.5, 1.5), and (0.25, 1.75) (exact equation not stated in accessible snippet)"
+      ]
+    },
+    {
+      "id": 4,
+      "topic": "Graphical Representation (Plotting Points)",
+      "type": "concept_and_practice",
+      "start_time": "00:23:58",
+      "end_time": "05:55:36",
+      "start_time_seconds": 1438,
+      "end_time_seconds": 21336,
+      "outline": [
+        "Plotting ordered-pair solutions (e.g., (1, 1), (0, 2), (2, 0)) on the Cartesian plane with horizontal x-axis and vertical y-axis",
+        "Remainder of the ~5h 30m live lecture covering Graphical Method, Elimination & Substitution Methods, consistency conditions (a1/a2, b1/b2, c1/c2), word problems, case-based, and assertion-reason PYQs (exact intermediate timestamps and problem statements not available in accessible transcript segment)"
+      ],
+      "questions": [
+        "Plot solution points (1, 1), (0, 2), and (2, 0) on graph paper"
+      ]
+    },
+    {
+      "id": 5,
+      "topic": "Outro, Revision Advice & Exam Strategy",
+      "type": "outro",
+      "start_time": "05:55:36",
+      "end_time": "05:57:32",
+      "start_time_seconds": 21336,
+      "end_time_seconds": 21452,
+      "outline": [
+        "Wrap-up after 6 hours (5:00 PM to 11:00 PM live session)",
+        "Reminder to avoid common mistakes in a1/a2 = b1/b2 consistency conditions",
+        "Study advice: stay consistent, focus on NCERT concepts to target 95%+ in boards, and leverage group study with peers"
+      ],
+      "questions": []
+    }
+  ]
+}

@@ -93,8 +93,6 @@ export const update_step: Tool = {
       };
     }
 
-    step.outcome = outcome as import('../types.js').PlanStep['outcome'];
-    step.status  = 'done';
 
     // ── navigate to next step ─────────────────────────────────────────────────
     const nextId = nextStep ?? (outcome === 'fail' ? step.ifWrong : step.ifCorrect);
@@ -115,12 +113,19 @@ export const update_step: Tool = {
 
     ctx.log({ level: 'debug', message: `update_step | next → ${next ? `[${next.id}] ${stepLabel(next)}` : 'null (terminal)'}` });
 
+    const finishStep = () => {
+      step.outcome=outcome as import('../types.js').PlanStep['outcome'];
+      step.status='done';
+    };
+    const prerequisite=next?.type==='redirect'&&next.content.conceptId;
+    if(!prerequisite)finishStep();
+
     // ── redirect step OR plan exhausted — unified navigation path ─────────────
     if (next === null || next.type === 'redirect') {
       const conceptId   = next?.content?.conceptId as string | undefined;
       const targetState = next?.content?.state     as ConceptState | undefined;
 
-      if (next && next !== step) {
+      if (!conceptId && next && next !== step) {
         next.status  = 'done';
         next.outcome = 'done' as any;
       }
@@ -130,10 +135,29 @@ export const update_step: Tool = {
         const conceptTitle = next!.content.conceptTitle as string;
         const prereqState  = targetState as string | undefined;
         const prereqMode: 'teach' | 'probe' = prereqState === CS.NOT_ASSESSED ? 'probe' : 'teach';
+        const preview=ctx.session.garagePreview;
+        const phase=prereqMode==='probe'?'assess':'learn';
+        const destination=preview?.nodes?.find(n=>n.id===conceptId);
+        if(preview?.plans && destination && !preview.plans.some(p=>p.nodeId===conceptId&&p.phase===phase)){
+          const stopReason=`Step ${next!.id} needs a ${phase==='learn'?'Learn':'Assess'} plan for “${destination.title}”. Save that plan in Garage and start a new preview.`;
+          const stopped={...preview,stopReason};
+          await lp.patch(`/sessions/${ctx.session.id}`,{
+            status:'completed',endedAt:new Date().toISOString(),garagePreview:stopped
+          });
+          ctx.session.garagePreview=stopped;
+          ctx.session.status='completed';
+          return {previewStopped:true,message:stopReason};
+        }
         const resumeStep   = next!.content.resumeStep as string | undefined;
         const reason       = next!.content.reason     as string | null ?? null;
 
-        await redirectToPrereq(conceptId, conceptTitle, ctx, prereqMode, resumeStep, typeof observation === 'string' ? observation.trim() || undefined : undefined);
+        await redirectToPrereq(conceptId, conceptTitle, ctx, prereqMode, resumeStep, typeof observation === 'string' ? observation.trim() || undefined : undefined, () => {
+          finishStep();
+          if (next && next !== step) {
+            next.status = 'done';
+            next.outcome = 'done';
+          }
+        });
         const firstStep = ctx.plan.find(s => s.status === 'in_progress')
                        ?? ctx.plan.find(s => s.status === 'pending');
         if (firstStep) firstStep.status = 'in_progress';
@@ -160,13 +184,14 @@ export const update_step: Tool = {
 
         if (isTransitionState(targetState)) {
           // Transition state — rebuild plan and continue within this session.
-          const { plan, models } = buildConceptPlan(ctx.concept, targetState);
+          const { plan, models, diagrams } = buildConceptPlan(ctx.concept, targetState);
           ctx.session.questionProgress=[];
-          ctx.practice=await loadPractice(targetState,ctx.concept.id,ctx.session);
+          ctx.practice=await loadPractice(targetState,ctx.concept.id,ctx.session,plan);
           await lp.patch(`/sessions/${ctx.session.id}`,{questionProgress:[]});
           ctx.plan        = plan;
+          ctx.diagrams = diagrams;
           ctx.modelPrompt = buildModelPrompt(models);
-          ctx.session.planHistory.push({ conceptId: ctx.concept.id, conceptTitle: ctx.concept.title, plan, startedAt: new Date().toISOString() });
+          ctx.session.planHistory.push({ conceptId: ctx.concept.id, conceptTitle: ctx.concept.title, plan, diagrams, startedAt: new Date().toISOString() });
           await lp.patch(`/sessions/${ctx.session.id}`, { planHistory: ctx.session.planHistory });
           const firstStep = ctx.plan.find(s => s.status === 'in_progress')
                          ?? ctx.plan.find(s => s.status === 'pending');

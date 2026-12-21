@@ -1,0 +1,95 @@
+{
+  "id": "linear-equations-pair",
+  "version": 1,
+  "kind": "activity",
+  "renderer": "linear-equations-pair",
+  "title": "Pair of linear equations",
+  "whenToUse": "Plot two lines in stages and assess their common solution.",
+  "studentEvents": [
+    "graph-point",
+    "graph-intersection"
+  ],
+  "capabilities": [
+    "setup",
+    "ask-line1",
+    "show-line1",
+    "ask-line2",
+    "show-line2",
+    "plot",
+    "ask-intersection",
+    "reveal-solution",
+    "reset"
+  ],
+  "parameters": [
+    "line1",
+    "line2",
+    "labels",
+    "x-range",
+    "y-range",
+    "axis-labels",
+    "quadrant",
+    "snap",
+    "point-labels"
+  ],
+  "authoring": "Place one named block before the first ## step. Use a unique alias per setup. In steps use model: @pair followed by /action: NAME. Do not repeat configuration. Wait after ask actions. Use /action: remove to unpin.",
+  "defaults": {
+    "line1": "2x + y = 6",
+    "line2": "4x - 2y = 4",
+    "labels": "L1,L2",
+    "x-range": "-8,12",
+    "y-range": "-6,10",
+    "axis-labels": "x,y",
+    "quadrant": "all",
+    "snap": "1",
+    "point-labels": "yes"
+  },
+  "parameterGuide": {
+    "line1": "First linear equation",
+    "line2": "Second linear equation",
+    "labels": "Two short line names separated by a comma",
+    "x-range": "Visible x minimum and maximum, comma separated",
+    "y-range": "Visible y minimum and maximum, comma separated",
+    "axis-labels": "Horizontal, vertical axis names",
+    "quadrant": "all or first (sets both lower bounds to zero)",
+    "snap": "Grid interval 0.01 to 10. All answers must be reachable.",
+    "point-labels": "yes or no"
+  },
+  "actionGuide": {
+    "setup": "Start with blank axes.",
+    "ask-line1": "Hide line 1 and ask for two distinct points. Keep the other line.",
+    "show-line1": "Reveal line 1 and retain the points.",
+    "ask-line2": "Hide line 2 and ask for two distinct points. Keep the other line.",
+    "show-line2": "Reveal line 2 and retain the points.",
+    "plot": "Show all lines and keep points.",
+    "ask-intersection": "Show both lines and ask for a point, none or infinite.",
+    "reveal-solution": "Show the solution or case.",
+    "reset": "Clear answers and restore the starting graph."
+  },
+  "sequence": [
+    "model: @pair\n/action: setup",
+    "model: @pair\n/action: ask-line1",
+    "model: @pair\n/action: show-line1",
+    "model: @pair\n/action: ask-line2",
+    "model: @pair\n/action: show-line2",
+    "model: @pair\n/action: ask-intersection",
+    "model: @pair\n/action: reveal-solution"
+  ],
+  "examples": [
+    {
+      "description": "One solution",
+      "example": "# Diagram: pair\nmodel: linear-equations-pair\n/line1: 2x + y = 6\n/line2: 4x - 2y = 4\n/labels: L1,L2\n/x-range: -8,12\n/y-range: -6,10\n/axis-labels: x,y\n/quadrant: all\n/snap: 1\n/point-labels: yes"
+    },
+    {
+      "description": "Parallel lines",
+      "example": "# Diagram: pair\nmodel: linear-equations-pair\n/line1: x - y = 8\n/line2: 3x - 3y = 15\n/labels: L1,L2\n/x-range: -8,12\n/y-range: -6,10\n/axis-labels: x,y\n/quadrant: all\n/snap: 1\n/point-labels: yes"
+    },
+    {
+      "description": "Coincident lines",
+      "example": "# Diagram: pair\nmodel: linear-equations-pair\n/line1: x + y = 5\n/line2: 2x + 2y = 10\n/labels: L1,L2\n/x-range: -8,12\n/y-range: -6,10\n/axis-labels: x,y\n/quadrant: all\n/snap: 1\n/point-labels: yes"
+    },
+    {
+      "description": "Pens and pencils",
+      "example": "# Diagram: pair\nmodel: linear-equations-pair\n/line1: x + 2y = 8\n/line2: 2x - 3y = 2\n/labels: Day 1,Day 2\n/x-range: -8,12\n/y-range: -6,10\n/axis-labels: pencils,pens\n/quadrant: first\n/snap: 1\n/point-labels: yes"
+    }
+  ]
+}

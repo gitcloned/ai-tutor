@@ -61,3 +61,7 @@ PLAYWRIGHT_CHANNEL=chromium pnpm exec playwright test e2e/diagram-studio.spec.ts
 ```
 
 Browser tests require the playground on 32003 and canvas on 32000. The real replay test additionally needs its replay server; it skips when that URL is not configured.
+
+## Linear diagrams in teaching plans
+
+Open [one equation](http://127.0.0.1:32003/diagrams/linear-equation), [a pair](http://127.0.0.1:32003/diagrams/linear-equations-pair) or [the parameter explorer](http://127.0.0.1:32003/diagrams/linear-equations-explorer). Choose an example, edit the parameters and apply. Scroll the controls to try the actions. The inspector shows the student's events. You can also run a two-line step command such as `model: @pair` followed by `/action: ask-intersection` in Syntax after applying a setup named pair. Copy the lesson syntax into a Garage plan before its first numbered step. Each named setup is specific to that plan. The [sample plan](../.claude/skills/garage-linear-diagrams/SKILL.md) shows how to call it from teaching steps.

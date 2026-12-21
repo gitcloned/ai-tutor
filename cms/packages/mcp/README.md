@@ -124,3 +124,21 @@ The [Claude Code project skill](../../../.claude/skills/garage-teachers/SKILL.md
 - `content_progression_teachers_save` takes `nodeId`, `expectedUpdatedAt` and an ordered array such as `teacherIds: ["sumeet-sir", "khan-sir"]`. The first teacher leads new sessions. Empty lists restore inheritance. Node creation also accepts teacherIds.
 
 Manage shared profiles under a node’s Teachers tab. The Teachers page accepts square 2 × 2 PNG sheets up to 2.8 MB with an even side length of at most 4096 pixels. The CMS stores uploaded sheets by content hash. Existing Canvas artwork and name-only profiles still work. Set the Inworld model and voice ID on a profile to override the agent defaults. Keep API keys on the agent. The nearest mapped ancestor wins, with Khan Sir as the platform default. The agent resolves aliases using INWORLD_VOICE_ID_KHAN (legacy fallback INWORLD_VOICE_ID) and INWORLD_VOICE_ID_SUMEET. Configure these on each agent host. Session snapshots keep the profile on resume.
+
+## Prepared linear diagrams
+
+Use `diagrams_list` and `diagrams_get` to retrieve the configuration, action sequence and examples for each diagram. The [Claude authoring skill and sample plan](../../../.claude/skills/garage-linear-diagrams/SKILL.md) cover preconfigured setups. Validate the complete plan with `content_progression_lesson_plans_validate` to check references and point reachability.
+
+### Lesson dependencies
+
+Call `content_progression_dependencies_get` with `nodeId` to read the node's learning outcomes, prerequisites and incoming links across progressions. A link with a plan ID is a lesson redirect. A link without one is a declared prerequisite. Use the destination node ID for `redirect` and run `content_progression_lesson_plans_validate` before previewing. Outcomes come from bullets under **Learning objectives** or **Learning outcomes** in the node outline.
+
+### Topic outcomes and indicators
+
+Read `content_progression_outcomes_get` with the chapter node ID. Use `content_progression_outcomes_save` with that nodeId, its expectedUpdatedAt and the complete learningOutcomes array of `{id,text}`. Preserve IDs when renaming. Read the concept node in the same way, then save its complete outcomeMappings array of `{outcomeId,indicators:[{id,text}]}`. IDs must reference the direct parent topic's outcomes. Indicators belong to an individual mapping. Unmap an outcome on all children before deleting it from the chapter. Empty lists clear structured data. Outline bullets are displayed as a fallback only until a structured list is saved.
+
+Edit prerequisite edges via the dependent concept’s versioned node update, preserving its other prerequisite entries. Each entry contains nodeId and optional requiredPhase. Lesson redirects remain in plan Markdown.
+
+### Display a single question on an Assess or Learn step
+
+Link a standalone question to the concept and node. Include its resource ID in the plan's questionResources and put `question: <resource-id>` on the first nonblank line after the numbered step heading. Keep routing in the step. Canvas receives the question automatically, with no timer, scoring or question-fetch tool call. The linked question is excluded from the practice bank. See the garage-step-questions skill for an example.

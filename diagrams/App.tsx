@@ -23,6 +23,8 @@ function Studio(){
  async function runSyntax(){
   if(!diagram||busy)return;
   try{
+   const existingAction=diagram.parseAction?.(session.syntaxDraft,session.values);
+   if(existingAction){await action(existingAction);return;}
    const parsed=diagram.parseSyntax(session.syntaxDraft);
    const config=diagram.validate(parsed.values);
    const next={...session,config,state:diagram.initial(config),values:parsed.values,draft:parsed.values};

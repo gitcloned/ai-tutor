@@ -20,3 +20,27 @@ it('does not award points for uncertainty or failure',async()=>{
  const exercise=new PracticeExercise([{id:'a',type:'open',score:2},{id:'b',type:'open',score:3}],[],'s');
  await exercise.next('not_sure');await exercise.next('fail');expect(exercise.presentation.earnedPoints).toBe(0);
 });
+
+import {buildConceptPlan} from '../learning/stateManagement.js';
+import {loadPractice} from '../context.js';
+import {CS} from '../types.js';
+import {update_step} from '../tools/plan.js';
+import {SkillLoader} from '../skills.js';
+it('displays an attached card on a normal update, keeping evaluation and practice separate',async()=>{
+ const ctx=makeCtx();
+ const card={id:'taxi',type:'open',stem:'Taxi fare?',score:5,timeSeconds:10,idealAnswer:'SECRET answer',stepsToSolve:['SECRET working']};
+ const saved={id:'assess',nodeId:ctx.concept.id,phase:'assess',questions:[card],markdown:'## 0 (Welcome)\nGreet\n## 1 (Taxi)\n\nquestion: taxi\nWait for the answer.\n## 2\nContinue'};
+ ctx.session.garagePreview=saved;
+ ctx.plan=buildConceptPlan({...ctx.concept,garagePreview:saved},CS.NOT_ASSESSED).plan;
+ ctx.practice=await loadPractice(CS.NOT_ASSESSED,ctx.concept.id,ctx.session,ctx.plan);
+ expect(ctx.practice).toBeUndefined();
+ expect(stepPresentation(ctx)).not.toHaveProperty('question');
+ await update_step.run({id:'0',outcome:'done',nextStep:'1'},ctx);
+ const event=stepPresentation(ctx);
+ expect(event).toMatchObject({step:{id:'1',type:'step'},practice:null,question:{id:'taxi',stem:'Taxi fare?'}});
+ expect(JSON.stringify(event)).not.toMatch(/SECRET|score|timeSeconds/);
+ expect(new SkillLoader('skills').get(CS.NOT_ASSESSED).prompt(ctx)).toContain('SECRET answer');
+ expect(ctx.plan[1].content.instruction).toBe('Wait for the answer.');
+ await update_step.run({id:'1',outcome:'pass',nextStep:'2'},ctx);
+ expect(stepPresentation(ctx)).not.toHaveProperty('question');
+});

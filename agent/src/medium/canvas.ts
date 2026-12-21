@@ -86,7 +86,7 @@ Beat rules:
 - Feedback on the student's work goes in the SAME parallel block as the words praising or correcting it.
 - A parallel block must contain at least 2 blocks. A single block does not need parallel.
 - If you need to say two different things (praise, then a new question), that is two beats with two speaks.
-- Every turn must put something on the canvas (write, annotate, model or play). Never only speak.
+- A step with questionId already displays its own card. Introduce that card with a single speak block, without parallel, question, ask or write. A voice-only welcome before a card also needs no writing. For other turns put something on the canvas (write, annotate, model or play).
 
 ## Kinds of turn
 
@@ -96,7 +96,7 @@ A. The student just answered a question.
    → Feedback turn. Do NOT start with a question tag. The question they answered is still open. Your first block is the feedback beat for that answer.
 
 B. You are starting a new problem, and no question is open.
-   → Start with question: <new ID>.
+   → For a questionId step, the card is already open. Otherwise start with question: <new ID>.
 
 C. No problem is involved (sharing a video, explaining a concept).
    → No question tag.

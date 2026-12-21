@@ -1,3 +1,4 @@
+import {linearEvent} from '../../../diagrams/linear/config.mjs';
 import {BaseBoxShapeUtil,HTMLContainer,T,createShapeId,useEditor,type Editor,type TLShape,type TLShapeId} from 'tldraw';
 import {useContext} from 'react';
 import {diagrams} from '../../../diagrams/registry';
@@ -23,7 +24,7 @@ function View({shape}:{shape:DiagramShape}){
  const config=definition.validate(JSON.parse(shape.props.values)),state=JSON.parse(shape.props.state);
  return <definition.Renderer config={config} state={state} instanceId={shape.props.activityId} enabled={activity.enabled} active={shape.meta.unpinned!==true}
  onState={next=>editor.updateShape<DiagramShape>({id:shape.id,type:shape.type,props:{state:JSON.stringify(next)}})}
- onEvent={event=>event.type==='optics-attempt'?activity.submit(event as OpticsAttempt):true}/>;
+ onEvent={event=>definition.id.startsWith('linear-')?activity.submit(linearEvent(event)):event.type==='optics-attempt'?activity.submit(event as OpticsAttempt):true}/>;
 }
 export async function renderDiagram(editor:Editor,block:Block,signal:AbortSignal,locate:(w:number,h:number)=>{x:number;y:number},focus:(id:TLShapeId)=>void){
  const definition=diagrams.find(d=>d.id===block.content);

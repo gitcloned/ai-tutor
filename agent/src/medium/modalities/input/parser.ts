@@ -1,3 +1,4 @@
+import {linearEvent} from '../../../../../diagrams/linear/config.mjs';
 import type { BaseMedium }         from '../../base.js';
 import type { AudioInputModality } from './audio.js';
 import type { ImageInputModality } from './image.js';
@@ -24,7 +25,9 @@ export class InputParser {
 
     if (input.activity) {
       const a = input.activity;
-      if(a.type==='optics-attempt'){
+      if(a.type==='graph-intersection'||a.type==='graph-parameter'||(a.type==='graph-point'&&'line' in a)){
+        parts.push('Student graph activity (client-reported, check against the prepared diagram): '+JSON.stringify(linearEvent(a)));
+      }else if(a.type==='optics-attempt'){
         if(!['plane-reflection','spherical-mirror','plane-refraction'].includes(a.model)||
           typeof a.activityId!=='string'||a.activityId.length>200||
           !(typeof a.answer==='number'?Number.isFinite(a.answer):['tir','infinity'].includes(a.answer))||

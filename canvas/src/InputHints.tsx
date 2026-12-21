@@ -21,6 +21,10 @@ export function InputHints({editor,turn,ready,blocked}:{editor:Editor;turn:numbe
   const usedTurn=useRef(0),active=useRef<Kind|null>(null);
   const pointerHeld=useRef(false);
   const graphWaiting=useValue('graph awaiting input',()=>editor.getCurrentPageShapes().some(shape=>{
+    if(shape.type==='diagram'&&shape.props.diagramId.startsWith('linear-')&&shape.meta.unpinned!==true){
+      const state=JSON.parse(shape.props.state);
+      return state.mode?.startsWith('ask')&&!state.complete;
+    }
     if(shape.type!=='function-graph')return false;
     try{
       const config:GraphConfig=JSON.parse(shape.props.config),points:GraphPoint[]=JSON.parse(shape.props.points);

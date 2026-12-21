@@ -1,3 +1,4 @@
+import {resolveDiagram} from './learning/diagramPresets.js';
 import { Speak } from './medium/modalities/output/speak.js';
 import { newAgent }       from './agent.js';
 import { lp, cms }       from './api.js';
@@ -188,7 +189,7 @@ export class SessionManager {
           agent.ctx.session.rawHistory.push({ role: 'metric', name: 'ttfr', content: { value: metric.value, unit: metric.unit }, timestamp: new Date().toISOString() });
           transport.handle(metric);
         }
-        transport.handle(result);
+        transport.handle(resolveDiagram(result,agent.ctx.diagrams));
       }
     };
 

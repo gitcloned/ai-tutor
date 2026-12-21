@@ -36,6 +36,7 @@ export function useLesson(editor:Editor|null) {
     const event=openingPractice.current;clearOpeningPractice();
     if(event)renderer.current?.practiceStep(event);
   }
+  const [previewStopReason,setPreviewStopReason]=useState('');
   const [completed,setCompleted]=useState(false);
   const setBusy=(value:boolean)=>{busyRef.current=value;setTutorBusy(value);};
   const [follow,setFollow]=useState(true); const [simulated,setSimulated]=useState(false);
@@ -163,6 +164,12 @@ export function useLesson(editor:Editor|null) {
         if(block.action && typeof block.action==='object' && 'type' in block.action) {
           if(block.action.type==='step-changed'){
             const event=block.action as unknown as PracticePresentation;
+            if(event.question){
+              clearOpeningPractice();
+              pendingPractice.current=null;
+              renderer.current?.practiceStep(event);
+              return;
+            }
             const current=editor.getCurrentPageShapes().find((s):s is PracticeShape=>s.type==='practice-question'&&s.meta.unpinned!==true);
             const key=event.practice?.question?`${event.sessionId}:${event.step?.id}:${event.practice.question.id}`:null;
             const existing=editor.getCurrentPageShapes().some(s=>s.type==='practice-question'&&(s as PracticeShape).props.key===key);
@@ -209,7 +216,7 @@ export function useLesson(editor:Editor|null) {
     return ()=>{clearOpeningPractice();clearConnectTimer();if(window.canvasPlaybackDiagnostics===diagnostics)delete window.canvasPlaybackDiagnostics;if(sentTimer.current)clearTimeout(sentTimer.current);renderer.current?.dispose();socket.current?.close();socket.current=null;playback.cancel();audio.current.close();};
   },[editor,notify]);
   function connect(url:string) {
-    clearOpeningPractice();setConnectionError('');setCompleted(false);pendingPractice.current=null;
+    clearOpeningPractice();setConnectionError('');setCompleted(false);setPreviewStopReason('');pendingPractice.current=null;
     try{url=normalizeTutorUrl(url);}catch(error){setConnectionError((error as Error).message);return false;}
     if(!player.current) return false;
     clearConnectTimer();setConnected(false);setTeacher(undefined);
@@ -236,7 +243,7 @@ export function useLesson(editor:Editor|null) {
         lastReceivedAt=Date.now();
         const event=JSON.parse(e.data) as WireEvent;if(!event || typeof event.type!=='string') throw new Error();
         if(event.type==='error'){showOpeningPractice();player.current?.cancel();adapter.current.reset();clearSubmission();setPhase('ready');notify(event.message||'Your tutor could not respond. Please try again.','tutor-retry');return;}
-        if(event.type==='event'&&event.event?.type==='session-completed'){setCompleted(true);clearSubmission();setSavedTurn(count=>count+1);return;}
+        if(event.type==='event'&&event.event?.type==='session-completed'){setPreviewStopReason(typeof event.event.previewStopReason==='string'?event.event.previewStopReason:'');setCompleted(true);clearSubmission();setSavedTurn(count=>count+1);return;}
         record(`received:${event.type}${event.event?.type?`:${event.event.type}`:''}`);
         if(event.type==='event'&&event.event?.type==='tutor-started'){turnActive.current=true;receivedReply();setBusy(true);setPhase('thinking');}
         if(event.type==='event'&&event.event?.type==='tutor-ended'){turnActive.current=false;setEndedTurns(count=>count+1);}
@@ -284,7 +291,7 @@ export function useLesson(editor:Editor|null) {
     if(renderer.current)renderer.current.follow=true;setFollow(true);
     if(sentTimer.current)clearTimeout(sentTimer.current);
     sentTimer.current=setTimeout(()=>setSubmission(pendingReply.current?'waiting':'idle'),900);
-    log('you',[input.text,input.audio?'Voice message':null,input.images?.length?'Canvas work shared':null,input.activity?(input.activity.type==='choice-selected'?`Selected ${input.activity.choice.toUpperCase()}: ${input.activity.text}`:input.activity.type==='optics-attempt'?`Optics prediction: ${input.activity.answer} — ${input.activity.correct?'correct':'try again'}`:`Plotted (${input.activity.x}, ${input.activity.y}) — ${input.activity.correct?'correct':'try again'}`):null].filter(Boolean).join('\n'));setQuestion('');waiting.current=false;setPhase('thinking');return true;
+    log('you',[input.text,input.audio?'Voice message':null,input.images?.length?'Canvas work shared':null,input.activity?(input.activity.type==='choice-selected'?`Selected ${input.activity.choice.toUpperCase()}: ${input.activity.text}`:input.activity.type==='graph-parameter'?`k = ${input.activity.value}`:input.activity.type==='graph-intersection'?`Intersection: ${input.activity.answer==='point'?'('+input.activity.x+', '+input.activity.y+')':input.activity.answer}`:input.activity.type==='optics-attempt'?`Optics prediction: ${input.activity.answer} — ${input.activity.correct?'correct':'try again'}`:`Plotted (${input.activity.x}, ${input.activity.y}) — ${input.activity.correct?'correct':'try again'}`):null].filter(Boolean).join('\n'));setQuestion('');waiting.current=false;setPhase('thinking');return true;
   }
   function doneWatching(){
     if(!connected&&video){setVideo(null);rewatching.current=false;notify('Reconnect to tell your tutor you have finished watching.','connect');return true;}
@@ -314,5 +321,5 @@ export function useLesson(editor:Editor|null) {
     const media=safeMedia(url);if(!media||media.kind==='link')return;
     rewatching.current=true;paused.current=true;player.current?.setPaused(true);setVideo(media);setBusy(true);
   }
-  return {teacher,sampleVoiceLevel:()=>audio.current.sampleLevel(),completed,savedTurn,beforeDeletePage,connectionError,successfulUrl,rewatch,rewatching:rewatching.current,canRepeat,repeatNarration,enableSound:()=>audio.current.unlock().catch(()=>notify("Sound is still blocked. Check this site’s sound permission in your browser, then try again.",'sound')),warnings,clearWarnings:()=>setWarnings([]),issue,dismissIssue:()=>setIssue(null),endedTurns,tutorBusy,phase,connected,caption,question,title,notify,entries,follow,simulated,video,doneWatching,submission,connect,disconnect,send,togglePause,recording,connectionVersion,stopFollowing,resumeFollowing,fit:()=>{if(renderer.current){renderer.current.follow=true;renderer.current.fit();}setFollow(true);},openCamera,resetOpenCamera:()=>setOpenCamera(false)};
+  return {teacher,sampleVoiceLevel:()=>audio.current.sampleLevel(),completed,previewStopReason,savedTurn,beforeDeletePage,connectionError,successfulUrl,rewatch,rewatching:rewatching.current,canRepeat,repeatNarration,enableSound:()=>audio.current.unlock().catch(()=>notify("Sound is still blocked. Check this site’s sound permission in your browser, then try again.",'sound')),warnings,clearWarnings:()=>setWarnings([]),issue,dismissIssue:()=>setIssue(null),endedTurns,tutorBusy,phase,connected,caption,question,title,notify,entries,follow,simulated,video,doneWatching,submission,connect,disconnect,send,togglePause,recording,connectionVersion,stopFollowing,resumeFollowing,fit:()=>{if(renderer.current){renderer.current.follow=true;renderer.current.fit();}setFollow(true);},openCamera,resetOpenCamera:()=>setOpenCamera(false)};
 }

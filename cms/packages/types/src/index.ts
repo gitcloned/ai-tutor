@@ -81,6 +81,7 @@ export interface RawTurn        { role: 'student' | 'agent' | 'tool_call' | 'too
 
 /** One entry in the plan history — records the active plan each time the agent switches concept. */
 export interface PlanHistoryEntry {
+  diagrams?: {name:string;id:string;attrs:Record<string,string>;equations:string[]}[];
   conceptId:    string;
   conceptTitle: string;
   plan:         unknown[];   // serialised PlanStep[] — kept as unknown to avoid circular dep

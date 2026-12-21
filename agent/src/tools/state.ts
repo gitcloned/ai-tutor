@@ -74,12 +74,12 @@ export async function transitionState(ctx: AgentContext): Promise<boolean> {
         ctx.session.teacher ?? ctx.concept.teacher,
       );
 
-      const { plan, models } = buildConceptPlan(ctx.concept, newState);
+      const { plan, models, diagrams } = buildConceptPlan(ctx.concept, newState);
 
       const entry: PlanHistoryEntry = {
         conceptId:    ctx.concept.id,
         conceptTitle: ctx.concept.title,
-        plan,
+        plan, diagrams,
         startedAt:    new Date().toISOString(),
       };
       newSession.planHistory.push(entry);
@@ -96,11 +96,12 @@ export async function transitionState(ctx: AgentContext): Promise<boolean> {
         }),
       ]);
 
-      const practice = await loadPractice(newState, ctx.concept.id, newSession);
+      const practice = await loadPractice(newState, ctx.concept.id, newSession, plan);
 
       // Swap ctx to the new session.
       ctx.session     = newSession;
       ctx.plan        = plan;
+      ctx.diagrams = diagrams;
       ctx.modelPrompt = buildModelPrompt(models);
       ctx.practice = practice;
 

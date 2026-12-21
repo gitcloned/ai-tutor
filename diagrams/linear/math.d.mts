@@ -1,0 +1,9 @@
+export type Point={x:number;y:number};
+export type Line=[number,number,number];
+export function parseLine(eq:string,k?:number):Line;
+export function round(n:number):number;
+export function snap(n:number,step:number):number;
+export function near(a:number,b?:number):boolean;
+export function inside(n:number,range:number[]):boolean;
+export function segment(line:Line,xs:number[],ys:number[]):Point[];
+export function relation(a:Line,b:Line):{kind:'parallel'|'coincident'}|({kind:'intersecting'}&Point);

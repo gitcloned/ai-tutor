@@ -6,6 +6,10 @@ export function HelpChips({editor,ready,turn,canRepeat,repeat,send}:{editor:Edit
   const [visible,setVisible]=useState(false);
   const activity=useValue('help chips activity',()=>editor.getCurrentPageShapes().some(shape=>{
     if(shape.type==='mcq')return editor.getShape(shape.parentId as typeof shape.id)?.meta.questionActive===true;
+    if(shape.type==='diagram'&&shape.props.diagramId.startsWith('linear-')&&shape.meta.unpinned!==true){
+      const state=JSON.parse(shape.props.state);
+      return state.mode?.startsWith('ask')&&!state.complete;
+    }
     if(shape.type==='function-graph'&&shape.meta.unpinned!==true){try{return JSON.parse(shape.props.config).mode==='ask';}catch{return false;}}
     return false;
   }),[editor]);

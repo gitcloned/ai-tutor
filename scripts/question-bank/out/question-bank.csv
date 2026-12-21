@@ -1,0 +1,722 @@
+no,id,stem,subtopic,source,rigor,type,diagram,steps,steps_by,exam,text_note
+Q001,C10-3.1-AKHILA,"Akhila went to a fair in her village. She wanted to enjoy rides on the Giant Wheel and play Hoopla (a game in which you throw a ring on the items kept in a stall, and if the ring covers any object completely, you get it). The number of times she played Hoopla is half the number of rides she had on the Giant Wheel. If each ride costs ₹3, and a game of Hoopla costs ₹4, how would you find out the number of rides she had and how many times she played Hoopla, provided she spent ₹20.",Forming a pair of equations (N07),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), §3.1 Introduction, page 24",Easy,Short answer,None,"Denote the number of rides that Akhila had by x, and the number of times she played Hoopla by y.
+Hoopla is half the rides: y = (1/2)x … (1)
+Each ride costs ₹3 and each Hoopla game ₹4, and she spent ₹20: 3x + 4y = 20 … (2)
+(The book solves this pair later in the chapter: x = 4 rides, y = 2 games.)",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q002,G9-13.4-EXHIBITION,A science exhibition charges an entry fee that is different for adults and children. Here are the amount paid by two different groups. Group A: 2 adult tickets and 3 child tickets for ₹600 Group B: 3 adult tickets and 2 child tickets for ₹700 How much do individual adult and child tickets cost?,Forming a pair of equations (N07),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, §13.4 Science exhibition, page 104",Easy,Short answer,None,"If the cost of one adult ticket is ₹x and one child ticket is ₹y, then:
+2x + 3y = 600, 3x + 2y = 700.
+(Solving, which the book leaves for later: adding gives 5x + 5y = 1300, so x + y = 260; subtracting gives x − y = 100; so x = 180, y = 80.)",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q003,G9-13.4-Q1,"Given below are some everyday situations. Construct a pair of linear equations in two variables for each situation:
+On two different days a family buys movie tickets and snack boxes. Let the cost of one movie ticket be ₹x and the cost of one snack box be ₹y. Frame a pair of linear equations in x and y to represent the following situations: (i) On the first day, the family buys 2 movie tickets and 3 snack boxes for ₹850. (ii) On the second day, the family buys 4 movie tickets and 1 snack box for ₹1100.",Forming a pair of equations (N07),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.4 Q1, page 105",Easy,Short answer,None,"One ticket costs ₹x and one snack box ₹y.
+First day: 2 tickets and 3 snack boxes cost ₹850: 2x + 3y = 850.
+Second day: 4 tickets and 1 snack box cost ₹1100: 4x + y = 1100.
+(If solved: x = 245, y = 120.)",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q004,G9-13.4-Q2,"Given below are some everyday situations. Construct a pair of linear equations in two variables for each situation:
+Two friends, Sahil and Meena, travelled by taxi. Let the fixed charge for one taxi trip be ₹x and the additional charge per kilometre be ₹y. Frame a pair of linear equations in x and y to represent the following situation: (i) Sahil travelled 6 km and paid a total fare of ₹122. (ii) Meena travelled 8 km and paid a total fare of ₹160.",Forming a pair of equations (N07),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.4 Q2, page 105",Easy,Short answer,None,"The fixed charge is ₹x and the charge per km is ₹y.
+Sahil: fixed charge plus 6 km: x + 6y = 122.
+Meena: fixed charge plus 8 km: x + 8y = 160.
+(If solved: x = 8, y = 19.)",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q005,G9-13.4-RAKESH,"Do you remember Rakesh’s puzzle from Grade 7 ? “I have thought of two numbers”, he said. “Their sum is 25 and their difference is 11”.",Forming a pair of equations (N07),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, §13.4 Rakesh's puzzle, page 104",Easy,Short answer,None,"If the two numbers are x and y, we get the equations x + y = 25 and x − y = 11.
+(The book's table of trials finds 18 and 7: 18 + 7 = 25 and 18 − 7 = 11.)",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q006,G9-13.4-Q3,"Given below are some everyday situations. Construct a pair of linear equations in two variables for each situation:
+In a sports meet, tickets for adults cost ₹150 each and tickets for children cost ₹100 each. A total of 200 people attended the meet, and the total amount collected from ticket sales was ₹25,000. (Let the number of adult tickets sold be x and the number of children’s tickets sold be y.) Frame a pair of linear equations in x and y to represent this situation.",Forming a pair of equations (N07),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.4 Q3, page 105",Medium,Short answer,None,"x adult tickets and y children's tickets were sold.
+Number of people: x + y = 200.
+Money collected: 150x + 100y = 25000 (or 3x + 2y = 500 after dividing by 50).
+(If solved: x = 100, y = 100.)",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q007,KA-OLD-MARIE,"The present age of Marie is thrice that of her son. After 12 years, Marie's age will be twice that of her son. The present age of Marie is m years and her son is s years old. Select the equations which best represent this situation.
+Choose 2 answers:
+A. m = 3s
+B. m − 12 = 2(s − 12)
+C. m + 12 = 2(s + 12)
+D. 3m = s",Forming a pair of equations (N07),Khan Academy Class 10 (old): Word problems involving pair of linear equations (advanced). https://www.khanacademy.org/math/in-in-grade-10-ncert/x573d8ce20721c073:pair-of-linear-equations-in-two-variables/x573d8ce20721c073:linear-equations-word-problems/e/word-problems-involving-pair-of-linear-equations-advanced,Medium,Multiple choice (choose 2),None,"Now Marie is thrice her son's age: m = 3s.
+After 12 years both are 12 years older: Marie is m + 12, her son s + 12.
+Then Marie is twice his age: m + 12 = 2(s + 12).
+Answers: m = 3s and m + 12 = 2(s + 12).
+(m − 12 = 2(s − 12) describes 12 years ago, and 3m = s reverses 'thrice'.)",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q008,KA-10-GRAPH-NUM,"How many solutions does the system have? You can use the interactive graph below to find the answer. 2x + 3y = −6; 3x − 4y = −12
+Choose 1 answer:
+A. Exactly one solution
+B. No solutions
+C. Infinitely many solutions",Graphical solution and the three cases (N08),Khan Academy Class 10: Number of solutions to a system of equations graphically. https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:graphical-method-of-solving/e/graphical-solutions-to-systems,Easy,Multiple choice,Graph with two lines. Our graph tool can draw only one line today.,"Write each line as y = mx + c to compare slopes.
+2x + 3y = −6 → y = −(2/3)x − 2, slope −2/3.
+3x − 4y = −12 → y = (3/4)x + 3, slope 3/4.
+The slopes are different, so the lines cross at exactly one point.
+Answer: Exactly one solution.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q009,KA-10-QUIZ1-PARALLEL,"How many solutions does the system have? You can use the interactive graph below to find the answer. y = 3x + 2; y = 3x − 6
+Choose 1 answer:
+A. Exactly one solution
+B. No solutions
+C. Infinitely many solutions",Graphical solution and the three cases (N08),Khan Academy Class 10: Unit quiz 1 (also in the unit test). https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:graphical-method-of-solving/quiz/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new-quiz-1,Easy,Multiple choice,Graph with two lines. Our graph tool can draw only one line today.,"Both lines have slope 3.
+Their y-intercepts are different: 2 and −6.
+Same slope with different intercepts means the lines are parallel and never meet.
+Answer: No solutions.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q010,KA-9-QUIZ5-GRAPH,"Find the solution to the system of equations. You can use the interactive graph below to find the solution. y = −5x + 6; y = 3x − 2
+Answer: x = ___, y = ___",Graphical solution and the three cases (N08),Khan Academy Class 9 (new): Unit quiz 5. https://www.khanacademy.org/math/ncert-math-class-9-new/x56891bfac37feca0:two-variables-one-line/x56891bfac37feca0:graphical-method-for-solving-a-pair-of-linear-equations-in-two-variables/quiz/x56891bfac37feca0:two-variables-one-line-quiz-5,Easy,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Line 1, y = −5x + 6: points (0, 6) and (1, 1).
+Line 2, y = 3x − 2: points (0, −2) and (1, 1).
+Plot both lines; they meet at (1, 1).
+Check: −5(1) + 6 = 1 and 3(1) − 2 = 1.
+Answer: x = 1, y = 1.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q011,KA-OLD-QUIZ1,"How many solutions does the system have? You can use the interactive graph below to find the answer. y = 3x + 3; y = −2x + 3
+Choose 1 answer:
+A. Exactly one solution
+B. No solutions
+C. Infinitely many solutions",Graphical solution and the three cases (N08),Khan Academy Class 10 (old): Unit quiz 1. https://www.khanacademy.org/math/in-in-grade-10-ncert/x573d8ce20721c073:pair-of-linear-equations-in-two-variables/x573d8ce20721c073:algebraic-methods/quiz/x573d8ce20721c073:pair-of-linear-equations-in-two-variables-quiz-1,Easy,Multiple choice,Graph with two lines. Our graph tool can draw only one line today.,"Slopes are 3 and −2, which are different, so the lines cross once.
+Both have y-intercept 3, so they cross at (0, 3).
+Answer: Exactly one solution.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q012,C10-3.1-Q1i,"Form the pair of linear equations in the following problems, and find their solutions graphically.
+10 students of Class X took part in a Mathematics quiz. If the number of girls is 4 more than the number of boys, find the number of boys and girls who took part in the quiz.",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q1(i), page 28. Also in Ganita Manjari Exercise Set 13.5 Q2 (says Grade 9).",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Let the number of girls be x and the number of boys be y.
+Total students: x + y = 10 … (1)
+Girls are 4 more than boys: x = y + 4, that is x − y = 4 … (2)
+Two points on (1): (10, 0) and (0, 10). Two points on (2): (4, 0) and (5, 1).
+Plot both lines on the same graph.
+They meet at (7, 3).
+Check: 7 + 3 = 10 and 7 − 3 = 4.
+So 7 girls and 3 boys took part.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q013,C10-3.1-Q1ii,"Form the pair of linear equations in the following problems, and find their solutions graphically.
+5 pencils and 7 pens together cost ₹50, whereas 7 pencils and 5 pens together cost ₹46. Find the cost of one pencil and that of one pen.",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q1(ii), page 29. Also in Ganita Manjari Exercise Set 13.5 Q8.",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Let the cost of one pencil be ₹x and of one pen be ₹y.
+5 pencils and 7 pens cost ₹50: 5x + 7y = 50 … (1)
+7 pencils and 5 pens cost ₹46: 7x + 5y = 46 … (2)
+Two points on (1): (10, 0) and (3, 5). Two points on (2): (3, 5) and (8, −2).
+Plot both lines on the same graph.
+They meet at (3, 5).
+Check: 5(3) + 7(5) = 15 + 35 = 50 and 7(3) + 5(5) = 21 + 25 = 46.
+So a pencil costs ₹3 and a pen costs ₹5.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q014,C10-3.1-Q4i,"Which of the following pairs of linear equations are consistent/inconsistent? If consistent, obtain the solution graphically:
+(i) x + y = 5, 2x + 2y = 10",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q4(i), page 29. Also in Ganita Manjari Exercise Set 13.5 Q4(i).",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Ratios: a1/a2 = 1/2, b1/b2 = 1/2, c1/c2 = 5/10 = 1/2. All equal.
+So the lines coincide and the pair is consistent with infinitely many solutions.
+Points on x + y = 5: (0, 5), (5, 0), (2, 3).
+The second equation is the first multiplied by 2, so it gives the same line.
+Every point on the line is a solution, for example (2, 3) or (1, 4).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout lost in extraction; typed from page 29.
+Q015,C10-3.1-Q4ii,"Which of the following pairs of linear equations are consistent/inconsistent? If consistent, obtain the solution graphically:
+(ii) x – y = 8, 3x – 3y = 16",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q4(ii), page 29. Also in Ganita Manjari Exercise Set 13.5 Q4(ii).",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Ratios: a1/a2 = 1/3, b1/b2 = −1/−3 = 1/3, c1/c2 = 8/16 = 1/2.
+a1/a2 = b1/b2 ≠ c1/c2, so the lines are parallel.
+The pair is inconsistent: there is no solution, so there is nothing to solve graphically.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout lost in extraction; typed from page 29.
+Q016,C10-3.1-Q4iii,"Which of the following pairs of linear equations are consistent/inconsistent? If consistent, obtain the solution graphically:
+(iii) 2x + y – 6 = 0, 4x – 2y – 4 = 0",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q4(iii), page 29. Also in Ganita Manjari Exercise Set 13.5 Q4(iii).",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Ratios: a1/a2 = 2/4 = 1/2, b1/b2 = 1/−2 = −1/2. They differ, so the pair is consistent.
+Points on 2x + y = 6: (0, 6), (3, 0).
+Points on 4x − 2y = 4, that is y = 2x − 2: (0, −2), (1, 0).
+Plot both lines on the same graph.
+They meet at (2, 2).
+Check: 2(2) + 2 − 6 = 0 and 4(2) − 2(2) − 4 = 0.
+Solution: x = 2, y = 2.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout lost in extraction; typed from page 29.
+Q017,C10-3.1-Q4iv,"Which of the following pairs of linear equations are consistent/inconsistent? If consistent, obtain the solution graphically:
+(iv) 2x – 2y – 2 = 0, 4x – 4y – 5 = 0",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q4(iv), page 29. Also in Ganita Manjari Exercise Set 13.5 Q4(iv).",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Ratios: a1/a2 = 2/4 = 1/2, b1/b2 = −2/−4 = 1/2, c1/c2 = −2/−5 = 2/5.
+a1/a2 = b1/b2 ≠ c1/c2, so the lines are parallel.
+The pair is inconsistent: no solution.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout lost in extraction; typed from page 29.
+Q018,C10-3.1-Q5,"Half the perimeter of a rectangular garden, whose length is 4 m more than its width, is 36 m. Find the dimensions of the garden.",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q5, page 29. Also in Ganita Manjari Exercise Set 13.5 Q5.",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Let the length be x m and the width be y m.
+Half the perimeter is length + width: x + y = 36 … (1)
+Length is 4 m more than width: x = y + 4, that is x − y = 4 … (2)
+Points on (1): (36, 0), (0, 36), (20, 16). Points on (2): (4, 0), (20, 16).
+Plot both lines; they meet at (20, 16).
+Check: 20 + 16 = 36 and 20 − 16 = 4.
+The garden is 20 m long and 16 m wide.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q019,C10-EX1,"Check graphically whether the pair of equations
+x + 3y = 6 (1)
+and 2x – 3y = 12 (2)
+is consistent. If so, solve them graphically.",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 1, page 26. Also in Ganita Manjari Example 11.",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Find two solutions of each equation (Table 3.2).
+For x + 3y = 6, write y = (6 − x)/3: x = 0 gives y = 2; x = 6 gives y = 0.
+For 2x − 3y = 12, write y = (2x − 12)/3: x = 0 gives y = −4; x = 3 gives y = −2.
+Plot A(0, 2), B(6, 0), P(0, −4) and Q(3, −2). Join AB and PQ (Fig. 3.1).
+The point B(6, 0) is common to both lines.
+So the solution is x = 6, y = 0, and the pair is consistent.",The book's own solution,Not checked yet (needs the official board papers),Wording typed from the page image: Equation layout scrambled in extraction; typed from page 26.
+Q020,C10-EX3,"Champa went to a ‘Sale’ to purchase some pants and skirts. When her friends asked her how many of each she had bought, she answered, “The number of skirts is two less than twice the number of pants purchased. Also, the number of skirts is four less than four times the number of pants purchased”. Help her friends to find how many pants and skirts Champa bought.",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 3, page 27",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Let the number of pants be x and the number of skirts be y.
+Skirts are two less than twice the pants: y = 2x − 2 … (1)
+Skirts are four less than four times the pants: y = 4x − 4 … (2)
+Two solutions of (1): (2, 2) and (0, −2). Two solutions of (2): (0, −4) and (1, 0) (Table 3.3).
+Plot the points and draw both lines (Fig. 3.2).
+The lines intersect at (1, 0), so x = 1, y = 0.
+Champa bought 1 pant and no skirt.
+Verify the answer by checking it against the conditions of the problem.",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q021,G9-13.6-PAIRS,"Consider the following pairs of linear equations in two variables. Pair 1: 2x + y = 6 and x – y = 2 Pair 2: x + y = 4 and 2x + 2y = 8 Pair 3: 3x – 2y = 6 and 6x – 4y = 12 Pair 4: x – 2y = 4 and 2x – 4y = 6 For each pair, prepare a table of values (with at least two ordered pairs). Plot the points on the Cartesian plane. Draw the straight lines.",Graphical solution and the three cases (N08),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, §13.6 Pairs 1–4, page 113",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Pair 1: 2x + y = 6 → (0, 6), (3, 0); x − y = 2 → (2, 0), (0, −2). The lines meet at (8/3, 2/3): a unique solution.
+Pair 2: x + y = 4 → (0, 4), (4, 0); 2x + 2y = 8 is the same line. Coincident: infinitely many solutions.
+Pair 3: 3x − 2y = 6 → (2, 0), (0, −3); 6x − 4y = 12 is the same line. Coincident: infinitely many solutions.
+Pair 4: x − 2y = 4 → (4, 0), (0, −2); 2x − 4y = 6 → (3, 0), (0, −1.5). Same slope, different lines: parallel, no solution.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q022,G9-END-Q3,"Solve the following system of equations graphically: 2x + y = 6, 2x – y – 2 = 0.",Graphical solution and the three cases (N08),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q3, page 120",Medium,Graph,Graph with two lines. Our graph tool can draw only one line today.,"Points on 2x + y = 6: (0, 6), (3, 0).
+Points on 2x − y − 2 = 0, that is y = 2x − 2: (0, −2), (1, 0).
+Plot both lines on the same graph.
+They meet at (2, 2).
+Check: 2(2) + 2 = 6 and 2(2) − 2 − 2 = 0.
+Solution: x = 2, y = 2.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q023,C10-3.1-Q7,"Draw the graphs of the equations x – y + 1 = 0 and 3x + 2y – 12 = 0. Determine the coordinates of the vertices of the triangle formed by these lines and the x-axis, and shade the triangular region.",Graphical solution and the three cases (N08),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q7, page 29",Hard,Graph,Graph with two lines. Our graph tool can draw only one line today. The triangle also needs shading.,"Points on x − y + 1 = 0, that is y = x + 1: (0, 1), (−1, 0), (2, 3).
+Points on 3x + 2y − 12 = 0, that is y = (12 − 3x)/2: (0, 6), (4, 0), (2, 3).
+Plot both lines on the same graph.
+They meet at (2, 3).
+The first line meets the x-axis at (−1, 0); the second at (4, 0).
+So the triangle has vertices (−1, 0), (4, 0) and (2, 3).
+Shade the region enclosed by the two lines and the x-axis.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q024,G9-END-Q11i,"Robot 1 starts from the origin and traces a path by repeatedly moving 3 units to the right and then 4 units upward. Robot 2 starts from the point (10, 0) and repeatedly moves 1 unit to the right and then 2 units upward. Will the paths traced by these two robots intersect and if so, where?",Graphical solution and the three cases (N08),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q11(i), page 121",Hard,Long answer,Graph with two lines. Our graph tool can draw only one line today.,"Robot 1 goes 3 right and 4 up each time, from (0, 0): its turning points are (3k, 4k), on the line y = (4/3)x.
+Robot 2 goes 1 right and 2 up each time, from (10, 0): its turning points are (10 + j, 2j), on the line y = 2(x − 10).
+Solve the pair: 4x − 3y = 0 and 2x − y = 20.
+From the second, y = 2x − 20. Substitute: 4x − 3(2x − 20) = 0, so −2x + 60 = 0 and x = 30.
+Then y = 40.
+(30, 40) is a turning point of both paths (k = 10 and j = 20), so the paths meet at (30, 40).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q025,C10-3.1-Q2i,"On comparing the ratios a1/a2, b1/b2 and c1/c2, find out whether the lines representing the following pairs of linear equations intersect at a point, are parallel or coincident:
+(i) 5x – 4y + 8 = 0
+7x + 6y – 9 = 0","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q2(i), page 29. Also in Ganita Manjari Exercise Set 13.5 Q3(i).",Easy,Short answer,None,"Write the coefficients and compare the ratios.
+a1/a2 = 5/7
+b1/b2 = −4/6 = −2/3
+5/7 ≠ −2/3
+Since a1/a2 ≠ b1/b2, the lines intersect at a point.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Ratio fractions and two-column layout lost in extraction; typed from page 29.
+Q026,C10-3.1-Q2ii,"On comparing the ratios a1/a2, b1/b2 and c1/c2, find out whether the lines representing the following pairs of linear equations intersect at a point, are parallel or coincident:
+(ii) 9x + 3y + 12 = 0
+18x + 6y + 24 = 0","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q2(ii), page 29. Also in Ganita Manjari Exercise Set 13.5 Q3(ii).",Easy,Short answer,None,"Write the coefficients and compare the ratios.
+a1/a2 = 9/18 = 1/2
+b1/b2 = 3/6 = 1/2
+c1/c2 = 12/24 = 1/2
+All three ratios are equal, so the lines are coincident.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Ratio fractions and two-column layout lost in extraction; typed from page 29.
+Q027,C10-3.1-Q2iii,"On comparing the ratios a1/a2, b1/b2 and c1/c2, find out whether the lines representing the following pairs of linear equations intersect at a point, are parallel or coincident:
+(iii) 6x – 3y + 10 = 0
+2x – y + 9 = 0","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q2(iii), page 29. Also in Ganita Manjari Exercise Set 13.5 Q3(iii).",Easy,Short answer,None,"Write the coefficients and compare the ratios.
+a1/a2 = 6/2 = 3
+b1/b2 = −3/−1 = 3
+c1/c2 = 10/9
+a1/a2 = b1/b2 ≠ c1/c2, so the lines are parallel.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Ratio fractions and two-column layout lost in extraction; typed from page 29.
+Q028,C10-3.1-Q3i,"On comparing the ratios a1/a2, b1/b2 and c1/c2, find out whether the following pair of linear equations are consistent, or inconsistent.
+(i) 3x + 2y = 5 ; 2x – 3y = 7","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q3(i), page 29",Easy,Short answer,None,"Write the coefficients and compare the ratios.
+a1/a2 = 3/2
+b1/b2 = 2/−3 = −2/3
+3/2 ≠ −2/3
+The lines intersect, so the pair is consistent (one solution).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Ratio fractions and two-column layout lost in extraction; typed from page 29.
+Q029,C10-3.1-Q3ii,"On comparing the ratios a1/a2, b1/b2 and c1/c2, find out whether the following pair of linear equations are consistent, or inconsistent.
+(ii) 2x – 3y = 8 ; 4x – 6y = 9","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q3(ii), page 29",Easy,Short answer,None,"Write the coefficients and compare the ratios.
+a1/a2 = 2/4 = 1/2
+b1/b2 = −3/−6 = 1/2
+c1/c2 = 8/9
+a1/a2 = b1/b2 ≠ c1/c2: parallel lines, so the pair is inconsistent (no solution).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Ratio fractions and two-column layout lost in extraction; typed from page 29.
+Q030,C10-3.1-Q3iv,"On comparing the ratios a1/a2, b1/b2 and c1/c2, find out whether the following pair of linear equations are consistent, or inconsistent.
+(iv) 5x – 3y = 11 ; – 10x + 6y = –22","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q3(iv), page 29",Easy,Short answer,None,"Write the coefficients and compare the ratios.
+a1/a2 = 5/−10 = −1/2
+b1/b2 = −3/6 = −1/2
+c1/c2 = 11/−22 = −1/2
+All three ratios are equal: coincident lines, so the pair is consistent (infinitely many solutions).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Ratio fractions and two-column layout lost in extraction; typed from page 29.
+Q031,G9-13.2-Q7i,"Compare the solutions of the equations 3x + 4y = 7 and 6x + 8y = 14. Argue that they have the same set of solutions, that is, every solution of one is also a solution of the other.","Consistency by ratios, finding k (N09)","NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.2 Q7(i), page 94",Easy,Short answer,None,"Multiply 3x + 4y = 7 by 2: 6x + 8y = 14, which is the second equation.
+If (x, y) makes 3x + 4y equal to 7, then 6x + 8y = 2(3x + 4y) = 14, so it solves the second too.
+If (x, y) makes 6x + 8y equal to 14, dividing by 2 gives 3x + 4y = 7, so it solves the first too.
+Example: (1, 1) solves both: 3 + 4 = 7 and 6 + 8 = 14.
+So both equations have the same set of solutions.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q032,G9-13.5-TR-10x,How many solutions are there to the equations 10x – 5y = 20 and 4x – 2y = 8?,"Consistency by ratios, finding k (N09)","NCERT Ganita Manjari Grade 9 Part II, Ch 13, §13.5 Think and Reflect, page 110",Easy,Short answer,None,"Compare the ratios: a1/a2 = 10/4 = 5/2, b1/b2 = −5/−2 = 5/2, c1/c2 = 20/8 = 5/2.
+All three are equal, so both equations describe the same line.
+(Both simplify to 2x − y = 4.)
+There are infinitely many solutions.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q033,G9-END-Q8,For what values of p does the pair of equations given below have a unique solution? 4x + py + 8 = 0; 2x + 2y + 2 = 0.,"Consistency by ratios, finding k (N09)","NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q8, page 120",Easy,Short answer,None,"A unique solution needs a1/a2 ≠ b1/b2.
+a1/a2 = 4/2 = 2 and b1/b2 = p/2.
+So we need p/2 ≠ 2, that is p ≠ 4.
+The pair has a unique solution for every value of p except 4.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q034,KA-9-COINCIDENT,"Given the equation 2x + 3y − 8 = 0, which second equation makes a pair of coincident lines?
+Choose 1 answer:
+A. 4x + 6y − 16 = 0
+B. 6x + 9y − 16 = 0
+C. 2x − 3y − 8 = 0
+D. 4x + 6y − 8 = 0","Consistency by ratios, finding k (N09)",Khan Academy Class 9 (new): Chapter-end challenges 1. https://www.khanacademy.org/math/ncert-math-class-9-new/x56891bfac37feca0:two-variables-one-line/x56891bfac37feca0:two-variables-one-line-chapter-end-challenges/e/two-variables-one-line-chapter-end-challenges-1,Easy,Multiple choice,None,"Coincident lines need a1/a2 = b1/b2 = c1/c2.
+4x + 6y − 16 = 0: ratios 2/4, 3/6, −8/−16, all equal to 1/2. Coincident.
+6x + 9y − 16 = 0: 2/6 = 3/9 = 1/3 but −8/−16 = 1/2. Parallel, not coincident.
+2x − 3y − 8 = 0: 2/2 = 1 but 3/−3 = −1. Intersecting.
+4x + 6y − 8 = 0: 1/2 = 1/2 but −8/−8 = 1. Parallel.
+Answer: 4x + 6y − 16 = 0.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q035,KA-OLD-K,"The given system has a unique solution. 3x + ky + 3 = 0; 2x + y − 3 = 0 What is the only value of k that doesn't work?
+Answer: k ≠ ___","Consistency by ratios, finding k (N09)","Khan Academy Class 10 (old): Number of solutions (given a solution type, find a variable). https://www.khanacademy.org/math/in-in-grade-10-ncert/x573d8ce20721c073:pair-of-linear-equations-in-two-variables/x573d8ce20721c073:number-of-solutions-algebraically/e/given-solution-find-variable",Easy,Fill in the answer,None,"A unique solution needs a1/a2 ≠ b1/b2.
+a1/a2 = 3/2 and b1/b2 = k/1 = k.
+The pair fails to have a unique solution only when k = 3/2.
+Answer: k ≠ 3/2.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q036,C10-3.1-Q3iii,"On comparing the ratios a1/a2, b1/b2 and c1/c2, find out whether the following pair of linear equations are consistent, or inconsistent.
+(iii) (3/2)x + (5/3)y = 7 ; 9x – 10y = 14","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q3(iii), page 29",Medium,Short answer,None,"Write the coefficients and compare the ratios.
+a1/a2 = (3/2) ÷ 9 = 1/6
+b1/b2 = (5/3) ÷ (−10) = −1/6
+1/6 ≠ −1/6
+The lines intersect, so the pair is consistent (one solution).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Ratio fractions and two-column layout lost in extraction; typed from page 29.
+Q037,C10-3.1-Q3v,"On comparing the ratios a1/a2, b1/b2 and c1/c2, find out whether the following pair of linear equations are consistent, or inconsistent.
+(v) (4/3)x + 2y = 8 ; 2x + 3y = 12","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q3(v), page 29",Medium,Short answer,None,"Write the coefficients and compare the ratios.
+a1/a2 = (4/3) ÷ 2 = 2/3
+b1/b2 = 2/3
+c1/c2 = 8/12 = 2/3
+All three ratios are equal: coincident lines, so the pair is consistent (infinitely many solutions).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Ratio fractions and two-column layout lost in extraction; typed from page 29.
+Q038,C10-3.1-Q6i,"Given the linear equation 2x + 3y – 8 = 0, write another linear equation in two variables such that the geometrical representation of the pair so formed is:
+(i) intersecting lines","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q6(i), page 29. Also in Ganita Manjari Exercise Set 13.5 Q6.",Medium,Short answer,None,"For intersecting lines we need a1/a2 ≠ b1/b2.
+Choose different x and y coefficients that are not in the ratio 2 : 3, for example 3x + 2y − 7 = 0.
+Check: a1/a2 = 2/3 and b1/b2 = 3/2, which are not equal.
+Any equation with a1/a2 ≠ b1/b2 is correct.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout of the parts lost in extraction; typed from page 29.
+Q039,C10-3.1-Q6ii,"Given the linear equation 2x + 3y – 8 = 0, write another linear equation in two variables such that the geometrical representation of the pair so formed is:
+(ii) parallel lines","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q6(ii), page 29. Also in Ganita Manjari Exercise Set 13.5 Q6.",Medium,Short answer,None,"For parallel lines we need a1/a2 = b1/b2 ≠ c1/c2.
+Multiply the x and y coefficients by the same number (say 2), but not the constant: 4x + 6y − 9 = 0.
+Check: a1/a2 = 2/4 = 1/2, b1/b2 = 3/6 = 1/2, c1/c2 = −8/−9 = 8/9.
+Any equation of the form 2kx + 3ky + c = 0 with c ≠ −8k is correct.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout of the parts lost in extraction; typed from page 29.
+Q040,C10-3.1-Q6iii,"Given the linear equation 2x + 3y – 8 = 0, write another linear equation in two variables such that the geometrical representation of the pair so formed is:
+(iii) coincident lines","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.1 Q6(iii), page 29. Also in Ganita Manjari Exercise Set 13.5 Q6.",Medium,Short answer,None,"For coincident lines we need a1/a2 = b1/b2 = c1/c2.
+Multiply the whole equation by the same number (say 2): 4x + 6y − 16 = 0.
+Check: every ratio equals 1/2.
+Any non-zero multiple of 2x + 3y − 8 = 0 is correct.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout of the parts lost in extraction; typed from page 29.
+Q041,C10-EX2,"Graphically, find whether the following pair of equations has no solution, unique solution or infinitely many solutions:
+5x – 8y + 1 = 0 (1)
+3x – (24/5)y + 3/5 = 0 (2)","Consistency by ratios, finding k (N09)","NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 2, page 27",Medium,Short answer,None,"Multiply Equation (2) by 5/3:
+5x − 8y + 1 = 0
+This is the same as Equation (1).
+So the lines are coincident, and the equations have infinitely many solutions.
+(Plot a few points on the graph and verify it yourself.)",The book's own solution,Not checked yet (needs the official board papers),"Wording typed from the page image: Stacked fractions (24/5, 3/5) lost in extraction; typed from page 27."
+Q042,G9-13.2-Q3,"In the equations given below, m and n are unknown constants: 2mx + 3y = 7; 4x + ny = –10. If (2, –1) is the solution of both equations, find the values of m and n.","Consistency by ratios, finding k (N09)","NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.2 Q3, page 93",Medium,Short answer,None,"(2, −1) satisfies both equations, so put x = 2 and y = −1 in each.
+2m(2) + 3(−1) = 7, so 4m − 3 = 7 and 4m = 10, giving m = 5/2.
+4(2) + n(−1) = −10, so 8 − n = −10, giving n = 18.
+Answer: m = 5/2, n = 18.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q043,G9-13.2-Q7ii,"Show that the equations ax + by = c and kax + kby = kc, with k ≠ 0, have the same set of solutions.","Consistency by ratios, finding k (N09)","NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.2 Q7(ii), page 94",Medium,Short answer,None,"Suppose (x, y) solves ax + by = c.
+Multiply both sides by k: kax + kby = kc. So (x, y) solves the second equation.
+Now suppose (x, y) solves kax + kby = kc.
+Since k ≠ 0, divide both sides by k: ax + by = c. So (x, y) solves the first equation.
+Every solution of one is a solution of the other, so they have the same set of solutions.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q044,G9-END-Q10,Find the value of ‘k’ for which the following system of equations represents a pair of coincident lines: x + 2y = 3; (k – 1)x + (k + 1)y = k + 3.,"Consistency by ratios, finding k (N09)","NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q10, page 121",Hard,Short answer,None,"Coincident lines need a1/a2 = b1/b2 = c1/c2.
+1/(k − 1) = 2/(k + 1) = 3/(k + 3).
+From 1/(k − 1) = 2/(k + 1): k + 1 = 2k − 2, so k = 3.
+Check the third ratio with k = 3: 1/2, 2/4 = 1/2, 3/6 = 1/2. All equal.
+k = 3.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q045,G9-END-Q9,Find the values of a and b for which the following system of equations has infinitely many solutions: (a + b)x – 2by = 5a + 2b + 1; 3x – y = 14.,"Consistency by ratios, finding k (N09)","NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q9, page 121",Hard,Long answer,None,"Infinitely many solutions need a1/a2 = b1/b2 = c1/c2.
+Write both as ax + by = c: (a + b)x − 2by = 5a + 2b + 1 and 3x − y = 14.
+(a + b)/3 = (−2b)/(−1) = (5a + 2b + 1)/14.
+From the first two: a + b = 6b, so a = 5b.
+From the last two: 2b = (5a + 2b + 1)/14, so 28b = 5a + 2b + 1.
+Put a = 5b: 28b = 25b + 2b + 1, so b = 1.
+Then a = 5.
+Check: 6x − 2y = 28 is 2 × (3x − y = 14).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q046,C10-3.2-Q1i,"Solve the following pair of linear equations by the substitution method.
+(i) x + y = 14
+x – y = 4",Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q1(i), page 33",Easy,Short answer,None,"From x + y = 14: x = 14 − y.
+Substitute in x − y = 4: (14 − y) − y = 4
+14 − 2y = 4
+2y = 10, so y = 5.
+Then x = 14 − 5 = 9.
+Check: 9 + 5 = 14 and 9 − 5 = 4.
+Solution: x = 9, y = 5.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),"Wording typed from the page image: Two-column layout, fractions and square roots lost in extraction; typed from page 33."
+Q047,C10-EX7,Two rails are represented by the equations x + 2y – 4 = 0 and 2x + 4y – 12 = 0. Will the rails cross each other?,Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 7, page 32. Also in Ganita Manjari Example 12 (solved by ratios and graph).",Easy,Short answer,None,"The pair is x + 2y − 4 = 0 … (1) and 2x + 4y − 12 = 0 … (2)
+From (1): x = 4 − 2y.
+Substitute in (2): 2(4 − 2y) + 4y − 12 = 0
+8 − 12 = 0
+−4 = 0, which is false.
+So the equations have no common solution: the two rails will not cross each other.",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q048,G9-EX8,"If two angles of a triangle are x° and y° with y = 4x, and the third angle is 50°, what are the angles?",Substitution method (N10),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Example 8, page 107",Easy,Short answer,None,"The three angles of the triangle are x°, y° and 50°.
+Using the angle sum property: x + y + 50 = 180 … (1)
+Also y = 4x … (2)
+Substitute (2) in (1): x + 4x + 50 = 180
+5x = 130, so x = 26°.
+Therefore y = 4x = 104°.",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q049,KA-10-SUB,"Solve the system of equations. 5x − 7y = 58; y = −x + 2
+Answer: x = ___, y = ___",Substitution method (N10),Khan Academy Class 10: Systems of equations with substitution. https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:algebraic-methods-of-solving-a-pair-of-linear-equations/e/systems_of_equations_with_substitution,Easy,Fill in the answer,None,"The second equation already gives y: y = −x + 2.
+Substitute it into 5x − 7y = 58: 5x − 7(−x + 2) = 58
+5x + 7x − 14 = 58
+12x = 72, so x = 6.
+Then y = −6 + 2 = −4.
+Check: 5(6) − 7(−4) = 30 + 28 = 58.
+Answer: x = 6, y = −4.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q050,KA-9-SUB,"Solve the system of equations. −10x + 3y = 5; x = y − 4
+Answer: x = ___, y = ___",Substitution method (N10),Khan Academy Class 9 (new): Systems of equations with substitution. https://www.khanacademy.org/math/ncert-math-class-9-new/x56891bfac37feca0:two-variables-one-line/x56891bfac37feca0:finding-solutions-to-a-pair-of-linear-equations/e/systems_of_equations_with_substitution,Easy,Fill in the answer,None,"The second equation gives x: x = y − 4.
+Substitute into −10x + 3y = 5: −10(y − 4) + 3y = 5
+−10y + 40 + 3y = 5
+−7y = −35, so y = 5.
+Then x = 5 − 4 = 1.
+Check: −10(1) + 3(5) = 5.
+Answer: x = 1, y = 5.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q051,C10-3.2-Q1ii,"Solve the following pair of linear equations by the substitution method.
+(ii) s – t = 3
+s/3 + t/2 = 6",Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q1(ii), page 33",Medium,Short answer,None,"From s − t = 3: s = t + 3.
+Clear fractions in the second equation by multiplying by 6: 2s + 3t = 36.
+Substitute s = t + 3: 2(t + 3) + 3t = 36
+2t + 6 + 3t = 36
+5t = 30, so t = 6.
+Then s = 6 + 3 = 9.
+Check: 9 − 6 = 3 and 9/3 + 6/2 = 3 + 3 = 6.
+Solution: s = 9, t = 6.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),"Wording typed from the page image: Two-column layout, fractions and square roots lost in extraction; typed from page 33."
+Q052,C10-3.2-Q1iii,"Solve the following pair of linear equations by the substitution method.
+(iii) 3x – y = 3
+9x – 3y = 9",Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q1(iii), page 33",Medium,Short answer,None,"From 3x − y = 3: y = 3x − 3.
+Substitute in 9x − 3y = 9: 9x − 3(3x − 3) = 9
+9x − 9x + 9 = 9
+9 = 9, which is true for every x.
+So the pair has infinitely many solutions: every (x, 3x − 3), for example (1, 0), (2, 3).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),"Wording typed from the page image: Two-column layout, fractions and square roots lost in extraction; typed from page 33."
+Q053,C10-3.2-Q1iv,"Solve the following pair of linear equations by the substitution method.
+(iv) 0.2x + 0.3y = 1.3
+0.4x + 0.5y = 2.3",Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q1(iv), page 33",Medium,Short answer,None,"Multiply both equations by 10 to remove decimals: 2x + 3y = 13 and 4x + 5y = 23.
+From 2x + 3y = 13: x = (13 − 3y)/2.
+Substitute in 4x + 5y = 23: 4(13 − 3y)/2 + 5y = 23
+26 − 6y + 5y = 23
+−y = −3, so y = 3.
+Then x = (13 − 9)/2 = 2.
+Check: 0.2(2) + 0.3(3) = 0.4 + 0.9 = 1.3 and 0.4(2) + 0.5(3) = 0.8 + 1.5 = 2.3.
+Solution: x = 2, y = 3.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),"Wording typed from the page image: Two-column layout, fractions and square roots lost in extraction; typed from page 33."
+Q054,C10-3.2-Q2,Solve 2x + 3y = 11 and 2x – 4y = – 24 and hence find the value of ‘m’ for which y = mx + 3.,Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q2, page 33",Medium,Short answer,None,"From 2x + 3y = 11: 2x = 11 − 3y.
+Substitute 2x in 2x − 4y = −24: (11 − 3y) − 4y = −24
+11 − 7y = −24
+−7y = −35, so y = 5.
+Then 2x = 11 − 15 = −4, so x = −2.
+Check: 2(−2) + 3(5) = 11 and 2(−2) − 4(5) = −24.
+Now put x = −2, y = 5 in y = mx + 3: 5 = −2m + 3
+−2m = 2, so m = −1.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: A fragment of Q1(v) lands inside this question in extraction; typed from page 33.
+Q055,C10-EX4,"Solve the following pair of equations by substitution method:
+7x – 15y = 2 (1)
+x + 2y = 3 (2)",Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 4, page 30. Also in Ganita Manjari Example 7.",Medium,Short answer,None,"Step 1: Take Equation (2), x + 2y = 3, and write it as x = 3 − 2y … (3)
+Step 2: Substitute this value of x in Equation (1):
+7(3 − 2y) − 15y = 2
+21 − 14y − 15y = 2
+−29y = −19
+y = 19/29
+Step 3: Substitute this value of y in Equation (3):
+x = 3 − 2(19/29) = 49/29
+So the solution is x = 49/29, y = 19/29.
+Verification: substitute x = 49/29 and y = 19/29 and check that both equations are satisfied.",The book's own solution,Not checked yet (needs the official board papers),Wording typed from the page image: Equation layout scrambled in extraction; typed from page 30.
+Q056,C10-EX6,In a shop the cost of 2 pencils and 3 erasers is ₹9 and the cost of 4 pencils and 6 erasers is ₹18. Find the cost of each pencil and each eraser.,Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 6, page 32. Also in Ganita Manjari Example 13 (erasers and A4 sheets, solved by graph).",Medium,Short answer,None,"The pair of equations is 2x + 3y = 9 … (1) and 4x + 6y = 18 … (2)
+From (1): x = (9 − 3y)/2 … (3)
+Substitute in (2): 4(9 − 3y)/2 + 6y = 18
+18 − 6y + 6y = 18
+18 = 18
+This is true for every value of y, so we get no particular value of y or x.
+Both equations are the same, so there are infinitely many solutions.
+We cannot find a unique cost of a pencil and an eraser.",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q057,KA-10-QUIZ2-SUB,"Solve the system of equations. 15x + 31y = −3; x = −y + 3
+Answer: x = ___, y = ___",Substitution method (N10),Khan Academy Class 10: Unit quiz 2. https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:algebraic-methods-of-solving-a-pair-of-linear-equations/quiz/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new-quiz-2,Medium,Fill in the answer,None,"The second equation gives x: x = −y + 3.
+Substitute into 15x + 31y = −3: 15(−y + 3) + 31y = −3
+−15y + 45 + 31y = −3
+16y = −48, so y = −3.
+Then x = 3 + 3 = 6.
+Check: 15(6) + 31(−3) = 90 − 93 = −3.
+Answer: x = 6, y = −3.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q058,KA-OLD-SUB,"Solve the system of equations. 7x + 10y = 36; y = 2x + 9
+Answer: x = ___, y = ___",Substitution method (N10),Khan Academy Class 10 (old): Systems of equations with substitution. https://www.khanacademy.org/math/in-in-grade-10-ncert/x573d8ce20721c073:pair-of-linear-equations-in-two-variables/x573d8ce20721c073:algebraic-methods/e/systems_of_equations_with_substitution,Medium,Fill in the answer,None,"The second equation gives y: y = 2x + 9.
+Substitute into 7x + 10y = 36: 7x + 10(2x + 9) = 36
+7x + 20x + 90 = 36
+27x = −54, so x = −2.
+Then y = 2(−2) + 9 = 5.
+Check: 7(−2) + 10(5) = −14 + 50 = 36.
+Answer: x = −2, y = 5.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q059,C10-3.2-Q1v,"Solve the following pair of linear equations by the substitution method.
+(v) √2x + √3y = 0
+√3x – √8y = 0",Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q1(v), page 33",Hard,Short answer,None,"From √2x + √3y = 0: x = −(√3/√2)y.
+Substitute in √3x − √8y = 0: √3 × (−(√3/√2)y) − √8y = 0
+−(3/√2)y − 2√2y = 0
+Multiply by √2: −3y − 4y = 0, so −7y = 0 and y = 0.
+Then x = −(√3/√2)(0) = 0.
+Solution: x = 0, y = 0.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),"Wording typed from the page image: Two-column layout, fractions and square roots lost in extraction; typed from page 33."
+Q060,C10-3.2-Q1vi,"Solve the following pair of linear equations by the substitution method.
+(vi) 3x/2 – 5y/3 = –2
+x/3 + y/2 = 13/6",Substitution method (N10),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q1(vi), page 33",Hard,Short answer,None,"Clear fractions. Multiply the first by 6: 9x − 10y = −12.
+Multiply the second by 6: 2x + 3y = 13.
+From 2x + 3y = 13: x = (13 − 3y)/2.
+Substitute in 9x − 10y = −12: 9(13 − 3y)/2 − 10y = −12
+Multiply by 2: 117 − 27y − 20y = −24
+−47y = −141, so y = 3.
+Then x = (13 − 9)/2 = 2.
+Check: 3(2)/2 − 5(3)/3 = 3 − 5 = −2 and 2/3 + 3/2 = 4/6 + 9/6 = 13/6.
+Solution: x = 2, y = 3.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),"Wording typed from the page image: Two-column layout, fractions and square roots lost in extraction; typed from page 33."
+Q061,C10-3.3-Q1ii,"Solve the following pair of linear equations by the elimination method and the substitution method :
+(ii) 3x + 4y = 10 and 2x – 2y = 2",Elimination method (N11),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q1(ii), page 36",Easy,Short answer,None,"Elimination: multiply 2x − 2y = 2 by 2: 4x − 4y = 4.
+Add to 3x + 4y = 10: 7x = 14, so x = 2.
+Then 2(2) − 2y = 2, so y = 1.
+Substitution (to confirm): from 2x − 2y = 2, x = y + 1; then 3(y + 1) + 4y = 10, 7y = 7, y = 1, x = 2.
+Check: 6 + 4 = 10 and 4 − 2 = 2.
+Solution: x = 2, y = 1.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout (and fractions in part iv) lost in extraction; typed from page 36.
+Q062,KA-10-ELIM-B,"Solve the system of equations. 2y + 7x = −5; 5y − 7x = 12
+Answer: x = ___, y = ___",Elimination method (N11),Khan Academy Class 10: Systems of equations with elimination (easier). https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:algebraic-methods-of-solving-a-pair-of-linear-equations/e/systems_of_equations_with_elimination_0.5,Easy,Fill in the answer,None,"The x terms are 7x and −7x, so adding the equations removes x.
+(2y + 7x) + (5y − 7x) = −5 + 12
+7y = 7, so y = 1.
+Then 2(1) + 7x = −5, so 7x = −7 and x = −1.
+Check: 5(1) − 7(−1) = 5 + 7 = 12.
+Answer: x = −1, y = 1.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q063,C10-3.3-Q1i,"Solve the following pair of linear equations by the elimination method and the substitution method :
+(i) x + y = 5 and 2x – 3y = 4",Elimination method (N11),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q1(i), page 36",Medium,Short answer,None,"Elimination: multiply x + y = 5 by 3: 3x + 3y = 15.
+Add to 2x − 3y = 4: 5x = 19, so x = 19/5.
+Then y = 5 − 19/5 = 6/5.
+Substitution (to confirm): x = 5 − y, so 2(5 − y) − 3y = 4, 10 − 5y = 4, y = 6/5, x = 19/5.
+Check: 19/5 + 6/5 = 5 and 38/5 − 18/5 = 4.
+Solution: x = 19/5, y = 6/5.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout (and fractions in part iv) lost in extraction; typed from page 36.
+Q064,C10-EX8,"The ratio of incomes of two persons is 9 : 7 and the ratio of their expenditures is 4 : 3. If each of them manages to save ₹2000 per month, find their monthly incomes.",Elimination method (N11),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 8, page 34. Also in Ganita Manjari Example 9.",Medium,Long answer,None,"Let the incomes be ₹9x and ₹7x and the expenditures ₹4y and ₹3y.
+9x − 4y = 2000 … (1)
+7x − 3y = 2000 … (2)
+Step 1: Multiply (1) by 3 and (2) by 4 to make the coefficients of y equal:
+27x − 12y = 6000 … (3)
+28x − 12y = 8000 … (4)
+Step 2: Subtract (3) from (4): (28x − 27x) − (12y − 12y) = 8000 − 6000, so x = 2000.
+Step 3: Put x = 2000 in (1): 9(2000) − 4y = 2000, so y = 4000.
+The monthly incomes are ₹18,000 and ₹14,000.
+Verification: 18000 : 14000 = 9 : 7, and expenditures (18000 − 2000) : (14000 − 2000) = 16000 : 12000 = 4 : 3.",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q065,C10-EX9,"Use elimination method to find all possible solutions of the following pair of linear equations :
+2x + 3y = 8 (1)
+4x + 6y = 7 (2)",Elimination method (N11),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 9, page 35",Medium,Short answer,None,"Step 1: Multiply (1) by 2 and (2) by 1 to make the coefficients of x equal:
+4x + 6y = 16 … (3)
+4x + 6y = 7 … (4)
+Step 2: Subtract (4) from (3): (4x − 4x) + (6y − 6y) = 16 − 7
+0 = 9, which is a false statement.
+So the pair of equations has no solution.",The book's own solution,Not checked yet (needs the official board papers),Wording typed from the page image: Equation layout scrambled in extraction; typed from page 35.
+Q066,G9-13.5-Q7,"Here is a problem that was posed by Mahāvīrāchārya in Gaṇita sāra saṅgraha (c. 850 CE).
+The price of 9 citrons and 7 fragrant wood-apples taken together is 107; and the price of 7 citrons and 9 fragrant wood-apples taken together is 101.
+O mathematician, tell me quickly the price of each citron and of each fragrant wood-apple.",Elimination method (N11),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.5 Q7, page 118",Medium,Short answer,None,"Let one citron cost x and one wood-apple y.
+9x + 7y = 107 … (1)
+7x + 9y = 101 … (2)
+Add (1) and (2): 16x + 16y = 208, so x + y = 13 … (3)
+Subtract (2) from (1): 2x − 2y = 6, so x − y = 3 … (4)
+Add (3) and (4): 2x = 16, so x = 8. Then y = 13 − 8 = 5.
+Check: 9(8) + 7(5) = 72 + 35 = 107 and 7(8) + 9(5) = 56 + 45 = 101.
+A citron costs 8 and a wood-apple costs 5.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),"Wording typed from the page image: Decorative first letters (H, O) lost in extraction; typed from page 118. The book's hint is left out."
+Q067,KA-10-ELIM-A,"Solve the system of equations. 7y + 10x − 8 = 0; 2y − 5x − 18 = 0
+Answer: x = ___, y = ___",Elimination method (N11),Khan Academy Class 10: Systems of equations with elimination. https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:algebraic-methods-of-solving-a-pair-of-linear-equations/e/systems_of_equations_with_elimination,Medium,Fill in the answer,None,"Write both with x first: 10x + 7y = 8 and −5x + 2y = 18.
+Multiply the second by 2: −10x + 4y = 36.
+Add to the first: 11y = 44, so y = 4.
+Then 10x + 28 = 8, so 10x = −20 and x = −2.
+Check: 2(4) − 5(−2) − 18 = 8 + 10 − 18 = 0.
+Answer: x = −2, y = 4.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q068,KA-10-ELIM-C,"Solve the system of equations. 3y + 10x − 54 = 0; 5y − 2x − 34 = 0
+Answer: x = ___, y = ___",Elimination method (N11),Khan Academy Class 10: Systems of equations with elimination. https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:algebraic-methods-of-solving-a-pair-of-linear-equations/e/systems_of_equations_with_elimination,Medium,Fill in the answer,None,"Write both with x first: 10x + 3y = 54 and −2x + 5y = 34.
+Multiply the second by 5: −10x + 25y = 170.
+Add to the first: 28y = 224, so y = 8.
+Then 10x + 24 = 54, so 10x = 30 and x = 3.
+Check: 5(8) − 2(3) − 34 = 40 − 6 − 34 = 0.
+Answer: x = 3, y = 8.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q069,KA-10-QUIZ2-ELIM,"Solve the system of equations. −9y + 4x − 20 = 0; −7y + 16x − 80 = 0
+Answer: x = ___, y = ___",Elimination method (N11),Khan Academy Class 10: Unit quiz 2. https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:algebraic-methods-of-solving-a-pair-of-linear-equations/quiz/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new-quiz-2,Medium,Fill in the answer,None,"Write both with x first: 4x − 9y = 20 and 16x − 7y = 80.
+Multiply the first by 4: 16x − 36y = 80.
+Subtract it from the second: (16x − 7y) − (16x − 36y) = 80 − 80, so 29y = 0 and y = 0.
+Then 4x = 20, so x = 5.
+Check: 16(5) − 7(0) − 80 = 0.
+Answer: x = 5, y = 0.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q070,KA-9-QUIZ4-ELIM,"Solve the system of equations. 5x − 2y − 4 = 0; 3x + 16y − 54 = 0
+Answer: x = ___, y = ___",Elimination method (N11),Khan Academy Class 9 (new): Unit quiz 4. https://www.khanacademy.org/math/ncert-math-class-9-new/x56891bfac37feca0:two-variables-one-line/x56891bfac37feca0:finding-solutions-to-a-pair-of-linear-equations/quiz/x56891bfac37feca0:two-variables-one-line-quiz-4,Medium,Fill in the answer,None,"Write as 5x − 2y = 4 and 3x + 16y = 54.
+Multiply the first by 8: 40x − 16y = 32.
+Add to the second: 43x = 86, so x = 2.
+Then 5(2) − 2y = 4, so 2y = 6 and y = 3.
+Check: 3(2) + 16(3) − 54 = 6 + 48 − 54 = 0.
+Answer: x = 2, y = 3.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q071,KA-OLD-ELIM,"Solve the system of equations. −2x + 5y = 13; 16x + 3y = 25
+Answer: x = ___, y = ___",Elimination method (N11),Khan Academy Class 10 (old): Systems of equations with elimination. https://www.khanacademy.org/math/in-in-grade-10-ncert/x573d8ce20721c073:pair-of-linear-equations-in-two-variables/x573d8ce20721c073:algebraic-methods/e/systems_of_equations_with_elimination,Medium,Fill in the answer,None,"Multiply −2x + 5y = 13 by 8: −16x + 40y = 104.
+Add to 16x + 3y = 25: 43y = 129, so y = 3.
+Then −2x + 15 = 13, so x = 1.
+Check: 16(1) + 3(3) = 25.
+Answer: x = 1, y = 3.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q072,C10-3.3-Q1iii,"Solve the following pair of linear equations by the elimination method and the substitution method :
+(iii) 3x – 5y – 4 = 0 and 9x = 2y + 7",Elimination method (N11),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q1(iii), page 36",Hard,Short answer,None,"Write both in the form ax + by = c: 3x − 5y = 4 and 9x − 2y = 7.
+Elimination: multiply the first by 3: 9x − 15y = 12.
+Subtract 9x − 2y = 7: −13y = 5, so y = −5/13.
+Then 3x = 4 + 5y = 4 − 25/13 = 27/13, so x = 9/13.
+Substitution (to confirm): x = (4 + 5y)/3; 9(4 + 5y)/3 − 2y = 7, 12 + 15y − 2y = 7, y = −5/13.
+Check: 3(9/13) − 5(−5/13) = 27/13 + 25/13 = 4.
+Solution: x = 9/13, y = −5/13.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout (and fractions in part iv) lost in extraction; typed from page 36.
+Q073,C10-3.3-Q1iv,"Solve the following pair of linear equations by the elimination method and the substitution method :
+(iv) x/2 + 2y/3 = –1 and x – y/3 = 3",Elimination method (N11),"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q1(iv), page 36",Hard,Short answer,None,"Clear fractions. Multiply the first by 6: 3x + 4y = −6.
+Multiply the second by 3: 3x − y = 9.
+Elimination: subtract: 5y = −15, so y = −3.
+Then 3x − (−3) = 9, so x = 2.
+Substitution (to confirm): from 3x − y = 9, y = 3x − 9; 3x + 4(3x − 9) = −6, 15x = 30, x = 2, y = −3.
+Check: 2/2 + 2(−3)/3 = 1 − 2 = −1 and 2 − (−3)/3 = 2 + 1 = 3.
+Solution: x = 2, y = −3.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Two-column layout (and fractions in part iv) lost in extraction; typed from page 36.
+Q074,C10-3.2-Q3i,"Form the pair of linear equations for the following problems and find their solution by substitution method.
+The difference between two numbers is 26 and one number is three times the other. Find them.",Word problems (N12) · numbers,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q3(i), page 33. Also in Ganita Manjari Exercise Set 13.5 Q1(ii).",Easy,Short answer,None,"Let the larger number be x and the smaller be y.
+Difference is 26: x − y = 26 … (1)
+One is three times the other: x = 3y … (2)
+Substitute (2) in (1): 3y − y = 26
+2y = 26, so y = 13.
+Then x = 3 × 13 = 39.
+Check: 39 − 13 = 26 and 39 = 3 × 13.
+The numbers are 39 and 13.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q075,C10-3.2-Q3ii,"Form the pair of linear equations for the following problems and find their solution by substitution method.
+The larger of two supplementary angles exceeds the smaller by 18 degrees. Find them.",Word problems (N12) · numbers,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q3(ii), page 33",Easy,Short answer,None,"Let the larger angle be x° and the smaller be y°.
+Supplementary angles add to 180°: x + y = 180 … (1)
+The larger exceeds the smaller by 18°: x = y + 18 … (2)
+Substitute (2) in (1): (y + 18) + y = 180
+2y = 162, so y = 81.
+Then x = 81 + 18 = 99.
+Check: 99 + 81 = 180 and 99 − 81 = 18.
+The angles are 99° and 81°.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q076,G9-13.5-Q1i,"Form a pair of linear equations for each of the following problems and find their solutions.
+The sum of two integers is +5 and their difference is –21. Find the two numbers.",Word problems (N12) · numbers,"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.5 Q1(i), page 116",Easy,Short answer,None,"Let the integers be x and y, with x − y = −21.
+x + y = 5 … (1)
+x − y = −21 … (2)
+Add (1) and (2): 2x = −16, so x = −8.
+Then y = 5 − (−8) = 13.
+Check: −8 + 13 = 5 and −8 − 13 = −21.
+The integers are −8 and 13.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q077,C10-3.2-Q3iii,"Form the pair of linear equations for the following problems and find their solution by substitution method.
+The coach of a cricket team buys 7 bats and 6 balls for ₹3800. Later, she buys 3 bats and 5 balls for ₹1750. Find the cost of each bat and each ball.",Word problems (N12) · money,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q3(iii), page 33",Medium,Long answer,None,"Let one bat cost ₹x and one ball cost ₹y.
+7x + 6y = 3800 … (1)
+3x + 5y = 1750 … (2)
+From (2): x = (1750 − 5y)/3.
+Substitute in (1): 7(1750 − 5y)/3 + 6y = 3800
+Multiply by 3: 12250 − 35y + 18y = 11400
+−17y = −850, so y = 50.
+Then x = (1750 − 250)/3 = 500.
+Check: 7(500) + 6(50) = 3500 + 300 = 3800 and 3(500) + 5(50) = 1500 + 250 = 1750.
+A bat costs ₹500 and a ball costs ₹50.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q078,C10-3.2-Q3iv,"Form the pair of linear equations for the following problems and find their solution by substitution method.
+The taxi charges in a city consist of a fixed charge together with the charge for the distance covered. For a distance of 10 km, the charge paid is ₹105 and for a journey of 15 km, the charge paid is ₹155. What are the fixed charges and the charge per km? How much does a person have to pay for travelling a distance of 25 km?",Word problems (N12) · fixed charge plus rate,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q3(iv), page 33",Medium,Long answer,None,"Let the fixed charge be ₹x and the charge per km be ₹y.
+10 km: x + 10y = 105 … (1)
+15 km: x + 15y = 155 … (2)
+From (1): x = 105 − 10y.
+Substitute in (2): 105 − 10y + 15y = 155
+5y = 50, so y = 10.
+Then x = 105 − 100 = 5.
+Fixed charge ₹5, charge per km ₹10.
+For 25 km: x + 25y = 5 + 250 = ₹255.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q079,C10-3.2-Q3v,"Form the pair of linear equations for the following problems and find their solution by substitution method.
+(v) A fraction becomes 9/11, if 2 is added to both the numerator and the denominator. If, 3 is added to both the numerator and the denominator it becomes 5/6. Find the fraction.",Word problems (N12) · fractions,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q3(v), page 33. Also in Ganita Manjari Exercise Set 13.5 Q1(v).",Medium,Long answer,None,"Let the fraction be x/y.
+(x + 2)/(y + 2) = 9/11, so 11(x + 2) = 9(y + 2), that is 11x − 9y = −4 … (1)
+(x + 3)/(y + 3) = 5/6, so 6(x + 3) = 5(y + 3), that is 6x − 5y = −3 … (2)
+From (2): x = (5y − 3)/6.
+Substitute in (1): 11(5y − 3)/6 − 9y = −4
+Multiply by 6: 55y − 33 − 54y = −24, so y = 9.
+Then x = (45 − 3)/6 = 7.
+Check: 9/11 = (7 + 2)/(9 + 2) and 10/12 = 5/6.
+The fraction is 7/9.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Stacked fractions 9/11 and 5/6 lost in extraction; typed from page 33.
+Q080,C10-3.2-Q3vi,"Form the pair of linear equations for the following problems and find their solution by substitution method.
+Five years hence, the age of Jacob will be three times that of his son. Five years ago, Jacob’s age was seven times that of his son. What are their present ages?",Word problems (N12) · ages,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.2 Q3(vi), page 34",Medium,Long answer,None,"Let Jacob's present age be x years and his son's be y years.
+Five years hence: x + 5 = 3(y + 5), that is x − 3y = 10 … (1)
+Five years ago: x − 5 = 7(y − 5), that is x − 7y = −30 … (2)
+From (1): x = 3y + 10.
+Substitute in (2): 3y + 10 − 7y = −30
+−4y = −40, so y = 10.
+Then x = 30 + 10 = 40.
+Check: in 5 years 45 = 3 × 15; 5 years ago 35 = 7 × 5.
+Jacob is 40 and his son is 10.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q081,C10-3.3-Q2i,"Form the pair of linear equations in the following problems, and find their solutions (if they exist) by the elimination method :
+(i) If we add 1 to the numerator and subtract 1 from the denominator, a fraction reduces to 1. It becomes 1/2 if we only add 1 to the denominator. What is the fraction?",Word problems (N12) · fractions,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q2(i), page 36. Also in Ganita Manjari Exercise Set 13.5 Q1(vi).",Medium,Long answer,None,"Let the fraction be x/y.
+(x + 1)/(y − 1) = 1, so x + 1 = y − 1, that is x − y = −2 … (1)
+x/(y + 1) = 1/2, so 2x = y + 1, that is 2x − y = 1 … (2)
+Subtract (1) from (2): x = 3.
+Then 3 − y = −2, so y = 5.
+Check: (3 + 1)/(5 − 1) = 1 and 3/(5 + 1) = 1/2.
+The fraction is 3/5.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Stacked fraction 1/2 lost in extraction; typed from page 36.
+Q082,C10-3.3-Q2ii,"Form the pair of linear equations in the following problems, and find their solutions (if they exist) by the elimination method :
+Five years ago, Nuri was thrice as old as Sonu. Ten years later, Nuri will be twice as old as Sonu. How old are Nuri and Sonu?",Word problems (N12) · ages,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q2(ii), page 36. Also in Ganita Manjari Exercise Set 13.5 Q1(vii).",Medium,Long answer,None,"Let Nuri's present age be x years and Sonu's be y years.
+Five years ago: x − 5 = 3(y − 5), that is x − 3y = −10 … (1)
+Ten years later: x + 10 = 2(y + 10), that is x − 2y = 10 … (2)
+Subtract (1) from (2): y = 20.
+Then x = 2(20) + 10 = 50.
+Check: five years ago 45 = 3 × 15; ten years later 60 = 2 × 30.
+Nuri is 50 and Sonu is 20.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q083,C10-3.3-Q2iv,"Form the pair of linear equations in the following problems, and find their solutions (if they exist) by the elimination method :
+Meena went to a bank to withdraw ₹2000. She asked the cashier to give her ₹50 and ₹100 notes only. Meena got 25 notes in all. Find how many notes of ₹50 and ₹100 she received.",Word problems (N12) · money,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q2(iv), page 37. Also in Ganita Manjari Exercise Set 13.5 Q1(ix).",Medium,Long answer,None,"Let the number of ₹50 notes be x and of ₹100 notes be y.
+Number of notes: x + y = 25 … (1)
+Total value: 50x + 100y = 2000, that is x + 2y = 40 … (2)
+Subtract (1) from (2): y = 15.
+Then x = 25 − 15 = 10.
+Check: 10 + 15 = 25 notes and 50(10) + 100(15) = 500 + 1500 = ₹2000.
+Meena got 10 notes of ₹50 and 15 notes of ₹100.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q084,C10-3.3-Q2v,"Form the pair of linear equations in the following problems, and find their solutions (if they exist) by the elimination method :
+A lending library has a fixed charge for the first three days and an additional charge for each day thereafter. Saritha paid ₹27 for a book kept for seven days, while Susy paid ₹21 for the book she kept for five days. Find the fixed charge and the charge for each extra day.",Word problems (N12) · fixed charge plus rate,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q2(v), page 37. Also in Ganita Manjari Exercise Set 13.5 Q1(x).",Medium,Long answer,None,"Let the fixed charge (first three days) be ₹x and the charge for each extra day be ₹y.
+Seven days means 4 extra days: x + 4y = 27 … (1)
+Five days means 2 extra days: x + 2y = 21 … (2)
+Subtract (2) from (1): 2y = 6, so y = 3.
+Then x = 21 − 6 = 15.
+Check: 15 + 12 = 27 and 15 + 6 = 21.
+Fixed charge ₹15; each extra day ₹3.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q085,C10-EX5,"Aftab tells his daughter, “Seven years ago, I was seven times as old as you were then. Also, three years from now, I shall be three times as old as you will be.” (Isn’t this interesting?) Represent this situation algebraically and graphically by the method of substitution.",Word problems (N12) · ages,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 5, page 31",Medium,Long answer,None,"Let s and t be the ages (in years) of Aftab and his daughter.
+Seven years ago: s − 7 = 7(t − 7), that is s − 7t + 42 = 0 … (1)
+Three years from now: s + 3 = 3(t + 3), that is s − 3t = 6 … (2)
+From (2): s = 3t + 6.
+Put this in (1): (3t + 6) − 7t + 42 = 0, so 4t = 48, which gives t = 12.
+Put t = 12 in (2): s = 3(12) + 6 = 42.
+Aftab is 42 years old and his daughter is 12.
+Verify the answer against the conditions of the problem.",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q086,G9-13.4-PARATHA,"The cost of one paratha and 2 bowls of dahi is ₹90. Also, the cost of 2 parathas and 7 bowls of dahi is ₹260. Can you figure out the cost of one paratha and one bowl of dahi and explain your reasoning?",Word problems (N12) · money,"NCERT Ganita Manjari Grade 9 Part II, Ch 13, §13.4 Think and Reflect, page 104",Medium,Short answer,None,"Let one paratha cost ₹p and one bowl of dahi ₹d.
+p + 2d = 90 … (1)
+2p + 7d = 260 … (2)
+From (1): p = 90 − 2d.
+Substitute in (2): 2(90 − 2d) + 7d = 260, so 180 + 3d = 260 and d = 80/3.
+Then p = 90 − 160/3 = 110/3.
+So a paratha costs ₹110/3 (about ₹36.67) and a bowl of dahi ₹80/3 (about ₹26.67).
+Note: the book's numbers do not give whole rupees.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q087,G9-13.5-Q1iii,"Form a pair of linear equations for each of the following problems and find their solutions.
+The coach of a cricket team buys 7 bats and 6 balls for ₹8880. Later, she buys 3 bats and 5 balls for ₹4000. Find the cost of each bat and each ball.",Word problems (N12) · money,"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.5 Q1(iii), page 116",Medium,Long answer,None,"Let one bat cost ₹x and one ball ₹y.
+7x + 6y = 8880 … (1)
+3x + 5y = 4000 … (2)
+Multiply (1) by 5 and (2) by 6: 35x + 30y = 44400 and 18x + 30y = 24000.
+Subtract: 17x = 20400, so x = 1200.
+Then 5y = 4000 − 3600 = 400, so y = 80.
+Check: 7(1200) + 6(80) = 8400 + 480 = 8880 and 3(1200) + 5(80) = 3600 + 400 = 4000.
+A bat costs ₹1200 and a ball ₹80.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q088,G9-13.5-Q1iv,"Form a pair of linear equations for each of the following problems and find their solutions.
+The taxi charges in a city consist of a fixed charge together with the charge for the distance covered for every km. For a distance of 10 km, the total amount paid is ₹155 and for a journey of 15 km, the total amount paid is ₹220. What is the fixed charge and the charge per km? How much does a person have to pay for travelling a distance of 25 km?",Word problems (N12) · fixed charge plus rate,"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.5 Q1(iv), page 116",Medium,Long answer,None,"Let the fixed charge be ₹x and the charge per km ₹y.
+10 km: x + 10y = 155 … (1)
+15 km: x + 15y = 220 … (2)
+Subtract (1) from (2): 5y = 65, so y = 13.
+Then x = 155 − 130 = 25.
+Fixed charge ₹25, charge per km ₹13.
+For 25 km: 25 + 25 × 13 = 25 + 325 = ₹350.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q089,G9-END-Q13,The sum of the digits of a two-digit number is 15. The number obtained by interchanging the digits exceeds the given number by 9. Find the number.,Word problems (N12) · digits,"NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q13, page 121",Medium,Long answer,None,"Let the ten's digit be x and the unit's digit be y. The number is 10x + y.
+x + y = 15 … (1)
+Interchanged, it is 10y + x, which exceeds the number by 9: (10y + x) − (10x + y) = 9, so y − x = 1 … (2)
+Add (1) and (2): 2y = 16, so y = 8. Then x = 7.
+The number is 78.
+Check: 7 + 8 = 15 and 87 − 78 = 9.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q090,G9-END-Q16,"The age of a father is equal to the sum of the ages of his four children. After 20 years, the sum of the ages of the children will be twice the age of the father. Find the age of the father.",Word problems (N12) · ages,"NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q16, page 121",Medium,Long answer,None,"Let the father's age be x years and the sum of the children's ages be y years.
+Now: x = y … (1)
+In 20 years each of the four children is 20 years older, so their sum grows by 80: y + 80 = 2(x + 20) … (2)
+Substitute (1) in (2): x + 80 = 2x + 40, so x = 40.
+The father is 40 years old.
+Check: in 20 years the children's sum is 120 and the father is 60; 120 = 2 × 60.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q091,G9-END-Q6,A person is choosing between two mobile plans. Plan A: ₹50 monthly fee + ₹0.20 per minute of call time. Plan B: ₹30 monthly fee + ₹0.30 per minute of call time. For how many minutes of calling per month is Plan A cheaper than Plan B? For how many minutes is Plan B cheaper? Also find the number of minutes at which both plans cost the same.,Word problems (N12) · fixed charge plus rate,"NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q6, page 120",Medium,Long answer,Graph with two lines. Our graph tool can draw only one line today.,"Let m be the minutes of calling and C the monthly cost in ₹.
+Plan A: C = 50 + 0.20m. Plan B: C = 30 + 0.30m.
+Same cost when 50 + 0.20m = 30 + 0.30m, so 20 = 0.10m and m = 200 minutes.
+At 200 minutes both cost 50 + 40 = ₹90.
+Above 200 minutes, Plan A is cheaper (its per-minute rate is lower).
+Below 200 minutes, Plan B is cheaper (its monthly fee is lower).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q092,KA-OLD-MILK,"Bhavik bought 3 liters of milk and 5 loaves of bread for a total of $11. A month later, he bought 4 liters of milk and 4 loaves of bread at the same prices, for a total of $10. How much does a liter of milk cost, and how much does a loaf of bread cost? A liter of milk costs $ and a loaf of bread costs $.",Word problems (N12) · money,Khan Academy Class 10 (old): Systems of equations word problems. https://www.khanacademy.org/math/in-in-grade-10-ncert/x573d8ce20721c073:pair-of-linear-equations-in-two-variables/x573d8ce20721c073:linear-equations-word-problems/e/understanding-systems-of-equations-word-problems,Medium,Fill in the answer,None,"Let a litre of milk cost $m and a loaf of bread $b.
+3m + 5b = 11 … (1)
+4m + 4b = 10, so m + b = 2.5 … (2)
+From (2): m = 2.5 − b. Substitute in (1): 7.5 − 3b + 5b = 11, so 2b = 3.5 and b = 1.75.
+Then m = 0.75.
+Check: 3(0.75) + 5(1.75) = 2.25 + 8.75 = 11.
+Milk $0.75 a litre; bread $1.75 a loaf.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q093,C10-3.3-Q2iii,"Form the pair of linear equations in the following problems, and find their solutions (if they exist) by the elimination method :
+The sum of the digits of a two-digit number is 9. Also, nine times this number is twice the number obtained by reversing the order of the digits. Find the number.",Word problems (N12) · digits,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Exercise 3.3 Q2(iii), page 36. Also in Ganita Manjari Exercise Set 13.5 Q1(viii).",Hard,Long answer,None,"Let the ten's digit be x and the unit's digit be y. The number is 10x + y; reversed, it is 10y + x.
+Sum of digits: x + y = 9 … (1)
+9(10x + y) = 2(10y + x), so 90x + 9y = 20y + 2x, that is 88x − 11y = 0, or 8x − y = 0 … (2)
+Add (1) and (2): 9x = 9, so x = 1.
+Then y = 9 − 1 = 8.
+The number is 18.
+Check: 9 × 18 = 162 and 2 × 81 = 162.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q094,C10-EX10,"The sum of a two-digit number and the number obtained by reversing the digits is 66. If the digits of the number differ by 2, find the number. How many such numbers are there?",Word problems (N12) · digits,"NCERT Mathematics Class 10, Ch 3 (Reprint 2026–27), Example 10, page 35. Also in Ganita Manjari Example 10 (gives only 42).",Hard,Long answer,None,"Let the ten's digit be x and the unit's digit be y. The number is 10x + y (e.g. 56 = 10(5) + 6).
+Reversed, the number is 10y + x.
+(10x + y) + (10y + x) = 66, so 11(x + y) = 66 and x + y = 6 … (1)
+The digits differ by 2: either x − y = 2 … (2) or y − x = 2 … (3)
+If x − y = 2, solving (1) and (2) by elimination gives x = 4, y = 2: the number is 42.
+If y − x = 2, solving (1) and (3) by elimination gives x = 2, y = 4: the number is 24.
+So there are two such numbers, 42 and 24.
+Verification: 42 + 24 = 66 and 4 − 2 = 2.",The book's own solution,Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q095,G9-END-Q12,"At a certain time, Jacob notices that his digital watch reads ‘a’ minutes after two o’clock. Fifteen minutes later, it reads ‘b’ minutes after three o’ clock. He noticed that a is six times greater than b. What time was it when he looked at his watch for the second time?",Word problems (N12),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q12, page 121",Hard,Long answer,None,"The first reading is a minutes after 2:00. Fifteen minutes later it is b minutes after 3:00.
+So a + 15 = 60 + b, that is a − b = 45 … (1)
+a is six times b: a = 6b … (2)
+Substitute (2) in (1): 6b − b = 45, so b = 9.
+Then a = 54.
+The second look was 9 minutes after 3, that is 3:09.
+(We read 'six times greater than b' as a = 6b.)",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q096,G9-END-Q15,A train moving with uniform speed for a certain distance takes 6 hours less if its speed is increased by 6 km/hour. It would have taken 6 hours more had its speed been decreased by 4 km/hour. Find the distance travelled and the speed of the train.,Word problems (N12) · speed,"NCERT Ganita Manjari Grade 9 Part II, Ch 13, End-of-Chapter Q15, page 121",Hard,Long answer,None,"Let the speed be v km/h and the time t hours. Distance = vt.
+Faster by 6 km/h, 6 hours less: (v + 6)(t − 6) = vt.
+Expand: vt − 6v + 6t − 36 = vt, so −6v + 6t = 36, that is t − v = 6 … (1)
+Slower by 4 km/h, 6 hours more: (v − 4)(t + 6) = vt.
+Expand: vt + 6v − 4t − 24 = vt, so 6v − 4t = 24, that is 3v − 2t = 12 … (2)
+From (1): t = v + 6. Substitute in (2): 3v − 2v − 12 = 12, so v = 24.
+Then t = 30, and the distance is 24 × 30 = 720 km.
+Check: 30 km/h takes 24 h (6 less); 20 km/h takes 36 h (6 more).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q097,G9-13.1-Q1,"Write a linear equation in two variables in which a = 3, b = 0 and c = – 1/5.",Class 9: standard form and coefficients (N02),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.1 Q1, page 87",Easy,Short answer,None,"The standard form is ax + by + c = 0.
+Put a = 3, b = 0, c = −1/5: 3x + 0·y − 1/5 = 0.
+So the equation is 3x + 0y − 1/5 = 0 (equivalently 15x − 1 = 0).",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Stacked fraction 1/5 lost in extraction; typed from page 87.
+Q098,G9-13.1-Q2,"Complete the following table after expressing the given linear equations in standard form.
+Columns: Linear equation in two variables | Standard Form | Coefficient of x | Coefficient of y | Constant term
+Rows: y – 15 = 2x; 3y – 2x = 0; 5x = 3y; x = 8; 3y = 1",Class 9: standard form and coefficients (N02),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.1 Q2, page 87",Easy,Table to complete,None,"Move every term to the left side so the right side is 0.
+y − 15 = 2x → 2x − y + 15 = 0: coefficient of x 2, of y −1, constant 15.
+3y − 2x = 0 → −2x + 3y + 0 = 0: coefficient of x −2, of y 3, constant 0.
+5x = 3y → 5x − 3y + 0 = 0: coefficient of x 5, of y −3, constant 0.
+x = 8 → x + 0y − 8 = 0: coefficient of x 1, of y 0, constant −8.
+3y = 1 → 0x + 3y − 1 = 0: coefficient of x 0, of y 3, constant −1.
+(Multiplying a whole equation by −1 is also correct, if all signs change together.)",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording typed from the page image: Table layout lost in extraction; typed from page 87.
+Q099,G9-13.1-Q3i,"The cost of a notebook is twice the cost of a pen. Consider the cost of a notebook to be ₹t and that of a pen to be ₹p. Charlie wrote t = 2p, whereas Meera wrote p = 2t. Which of these two representations is correct?",Class 9: writing one equation (N03),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.1 Q3(i), page 87",Easy,Short answer,None,"Test with a sample value. Suppose a pen costs ₹10.
+Then a notebook, which costs twice as much, costs ₹20.
+Charlie's t = 2p gives t = 2 × 10 = 20. Correct.
+Meera's p = 2t would need 10 = 2 × 20 = 40. Wrong.
+So Charlie's representation t = 2p is correct.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q100,G9-13.1-Q3ii,"In a one-day International Cricket match between India and Sri Lanka played in Nagpur, two Indian batsmen together scored 176 runs. Manisha expressed this situation as x + y = 176, where the number of runs scored by one batsman is x, and the number of runs scored by the other is y. Is this a correct representation?",Class 9: writing one equation (N03),"NCERT Ganita Manjari Grade 9 Part II, Ch 13, Exercise Set 13.1 Q3(ii), page 87",Easy,Short answer,None,"Let one batsman score x runs and the other y runs.
+Together they scored 176 runs, so x + y = 176.
+Yes, Manisha's representation is correct.",Written by us (the book gives no solution),Not checked yet (needs the official board papers),Wording extracted from the PDF.
+Q101,KA-10-QUIZ1-POOL,"A pool has some initial amount of water in it. Then it starts being filled so the water level rises at a rate of 6 centimeters per minute. After 20 minutes, the water level is 220 centimeters. Graph the relationship between the pool's water level (in centimeters) and time (in minutes).",Class 9: graph of one line (N05),Khan Academy Class 10: Unit quiz 1. https://www.khanacademy.org/math/ncert-class-10/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new/xd6a17b08edbd2443:graphical-method-of-solving/quiz/xd6a17b08edbd2443:pair-of-linear-equations-in-two-variables-ncert-new-quiz-1,Easy,Graph,Graph with one line. Our graph tool can do this today.,"The level rises 6 cm every minute, so after 20 minutes it has risen 6 × 20 = 120 cm.
+It is 220 cm at 20 minutes, so it started at 220 − 120 = 100 cm.
+So level = 100 + 6 × time.
+Plot (0, 100) and (20, 220) and draw the line through them.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q102,KA-9-COEFF,"Write the given equation in the form of ax + by + c = 0. x = 4y a = 1
+Answer: b = ___, c = ___",Class 9: standard form and coefficients (N02),Khan Academy Class 9 (new): Identifying standard coefficients of equations. https://www.khanacademy.org/math/ncert-math-class-9-new/x56891bfac37feca0:two-variables-one-line/x56891bfac37feca0:linear-equations-in-two-variables/e/identifying-standard-coefficients-of-equations,Easy,Fill in the answer,None,"Move every term to the left: x − 4y = 0.
+Compare with ax + by + c = 0: a = 1, b = −4, c = 0.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.
+Q103,KA-OLD-EUDORA,"It took Eudora 2 hours to run from her home to her secret laboratory at an average speed of e km/h. Then, she took one of her jetpacks and flew to her school at an average speed of j km/h. It took her 1 hour to get there. Eudora traveled a total distance of 120 kilometers. Express e in terms of j.
+Answer: e = ___",Class 9: writing one equation (N03),Khan Academy Class 10 (old): Forming equations with two variables. https://www.khanacademy.org/math/in-in-grade-10-ncert/x573d8ce20721c073:pair-of-linear-equations-in-two-variables/x573d8ce20721c073:linear-equations-word-problems/e/writing-equations-in-two-variables,Medium,Fill in the answer,None,"Distance = speed × time.
+Running: 2 hours at e km/h covers 2e km. Flying: 1 hour at j km/h covers j km.
+Total 120 km: 2e + j = 120.
+So 2e = 120 − j and e = 60 − j/2.",Written by us (Khan's hints are not captured),—,Wording extracted from the Khan capture; maths rebuilt from the page's own maths markup.

@@ -8,6 +8,7 @@ const teachingPlanSchema = new Schema({
 }, { _id: false });
 
 const planHistoryEntrySchema = new Schema({
+  diagrams: { type: [Schema.Types.Mixed], default: undefined },
   conceptId:    { type: String, required: true },
   conceptTitle: { type: String, required: true },
   plan:         { type: [Schema.Types.Mixed], default: [] },

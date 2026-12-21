@@ -133,7 +133,7 @@ export class MultiSessionServer {
           const conceptId=garagePreview?.nodeId ?? body.conceptId;
           const stage=(garagePreview ? ({assess:'Assess',learn:'Learn',master:'Master'} as Record<string,string>)[garagePreview.phase] : body.stage) as TestStage;
           if(!stage)throw new Error('This plan phase is not supported by tutor preview yet.');
-          if(garagePreview&&!buildPlanFromMarkdown(garagePreview.markdown).steps.length)throw new Error('Add numbered lesson steps before trying this plan.');
+          if(garagePreview&&!buildPlanFromMarkdown(garagePreview.markdown,garagePreview.questions).steps.length)throw new Error('Add numbered lesson steps before trying this plan.');
           const concept=await cms.get<Concept>(`/garage/concepts/${encodeURIComponent(conceptId)}`);
           if(!garagePreview&&!testStages(concept).includes(stage))throw new Error('This stage is not available for this concept.');
           const studentId=testLearner(owner);
@@ -181,6 +181,11 @@ export class MultiSessionServer {
           await authenticate(req,stored.studentId);
           const snapshot=stored.garagePreview;
           if(!snapshot?.nodes)throw new Error('This session has no Garage journey snapshot. Start a new preview.');
+          if(snapshot.stopReason){
+            res.setHeader('Content-Type','application/json');
+            res.end(JSON.stringify({status:'unavailable',previewStopped:true,reason:snapshot.stopReason}));
+            return;
+          }
           const journeys=await lp.get<{id:string}[]>(`/students/${stored.studentId}/journeys`);
           const nodes=(await Promise.all(journeys.map(j=>lp.get<import('../types.js').JourneyNode[]>(`/journey-nodes?journeyId=${j.id}`)))).flat();
           const scope=snapshot.scopeId??snapshot.nodeId;

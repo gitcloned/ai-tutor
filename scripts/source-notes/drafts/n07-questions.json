@@ -1,0 +1,384 @@
+[
+ {
+  "id": "4797ab8a-d23b-40f5-9659-0e171b6e7768",
+  "title": "A pen costs ₹5 more than a pencil. Write this as an equation. Say what your letters stand for.",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "aq1",
+   "order": 1,
+   "type": "open",
+   "difficulty": "easy",
+   "score": 1,
+   "stem": "A pen costs ₹5 more than a pencil. Write this as an equation. Say what your letters stand for.",
+   "idealAnswer": "Let x = cost of a pen and y = cost of a pencil, in ₹. Then x = y + 5, i.e. x − y = 5.",
+   "stepsToSolve": [
+    "Let me name the unknowns: x = cost of a pen in ₹, y = cost of a pencil in ₹.",
+    "The pen is ₹5 more, so x = y + 5.",
+    "Check with pencil ₹3: the pen should be ₹8, and 8 = 3 + 5. ✓"
+   ],
+   "hints": [
+    "Which one costs more, the pen or the pencil?",
+    "Try a pencil price of ₹3. What would the pen cost?"
+   ]
+  }
+ },
+ {
+  "id": "49e91bf7-8855-4c48-92fd-cd64cf2869ae",
+  "title": "5 pencils and 7 pens together cost ₹50, whereas 7 pencils and 5 pens together cost ₹46.\na) Write a p",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "aq2",
+   "order": 2,
+   "type": "open",
+   "difficulty": "medium",
+   "score": 2,
+   "stem": "5 pencils and 7 pens together cost ₹50, whereas 7 pencils and 5 pens together cost ₹46.\na) Write a pair of linear equations for this situation. Say what your letters stand for.\nb) Write both equations in the form ax + by + c = 0 and state a₁, b₁, c₁, a₂, b₂, c₂.",
+   "idealAnswer": "a) Let x = cost of a pencil and y = cost of a pen, in ₹: 5x + 7y = 50 and 7x + 5y = 46. b) 5x + 7y − 50 = 0 and 7x + 5y − 46 = 0, so a₁ = 5, b₁ = 7, c₁ = −50, a₂ = 7, b₂ = 5, c₂ = −46. (If x is the pen, the a and b values swap.)",
+   "stepsToSolve": [
+    "Let me name the unknowns: x = cost of one pencil, y = cost of one pen, in ₹.",
+    "First fact: 5x + 7y = 50.",
+    "Second fact: 7x + 5y = 46.",
+    "Standard form: 5x + 7y − 50 = 0 and 7x + 5y − 46 = 0.",
+    "a₁ = 5, b₁ = 7, c₁ = −50; a₂ = 7, b₂ = 5, c₂ = −46."
+   ],
+   "hints": [
+    "There are two facts, so there should be two equations.",
+    "Keep x meaning the same item in both equations.",
+    "When ₹50 moves to the left side, what sign does it get?"
+   ]
+  }
+ },
+ {
+  "id": "9911594a-39b5-41d9-b86f-cade2f01f2d9",
+  "title": "One number is twice another number, and their sum is 36. Write a pair of linear equations for this. ",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "aq3",
+   "order": 3,
+   "type": "open",
+   "difficulty": "medium",
+   "score": 2,
+   "stem": "One number is twice another number, and their sum is 36. Write a pair of linear equations for this. Say what your letters stand for.",
+   "idealAnswer": "Let x = the larger number and y = the smaller number. x = 2y and x + y = 36.",
+   "stepsToSolve": [
+    "Let me name the numbers: x = the larger number, y = the smaller number.",
+    "The larger is twice the smaller: x = 2y.",
+    "Their sum is 36: x + y = 36.",
+    "Check with y = 5: x should be 10, and x = 2y gives 10. ✓"
+   ],
+   "hints": [
+    "Which number is bigger?",
+    "Try the smaller number as 5. What should the larger be?"
+   ]
+  }
+ },
+ {
+  "id": "95ec9db3-16cd-4b66-bb8f-451759904b37",
+  "title": "The sum of two numbers is 27 and their difference is 9. Form a pair of linear equations. (Do not sol",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q1",
+   "order": 1,
+   "type": "open",
+   "difficulty": "easy",
+   "score": 1,
+   "stem": "The sum of two numbers is 27 and their difference is 9. Form a pair of linear equations. (Do not solve.)",
+   "idealAnswer": "Let x = the larger number, y = the smaller number. x + y = 27 and x − y = 9.",
+   "stepsToSolve": [
+    "Let me name the numbers: x = the larger, y = the smaller.",
+    "Sum is 27: x + y = 27.",
+    "Difference is 9: x − y = 9."
+   ],
+   "hints": [
+    "Two facts are given: a sum and a difference.",
+    "Which number do you subtract from which so the difference is positive?"
+   ],
+   "successCriteria": [
+    "Both equations correct with variables defined.",
+    "Accept y − x = 9 only if y is defined as the larger number."
+   ],
+   "timeSeconds": 60
+  }
+ },
+ {
+  "id": "6d12e25e-1ef7-4712-9521-488f9a5c5433",
+  "title": "10 students of Class 10 took part in a maths quiz. The number of girls is 4 more than the number of ",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q2",
+   "order": 2,
+   "type": "open",
+   "difficulty": "easy",
+   "score": 1,
+   "stem": "10 students of Class 10 took part in a maths quiz. The number of girls is 4 more than the number of boys. Form a pair of linear equations. (Do not solve.)",
+   "idealAnswer": "Let x = number of girls, y = number of boys. x + y = 10 and x − y = 4 (or x = y + 4).",
+   "stepsToSolve": [
+    "Let me name the unknowns: x = number of girls, y = number of boys.",
+    "Total students: x + y = 10.",
+    "Girls are 4 more than boys: x = y + 4, so x − y = 4.",
+    "Check with 7 girls and 3 boys: 7 + 3 = 10 and 7 − 3 = 4. ✓"
+   ],
+   "hints": [
+    "How many students are there altogether?",
+    "Who is more, girls or boys? Test with 7 girls and 3 boys."
+   ],
+   "successCriteria": [
+    "Both equations correct with variables defined.",
+    "Accept x = y + 4 in place of x − y = 4."
+   ],
+   "timeSeconds": 60
+  }
+ },
+ {
+  "id": "2cbf7e3b-b4fb-4574-8288-a9ffdbfcbb21",
+  "title": "5 pencils and 7 pens together cost ₹50, whereas 7 pencils and 5 pens together cost ₹46. Form a pair ",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q3",
+   "order": 3,
+   "type": "open",
+   "difficulty": "medium",
+   "score": 2,
+   "stem": "5 pencils and 7 pens together cost ₹50, whereas 7 pencils and 5 pens together cost ₹46. Form a pair of linear equations. (Do not solve.)",
+   "idealAnswer": "Let x = cost of a pencil, y = cost of a pen, in ₹. 5x + 7y = 50 and 7x + 5y = 46.",
+   "stepsToSolve": [
+    "Let me name the unknowns: x = cost of one pencil, y = cost of one pen, in ₹.",
+    "5 pencils and 7 pens: 5x + 7y = 50.",
+    "7 pencils and 5 pens: 7x + 5y = 46."
+   ],
+   "hints": [
+    "What does 5 pencils cost if one costs ₹x?",
+    "Make sure x is the pencil in both equations."
+   ],
+   "successCriteria": [
+    "Both equations correct, with x and y defined including ₹.",
+    "Accept the swapped labelling if used consistently."
+   ],
+   "timeSeconds": 90
+  }
+ },
+ {
+  "id": "01998a22-c974-4859-b7a7-31b787c1a0de",
+  "title": "2 movie tickets and 3 snack packs cost ₹850. 4 movie tickets and 1 snack pack cost ₹1100. Form a pai",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q4",
+   "order": 4,
+   "type": "open",
+   "difficulty": "medium",
+   "score": 2,
+   "stem": "2 movie tickets and 3 snack packs cost ₹850. 4 movie tickets and 1 snack pack cost ₹1100. Form a pair of linear equations. (Do not solve.)",
+   "idealAnswer": "Let x = cost of a ticket, y = cost of a snack pack, in ₹. 2x + 3y = 850 and 4x + y = 1100.",
+   "stepsToSolve": [
+    "Let me name the unknowns: x = cost of one ticket, y = cost of one snack pack, in ₹.",
+    "First purchase: 2x + 3y = 850.",
+    "Second purchase: 4x + y = 1100."
+   ],
+   "hints": [
+    "Each purchase gives one equation.",
+    "One snack pack costs y, so 1 snack pack is just y."
+   ],
+   "successCriteria": [
+    "Both equations correct with variables defined."
+   ],
+   "timeSeconds": 90
+  }
+ },
+ {
+  "id": "0328010b-217e-47a3-a10b-799e1747d280",
+  "title": "One number is twice another number, and their sum is 36. Form a pair of linear equations. (Do not so",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q5",
+   "order": 5,
+   "type": "open",
+   "difficulty": "medium",
+   "score": 2,
+   "stem": "One number is twice another number, and their sum is 36. Form a pair of linear equations. (Do not solve.)",
+   "idealAnswer": "Let x = the larger number, y = the smaller number. x = 2y and x + y = 36.",
+   "stepsToSolve": [
+    "Let me name the numbers: x = the larger, y = the smaller.",
+    "The larger is twice the smaller: x = 2y.",
+    "Check with y = 5: x should be 10. ✓",
+    "Their sum: x + y = 36."
+   ],
+   "hints": [
+    "Which number is bigger?",
+    "Test your 'twice' equation with the smaller number as 5."
+   ],
+   "successCriteria": [
+    "x = 2y (not y = 2x) when x is the larger; sum equation correct.",
+    "Accept x − 2y = 0."
+   ],
+   "timeSeconds": 90
+  }
+ },
+ {
+  "id": "c619b9b1-efba-440a-a4bb-f9cd6cbc6657",
+  "title": "A taxi charges a fixed amount for every ride plus a fixed rate per km. A 6 km ride costs ₹122 and an",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q6",
+   "order": 6,
+   "type": "open",
+   "difficulty": "medium",
+   "score": 2,
+   "stem": "A taxi charges a fixed amount for every ride plus a fixed rate per km. A 6 km ride costs ₹122 and an 8 km ride costs ₹160. Form a pair of linear equations. (Do not solve.)",
+   "idealAnswer": "Let x = fixed charge in ₹, y = charge per km in ₹. x + 6y = 122 and x + 8y = 160.",
+   "stepsToSolve": [
+    "Let me name the unknowns: x = fixed charge, y = charge per km, both in ₹.",
+    "6 km costs the fixed charge plus 6 times the rate: x + 6y = 122.",
+    "8 km: x + 8y = 160."
+   ],
+   "hints": [
+    "What two amounts make up the fare?",
+    "The fixed charge is paid once, whatever the distance."
+   ],
+   "successCriteria": [
+    "Both equations correct; the fixed charge appears once, not multiplied by the distance."
+   ],
+   "timeSeconds": 120
+  }
+ },
+ {
+  "id": "b36215cb-2a5c-48f5-9405-7cd6ce0a242d",
+  "title": "200 people watched a show. Adult tickets cost ₹150 and child tickets cost ₹100. The total collection",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q7",
+   "order": 7,
+   "type": "open",
+   "difficulty": "medium",
+   "score": 2,
+   "stem": "200 people watched a show. Adult tickets cost ₹150 and child tickets cost ₹100. The total collection was ₹25,000. Form a pair of linear equations. (Do not solve.)",
+   "idealAnswer": "Let x = number of adults, y = number of children. x + y = 200 and 150x + 100y = 25000.",
+   "stepsToSolve": [
+    "Let me name the unknowns: x = number of adults, y = number of children.",
+    "Count of people: x + y = 200.",
+    "Money collected: 150x + 100y = 25000."
+   ],
+   "hints": [
+    "One fact is about how many people, the other about how much money.",
+    "What do x adult tickets cost?"
+   ],
+   "successCriteria": [
+    "Both equations correct: one count equation and one value equation.",
+    "Accept 3x + 2y = 500 for the value equation."
+   ],
+   "timeSeconds": 120
+  }
+ },
+ {
+  "id": "65042337-a980-4f44-abc4-2ac75bf0ecc0",
+  "title": "200 people watched a show. Adult tickets cost ₹150 and child tickets cost ₹100, and ₹25,000 was coll",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q8",
+   "order": 8,
+   "type": "open",
+   "difficulty": "hard",
+   "score": 3,
+   "stem": "200 people watched a show. Adult tickets cost ₹150 and child tickets cost ₹100, and ₹25,000 was collected.\na) Form a pair of linear equations.\nb) Write both in the form ax + by + c = 0.\nc) State a₁, b₁, c₁, a₂, b₂, c₂.",
+   "idealAnswer": "a) x = adults, y = children: x + y = 200, 150x + 100y = 25000. b) x + y − 200 = 0 and 150x + 100y − 25000 = 0. c) a₁ = 1, b₁ = 1, c₁ = −200; a₂ = 150, b₂ = 100, c₂ = −25000.",
+   "stepsToSolve": [
+    "Let me name the unknowns: x = number of adults, y = number of children.",
+    "Count: x + y = 200.",
+    "Money: 150x + 100y = 25000.",
+    "Move the constants: x + y − 200 = 0 and 150x + 100y − 25000 = 0.",
+    "a₁ = 1, b₁ = 1, c₁ = −200.",
+    "a₂ = 150, b₂ = 100, c₂ = −25000."
+   ],
+   "hints": [
+    "Write the pair first, then move every term to the left side.",
+    "When a number crosses the equals sign, its sign changes.",
+    "If there is no number written before x, what is its coefficient?"
+   ],
+   "successCriteria": [
+    "Pair correct; standard form with the constant on the left; all six coefficients with correct signs.",
+    "Accept the simplified 3x + 2y − 500 = 0 with a₂ = 3, b₂ = 2, c₂ = −500."
+   ],
+   "timeSeconds": 150
+  }
+ },
+ {
+  "id": "76f094ff-4f54-486f-af5c-f44fefac83c2",
+  "title": "A shop sells sanitizer in small bottles at ₹10 and large bottles at ₹15. In June it sold 1000 bottle",
+  "type": "question",
+  "language": "en",
+  "tags": [
+   "lin2-forming-a-pair"
+  ],
+  "data": {
+   "id": "q9",
+   "order": 9,
+   "type": "open",
+   "difficulty": "hard",
+   "score": 3,
+   "stem": "A shop sells sanitizer in small bottles at ₹10 and large bottles at ₹15. In June it sold 1000 bottles and collected ₹12,750. In July both prices went up by ₹2; it sold 2500 bottles and collected ₹34,250.\na) Taking x small and y large bottles sold in June, form the pair of equations for June.\nb) Taking p small and q large bottles sold in July, form the pair of equations for July.\n(Do not solve.)",
+   "idealAnswer": "a) x + y = 1000 and 10x + 15y = 12750 (or 2x + 3y = 2550). b) p + q = 2500 and 12p + 17q = 34250.",
+   "stepsToSolve": [
+    "June has two facts: the number of bottles and the money collected.",
+    "June count: x + y = 1000.",
+    "June money: 10x + 15y = 12750.",
+    "July prices: small ₹12, large ₹17.",
+    "July count: p + q = 2500.",
+    "July money: 12p + 17q = 34250."
+   ],
+   "hints": [
+    "Each month gives its own pair: one count equation and one money equation.",
+    "What are the July prices after the ₹2 increase?",
+    "June and July sold different numbers, so they need different letters."
+   ],
+   "successCriteria": [
+    "All four equations correct.",
+    "Accept 2x + 3y = 2550 for June money.",
+    "Mixing June counts with July prices (e.g. 12x + 17y = 34250 with June's x, y) is not correct."
+   ],
+   "timeSeconds": 240
+  }
+ }
+]

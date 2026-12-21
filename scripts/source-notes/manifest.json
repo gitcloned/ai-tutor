@@ -68,6 +68,24 @@
    "url": "prodigy:diagrams/function-graph",
    "file": "prodigy/diagram-function-graph.md",
    "fetched": "2026-12-18"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=Pn8B0kCGArg",
+   "file": "youtube/Pn8B0kCGArg.json",
+   "fetched": "2026-12-18",
+   "note": "human breakdown"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=TR2xZlHRk8Y",
+   "file": "youtube/TR2xZlHRk8Y.json",
+   "fetched": "2026-12-18",
+   "note": "human breakdown; coarse (segment 4 spans 5.5 h)"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=tzP0G1YMc5w",
+   "file": "youtube/tzP0G1YMc5w.json",
+   "fetched": "2026-12-18",
+   "note": "human breakdown; official chapters"
   }
  ]
 }

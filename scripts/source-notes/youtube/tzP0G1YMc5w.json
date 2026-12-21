@@ -1,0 +1,155 @@
+{
+  "video_id": "tzP0G1YMc5w",
+  "title": "Pair of Linear Equations in 2 Variables | Full Chapter in ONE SHOT | Class 10th Maths 🔥",
+  "channel": "PW Class 10 - UDAAN",
+  "url": "https://www.youtube.com/watch?v=tzP0G1YMc5w",
+  "total_duration": "02:48:41",
+  "has_official_chapters": true,
+  "segments": [
+    {
+      "id": 1,
+      "topic": "Introduction",
+      "type": "overview",
+      "start_time": "00:00:00",
+      "end_time": "00:02:36",
+      "start_time_seconds": 0,
+      "end_time_seconds": 156,
+      "outline": [
+        "Quick teaser clips on intersection points, constant terms, and variable substitution",
+        "Importance of the chapter for Class 10th CBSE board exams (5–6 marks weightage for both Basic and Standard Maths)",
+        "Goal of the one-shot: fast, thorough revision of all core concepts and question types without getting overwhelmed by long notes"
+      ],
+      "questions": []
+    },
+    {
+      "id": 2,
+      "topic": "Topics to be Covered",
+      "type": "overview",
+      "start_time": "00:02:36",
+      "end_time": "00:03:43",
+      "start_time_seconds": 156,
+      "end_time_seconds": 223,
+      "outline": [
+        "CBSE syllabus roadmap for the session:",
+        "1. Conditions for consistency (guaranteed exam question every year)",
+        "2. Mathematical methods of solving: Substitution Method and Elimination Method",
+        "3. Graphical method of solving equations",
+        "4. Word problems"
+      ],
+      "questions": []
+    },
+    {
+      "id": 3,
+      "topic": "Simultaneous Linear Equations in Two Variables",
+      "type": "concept_introduction",
+      "start_time": "00:03:43",
+      "end_time": "00:17:39",
+      "start_time_seconds": 223,
+      "end_time_seconds": 1059,
+      "outline": [
+        "Meaning of 'pair' / 'simultaneous' linear equations: two linear equations considered together with the exact same pair of variables (e.g., x, y or u, v)",
+        "General (standard) form of a linear equation in two variables and adapting it for a pair of simultaneous linear equations",
+        "Identifying coefficients of variable terms and constant terms, emphasizing that the attached sign must always be included (e.g., constant term is -4, not 4)"
+      ],
+      "questions": [
+        "Identify coefficients of x, y, and the constant term in a pair of equations (coefficients shown: 1, 3, and constant -4)",
+        "Identify coefficients of u, v, and the constant term in equations using variables u and v (constant terms shown: 1 and 9)"
+      ]
+    },
+    {
+      "id": 4,
+      "topic": "Meaning of Solution of Pair of Linear Equations",
+      "type": "concept_introduction",
+      "start_time": "00:17:39",
+      "end_time": "00:25:54",
+      "start_time_seconds": 1059,
+      "end_time_seconds": 1554,
+      "outline": [
+        "Meaning of a solution for a pair of linear equations in two variables (exact subtopics not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 5,
+      "topic": "Graphical Representation of Straight Lines",
+      "type": "concept_introduction",
+      "start_time": "00:25:54",
+      "end_time": "00:30:25",
+      "start_time_seconds": 1554,
+      "end_time_seconds": 1825,
+      "outline": [
+        "Graphical representation of straight lines (exact subtopics not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 6,
+      "topic": "Conditions of Solvability / Consistency",
+      "type": "concept_and_practice",
+      "start_time": "00:30:25",
+      "end_time": "01:04:07",
+      "start_time_seconds": 1825,
+      "end_time_seconds": 3847,
+      "outline": [
+        "Conditions for solvability and consistency of a pair of linear equations and related practice problems (exact subtopics and questions not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 7,
+      "topic": "Mathematical Method of Solving Equations",
+      "type": "concept_and_practice",
+      "start_time": "01:04:07",
+      "end_time": "01:27:37",
+      "start_time_seconds": 3847,
+      "end_time_seconds": 5257,
+      "outline": [
+        "Algebraic methods for solving pairs of linear equations (Substitution and Elimination methods; exact subtopics and questions not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 8,
+      "topic": "Graphical Method of Solving Equations",
+      "type": "concept_and_practice",
+      "start_time": "01:27:37",
+      "end_time": "01:58:31",
+      "start_time_seconds": 5257,
+      "end_time_seconds": 7111,
+      "outline": [
+        "Solving pairs of linear equations using the graphical method (exact subtopics and questions not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 9,
+      "topic": "Word Problems",
+      "type": "question_practice",
+      "start_time": "01:58:31",
+      "end_time": "02:48:32",
+      "start_time_seconds": 7111,
+      "end_time_seconds": 10112,
+      "outline": [
+        "Practice on various types of NCERT and board-relevant word problems",
+        "Final worked example (at ~02:47:01): two-digit number problem using 10y + x (original) and 10x + y (reversed)",
+        "Cross-checking the answer directly against the given conditions (18 and reversed 81: 8 + 1 = 9; 9 × 18 = 162 = 2 × 81)"
+      ],
+      "questions": [
+        "Two-digit number problem: Find the number if the sum of its digits is 9, and nine times the number is twice the number obtained by reversing the order of the digits (Answer: 18; reversed number: 81)."
+      ]
+    },
+    {
+      "id": 10,
+      "topic": "Thank You Bacchon (Outro)",
+      "type": "outro",
+      "start_time": "02:48:32",
+      "end_time": "02:48:41",
+      "start_time_seconds": 10112,
+      "end_time_seconds": 10121,
+      "outline": [
+        "Closing remarks summarizing that all key NCERT questions and word problem types are covered for the ~6 marks chapter weightage"
+      ],
+      "questions": []
+    }
+  ]
+}

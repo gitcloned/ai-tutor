@@ -1,8 +1,10 @@
+import {TopicGraph} from './TopicGraph';
+import {OutcomeEditor,type SaveNode} from './OutcomeEditor';
 import { TeacherPanel } from './TeacherPanel';
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import Garage, { request, type Doc, type Kind, type Workspace } from './Garage';
+import Garage, { request, type Doc, type Dependency, type Kind, type Workspace } from './Garage';
 import './pages.css';
 
 const base = '/garage';
@@ -22,13 +24,19 @@ export default function GaragePages() {
   const minPriority = params.get('priority') || '';
   const browseView = params.get('view') === 'priority' ? 'priority' : 'unit';
   function browse(key: string, value: string) { const next = new URLSearchParams(location.search); value ? next.set(key,value) : next.delete(key); navigate(`${location.pathname}?${next}`); }
+  const graphMode=!!nodeId&&tab==='graph'&&!params.has('document');
+  const cache=useQueryClient();
   const {data, error: workspaceError, refetch, dataUpdatedAt} = useQuery<Workspace>({
-    queryKey:['garage-workspace'], queryFn:()=>request('/workspace'),
+    queryKey:graphMode?['garage-graph','focus',nodeId]:['garage-workspace'],
+    queryFn:()=>request(graphMode?'/nodes/'+encodeURIComponent(nodeId)+'/graph':'/workspace'),
+    refetchOnMount:graphMode?'always':true,
     staleTime:30_000, refetchOnWindowFocus:false, retry:1,
   });
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [search, setSearch] = useState('');
+  const [treeHidden, setTreeHidden] = useState(() => localStorage.getItem('garage.treeHidden') === 'true');
+  const treeAction = treeHidden ? 'Expand sidebar' : 'Collapse sidebar';
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [modal, setModal] = useState<'objectives' | 'progressions' | 'nodes' | 'resources' | 'library' | 'import' | null>(null);
   const [name, setName] = useState(''), [audience, setAudience] = useState(''), [type, setType] = useState('concept'), [parentId, setParentId] = useState('');
@@ -42,7 +50,11 @@ export default function GaragePages() {
   const resourceType = params.get('resourceType') || '';
   const selectedResources = (node?.resources || []).map((id:string) => data?.resources.find(r=>r.id===id)).filter(Boolean) as Doc[];
   const nodePath = `${progressionPath}/nodes/${nodeId}`;
-  const refresh = async () => (await refetch({throwOnError:true})).data!;
+  const refresh = async () => {
+    await cache.invalidateQueries({queryKey:graphMode?['garage-workspace']:['garage-graph']});
+    if(graphMode)await cache.invalidateQueries({queryKey:['garage-graph','green']});
+    return (await refetch({throwOnError:true})).data!;
+  };
   useEffect(() => {
     setSearch(''); setError('');
     // Revalidate older data on navigation without clearing the current workspace.
@@ -51,6 +63,10 @@ export default function GaragePages() {
   function go(url: string) { if (!dirty || window.confirm('Leave your unsaved changes? A recovery copy is kept in this browser.')) { setDirty(false); navigate(url); } }
   async function action(fn: () => Promise<void>) { setError(''); setBusy(true); try { await fn(); } catch (e: any) { setError(e.message); } finally { setBusy(false); } }
   async function put(kind: Kind, doc: Doc) { return request(`/${kind}/${doc.id}`, 'PUT', doc); }
+  async function saveNode(doc:Doc){
+    await put('nodes',doc);
+    await refresh();
+  }
   function saveProfile(profile: Doc, done:()=>void) {
     return action(async()=>{
       await request('/teachers/'+profile.id,'PUT',profile);
@@ -119,6 +135,16 @@ export default function GaragePages() {
   if (!editor && node && tab === 'details') editor = {kind:'nodes',id:node.id,field:'json'};
   const editorDoc = editor && data?.[editor.kind].find(d => d.id === editor!.id);
   // Build once per workspace/progression. Traversals use IDs, never full-array scans.
+  const links = useMemo(() => {
+    const counts = new Map<string,Set<string>>();
+    const warnings = new Set<string>();
+    for (const edge of data?.dependencies ?? []) {
+      if (!counts.has(edge.from)) counts.set(edge.from,new Set());
+      counts.get(edge.from)!.add(edge.to ?? edge.ref);
+      if (edge.error) warnings.add(edge.from);
+    }
+    return {counts,warnings};
+  },[data]);
   const index = useMemo(() => {
     const siblings = data?.nodes.filter(n => n.progressionId === progressionId) || [];
     const byId = new Map(siblings.map(n => [n.id,n]));
@@ -171,9 +197,15 @@ export default function GaragePages() {
   function row(n: Doc, depth: number): React.ReactNode {
     const children=visibleChildren.get(n.id) || []; const open=!collapsed.has(n.id);
     const level=groupType(n);
+    const count=links.counts.get(n.id)?.size;
+    const outcomes=data?.outcomes?.[n.id]?.length;
+    const summary=[links.warnings.has(n.id)?'Check links':count && count+' prerequisite'+(count===1?'':'s'),
+      outcomes && outcomes+' outcome'+(outcomes===1?'':'s')].filter(Boolean).join(' · ');
     return <div key={n.id}><div className="gp-tree-row" style={{paddingLeft:12+depth*22}}>
       <button aria-label={`${open?'Collapse':'Expand'} ${n.title}`} disabled={!children.length} className="gp-expand" onClick={()=>setCollapsed(old=>{const next=new Set(old);next.has(n.id)?next.delete(n.id):next.add(n.id);return next;})}>{children.length ? open ? '⌄' : '›' : '·'}</button>
       <Link to={`${progressionPath}/nodes/${n.id}`} className={n.kind==='chapter'?'gp-group':''}>{n.title}<small className="gp-level">{level !== 'concept' ? level : ''}</small></Link>
+      {level==='chapter'&&<Link className="gp-summary" to={progressionPath+'/nodes/'+n.id+'?tab=graph'}>Graph ↗</Link>}
+      {summary && <Link className="gp-summary" data-warning={links.warnings.has(n.id)} to={`${progressionPath}/nodes/${n.id}?tab=dependencies`}>{summary}</Link>}
       <span className="gp-row-meta">{n.kind==='chapter'?`${children.length} ${children.length===1?'item':'items'}`:n.phases.map((p:string)=>phases[p]).join(' · ')}</span>
       {['chapter','concept'].includes(level) && <select className={`gp-priority priority-${n.priority || 'unset'}`} aria-label={`Priority for ${n.title}`} value={n.priority || ''} disabled={busy} onChange={e=>{const priority=e.target.value;action(async()=>{await put('nodes',{...n,priority});await refresh();});}}>{Object.entries(priorities).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select>}
     </div>{open&&tree(n.id,depth+1)}</div>;
@@ -220,11 +252,28 @@ export default function GaragePages() {
         <div className="gp-actions">{!objective?<button className="gp-primary" onClick={()=>begin('objectives')}>＋ New objective</button>:!progression?<><button onClick={()=>go(editorUrl('objectives',objective,'json'))}>Edit objective</button><button className="gp-primary" onClick={()=>begin('progressions')}>＋ New progression</button></>:!node?<><button onClick={()=>go(editorUrl('progressions',progression,'json'))}>Settings</button><button onClick={()=>begin('import')}>Copy lesson</button><button onClick={download} disabled={busy}>Export</button><button className="gp-primary" onClick={()=>begin('nodes')}>＋ Add content</button></>:<><button onClick={()=>go(`${nodePath}?tab=details`)}>Details</button>{node.kind==='chapter'&&<button onClick={()=>begin('nodes')}>＋ Add child</button>}</>}</div>
       </section>
       <div className={node?'gp-node-layout':'gp-page-layout'}>
-      {node&&<aside className="gp-node-tree"><Link className="gp-tree-home" to={progressionPath}>← {progression?.title}</Link><nav aria-label="Progression tree">{workspaceTree()}</nav></aside>}
+      {node&&<aside id="garage-tree" hidden={treeHidden} className="gp-node-tree"><Link className="gp-tree-home" to={progressionPath}>← {progression?.title}</Link><nav aria-label="Progression tree">{workspaceTree()}</nav></aside>}
       <div className="gp-node-content">
-      {node&&<nav className="gp-tabs" aria-label="Content sections">{[['outline','Outline'],['resources','Resources'],['teachers','Teachers'],...(leafConcept?[['plans','Lesson plans']]:[])].map(([key,label])=><Link className={tab===key?'active':''} key={key} to={`${nodePath}?tab=${key}`}>{label}{key==='resources'&&node.resources.length?<small>{node.resources.length}</small>:null}</Link>)}</nav>}
+      {node&&<nav className="gp-tabs" aria-label="Content sections">
+        <button type="button" className="gp-tree-toggle" title={treeAction} aria-label={treeAction}
+          aria-controls="garage-tree" aria-expanded={!treeHidden} onClick={()=>{
+            setTreeHidden(!treeHidden);
+            localStorage.setItem('garage.treeHidden',String(!treeHidden));
+          }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 4v16"/>
+            <path d={treeHidden?'M14 9l3 3-3 3':'M17 9l-3 3 3 3'}/>
+          </svg>
+        </button>
+        {[['outline','Outline'],...(groupType(node)==='chapter'?[['graph','Graph']]:[]),['dependencies','Dependencies & outcomes'],['resources','Resources'],['teachers','Teachers'],...(leafConcept?[['plans','Lesson plans']]:[])].map(([key,label])=><Link className={tab===key?'active':''} key={key} to={`${nodePath}?tab=${key}`}>{label}{key==='resources'&&node.resources.length?<small>{node.resources.length}</small>:null}</Link>)}</nav>}
       {node&&tab==='resources'&&<nav className="gp-resource-tabs" aria-label="Resource types"><Link className={!resourceType?'active':''} to={`${nodePath}?tab=resources`}>All <small>{selectedResources.length}</small></Link>{Object.entries(resourceLabels).map(([type,label])=><Link key={type} className={resourceType===type?'active':''} to={`${nodePath}?tab=resources&resourceType=${type}`}>{label}<small>{selectedResources.filter(r=>r.type===type).length}</small></Link>)}</nav>}
-      {node&&!leafConcept&&(tab==='plans'||editor?.kind==='plans')?<div className="gp-page"><p className="gp-empty">Lesson plans belong to leaf concepts. Choose a concept in the tree to write its plans.</p></div>:editor&&editorDoc?<div className="gp-editor"><div className={`gp-editor-context ${!documentParam ? 'gp-context-hidden' : ''}`}><span>{editor.kind==='plans'?`Lesson plans / ${phases[editorDoc.phase]}`:editor.kind==='resources'?`Resource / ${editorDoc.title}`:tab==='details'||!node?'Settings':'Outline'}</span>{documentParam&&<Link to={node?`${nodePath}?tab=${tab}${resourceType?'&resourceType='+resourceType:''}`:progression?progressionPath:objectivePath}>← Back</Link>}</div><Garage key={`${editor.kind}:${editor.id}:${editor.field || ''}`} embedded workspace={data} onRefresh={refresh} progression={progressionId} document={editor} onDirty={setDirty} onOpen={(kind,doc,field)=>navigate(editorUrl(kind,doc,field))}/></div>:
+      {node&&!leafConcept&&(tab==='plans'||editor?.kind==='plans')?<div className="gp-page"><p className="gp-empty">Lesson plans belong to leaf concepts. Choose a concept in the tree to write its plans.</p></div>:editor&&editorDoc?<div className="gp-editor"><div className={`gp-editor-context ${!documentParam ? 'gp-context-hidden' : ''}`}><span>{editor.kind==='plans'?`Lesson plans / ${phases[editorDoc.phase]}`:editor.kind==='resources'?`Resource / ${editorDoc.title}`:tab==='details'||!node?'Settings':'Outline'}</span>{documentParam&&<Link to={node?`${nodePath}?tab=${tab}${resourceType?'&resourceType='+resourceType:''}`:progression?progressionPath:objectivePath}>← Back</Link>}</div><Garage key={`${editor.kind}:${editor.id}:${editor.field || ''}`} embedded workspace={data} onRefresh={refresh} progression={progressionId} document={editor} onDirty={setDirty} onDeleted={kind=>{
+        const destination=kind==='plans' && node ? nodePath+'?tab=details' :
+          kind==='nodes' && progression ? progressionPath :
+          kind==='progressions' && objective ? objectivePath : base;
+        navigate(destination,{replace:true});
+      }} onOpen={(kind,doc,field)=>navigate(editorUrl(kind,doc,field))}/></div>:
+      node&&tab==='graph'&&groupType(node)==='chapter'?<TopicGraph key={node.id} data={data} topic={node} save={saveNode}/>:
       <main className="gp-page">
         {!objective?<div className="gp-list">{data.objectives.map(o=><Link className="gp-list-row" key={o.id} to={`${base}/objectives/${o.id}`}><div><strong>{o.title}</strong><p>{o.description}</p></div><span>{data.progressions.filter(p=>p.objectiveId===o.id).length} progressions <b>→</b></span></Link>)}{!data.objectives.length&&<p className="gp-empty">Start by creating an objective, such as Board or IITJEE.</p>}</div>:
         !progression?<div className="gp-list">{data.progressions.filter(p=>p.objectiveId===objectiveId).map(p=><Link className="gp-list-row" key={p.id} to={`${objectivePath}/progressions/${p.id}`}><div><strong>{p.title}</strong><p>{p.audience || 'Audience not specified'}</p></div><span>{data.nodes.filter(n=>n.progressionId===p.id&&n.kind==='concept').length} concepts <b>→</b></span></Link>)}{!data.progressions.some(p=>p.objectiveId===objectiveId)&&<p className="gp-empty">Create a progression for the audience you want to teach.</p>}</div>:
@@ -239,6 +288,7 @@ export default function GaragePages() {
           </div>
           <div className="gp-tree">{browseView==='unit'?tree(subject || null):Object.entries(priorities).map(([priority,label])=>{const items=priorityItems.filter(n=>(n.priority || '')===priority);return items.length?<section key={priority} className="gp-priority-group"><h2>{label}<small>{items.length} {items.length===1?'chapter / concept':'chapters / concepts'}</small></h2>{items.sort((a,b)=>a.order-b.order).map(n=>row(n,0))}</section>:null;})}{!siblings.length?<p className="gp-empty">Add a subject, unit, chapter or concept to begin.</p>:!visible.length?<p className="gp-empty">No matching content.</p>:null}</div>
         </>:
+        tab==='dependencies'?<NodeDependencies key={node.id} data={data} node={node} save={saveNode}/>:
         tab==='teachers'?<TeacherPanel key={node.id} node={node} ancestors={ancestors} data={data} busy={busy}
           assign={teacherIds=>action(async()=>{await put('nodes',{...node,teacherIds});await refresh();})}
           saveProfile={saveProfile}/>:
@@ -251,5 +301,49 @@ export default function GaragePages() {
       {modal==='library'?<><input autoFocus placeholder="Search resources…" aria-label="Search library" value={search} onChange={e=>setSearch(e.target.value)}/><div className="gp-picker">{data?.resources.filter(r=>!node?.resources.includes(r.id)&&JSON.stringify(r).toLowerCase().includes(search.toLowerCase())).map(r=><button key={r.id} onClick={()=>action(()=>attach(r))}><strong>{r.title}</strong><small>{r.type}</small></button>)}</div></>:modal==='import'?<><select aria-label="Source lesson" value={source} onChange={e=>setSource(e.target.value)}><option value="">Choose a lesson</option>{sources.map(s=><option key={s}>{s}</option>)}</select><p>Creates an independent copy. Existing lessons stay unchanged.</p><button className="gp-primary" disabled={!source||busy} onClick={()=>action(async()=>{const n=await request('/import','POST',{slug:source,progressionId});await refresh();setModal(null);go(`${progressionPath}/nodes/${n.id}`);})}>Copy lesson</button></>:
       <form onSubmit={e=>{e.preventDefault();createRecord();}}><label>Name<input autoFocus required value={name} onChange={e=>setName(e.target.value)}/></label>{modal==='progressions'&&<label>Audience<input placeholder="e.g. Starting in Grade 9" value={audience} onChange={e=>setAudience(e.target.value)}/></label>}{modal==='nodes'&&<><label>Type<select aria-label="Content type" value={type} onChange={e=>setType(e.target.value)}><option value="subject">Subject</option><option value="unit">Unit</option><option value="chapter">Chapter</option><option value="concept">Concept</option></select></label><label>Inside<select aria-label="Parent content" value={parentId} onChange={e=>setParentId(e.target.value)}><option value="">Top level</option>{siblings.filter(n=>n.kind==='chapter').map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label></>}{modal==='resources'&&<label>Type<select aria-label="Resource type" value={type} onChange={e=>setType(e.target.value)}>{types.map(t=><option key={t}>{t}</option>)}</select></label>}<button disabled={busy} className="gp-primary">{busy?'Creating…':'Create'}</button></form>}
     </section></div>}
+  </div>;
+}
+
+function NodeDependencies({data,node,save}:{data:Workspace;node:Doc;save:SaveNode}) {
+
+  const nodes=new Map(data.nodes.map(n=>[n.id,n]));
+  const progressions=new Map(data.progressions.map(p=>[p.id,p]));
+  function path(n:Doc){
+    const p=progressions.get(n.progressionId);
+    return `${base}/objectives/${p?.objectiveId}/progressions/${n.progressionId}/nodes/${n.id}`;
+  }
+  function connections(incoming:boolean){
+    const groups=new Map<string,Dependency[]>();
+    for(const edge of data.dependencies??[]){
+      if((incoming?edge.to:edge.from)!==node.id)continue;
+      const key=incoming?edge.from:edge.to??edge.ref;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key)!.push(edge);
+    }
+    return <section>
+      <h2>{incoming?'Used by':'Prerequisites'} <small>{groups.size}</small></h2>
+      {!groups.size&&<p>{incoming?'No other nodes depend on this node.':'No prerequisites or lesson redirects recorded.'}</p>}
+      {[...groups].map(([id,edges])=>{
+        const other=nodes.get(id);
+        return <article key={id}>
+          {other?<><small>{progressions.get(other.progressionId)?.title}</small>
+            <Link className="gp-related" to={path(other)+'?tab=dependencies'}>{other.title} ↗</Link></>:<strong>{id||'Empty reference'}</strong>}
+          {edges.map((edge,i)=>{
+            const plan=data.plans.find(p=>p.id===edge.planId);
+            const source=nodes.get(edge.from)!;
+            return <div key={i}>
+              {plan?<Link to={path(source)+'?tab=plans&document=plans:'+plan.id+'&field=markdown'}>
+                {phases[plan.phase]}{edge.step?' · Step '+edge.step:''} → {phases[edge.phase!]} plan
+              </Link>:<span>Declared prerequisite{edge.phase?' · '+phases[edge.phase]:''}</span>}
+              {edge.error&&<p role="alert">{edge.error}</p>}
+            </div>;
+          })}
+        </article>;
+      })}
+    </section>;
+  }
+  return <div className="gp-dependencies">
+    <OutcomeEditor node={node} data={data} save={save} path={path}/>
+    <div>{connections(false)}{connections(true)}</div>
   </div>;
 }

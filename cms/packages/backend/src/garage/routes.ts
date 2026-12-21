@@ -1,3 +1,6 @@
+import {topicGraph} from './graph.js';
+import { canonicalMarkdown,dependencyOverview,requiredPlans,type PreviewWarning } from './dependencies.js';
+import { deletionReferences } from './references.js';
 import { decodeSprite } from './sprites.js';
 import { initialTeachers, resolveTeachers } from './teachers.js';
 import { Router, type RequestHandler } from 'express';
@@ -29,7 +32,18 @@ garage.get('/sprites/:file', handle(async (req, res) => {
   if (!sprite) return res.sendStatus(404);
   res.type('png').set('Cache-Control','public, max-age=31536000, immutable').send(Buffer.from(sprite.bytes.buffer));
 }));
-garage.get('/workspace', handle(async (_req, res) => res.json({ database: dbName, ...(await allRecords()) })));
+garage.get('/nodes/:id/graph',handle(async(req,res)=>{
+  const graph=await topicGraph(req.params.id,req.query.greenOnly!=='1',async(kind,filter,fields)=>{
+    const projection:Record<string,number>={_id:0};
+    for(const key of fields??[])projection[key]=1;
+    return await collection(kind).find<RecordData>(filter,{projection}).toArray();
+  });
+  res.json({database:dbName,...graph});
+}));
+garage.get('/workspace', handle(async (_req, res) => {
+  const all=await allRecords();
+  res.json({database:dbName,...all,...dependencyOverview(all)});
+}));
 garage.get('/sources', handle(async (_req, res) => {
   const dirs = await readdir(contentRoot, { withFileTypes: true });
   const sources = await Promise.all(dirs.filter(d => d.isDirectory()).map(async d => {
@@ -78,7 +92,11 @@ garage.get('/export/:id', handle(async (req, res) => {
   const progression = all.progressions.find(p => p.id === req.params.id);
   if (!progression) return res.status(404).json({ error: 'Progression not found.' });
   const nodes = all.nodes.filter(n => n.progressionId === progression.id);
-  const plans = all.plans.filter(p => nodes.some(n => n.id === p.nodeId));
+  const roots = all.plans.filter(p => nodes.some(n => n.id === p.nodeId));
+  const plans = [...new Set(roots.flatMap(plan=>requiredPlans(plan,all)))];
+  const included = new Set(nodes.map(n=>n.id));
+  const external = all.nodes.filter(n=>!included.has(n.id)&&plans.some(p=>p.nodeId===n.id));
+  nodes.push(...external);
   const errors: string[] = [];
   const files: Record<string, string> = {};
   const slugs = new Set<string>();
@@ -90,12 +108,12 @@ garage.get('/export/:id', handle(async (req, res) => {
     const slug = node.slug || node.id;
     if (!/^[\w-]+$/.test(slug) || slugs.has(slug)) { errors.push(`${node.title}: choose a unique file-safe slug.`); continue; }
     slugs.add(slug);
-    for (const phase of node.phases) if (!plans.some(p => p.nodeId === node.id && p.phase === phase)) errors.push(`${node.title}: missing ${phase} plan.`);
+    if (included.has(node.id)) for (const phase of node.phases) if (!plans.some(p => p.nodeId === node.id && p.phase === phase)) errors.push(`${node.title}: missing ${phase} plan.`);
     for (const plan of plans.filter(p => p.nodeId === node.id)) {
       errors.push(...planErrors(plan));
       if (plan.phase === 'getExamReady') { errors.push(`${node.title}: Get exam ready is authorable, but the current file-based runtime has no matching plan loader yet.`); continue; }
       const name = { assess: 'probe', learn: 'teach', master: 'mastery' }[plan.phase as string];
-      files[`${slug}/${name}.md`] = plan.markdown;
+      files[`${slug}/${name}.md`] = canonicalMarkdown(plan,all,true);
       const qs: any[] = [];
       for (const id of plan.questionResources) {
         const resource = all.resources.find(r => r.id === id)!;
@@ -111,9 +129,6 @@ garage.get('/export/:id', handle(async (req, res) => {
     }
   }
   if (!nodes.some(n => n.kind === 'concept')) errors.push('Add at least one concept node.');
-  for (const plan of plans) for (const match of plan.markdown.matchAll(/^redirect:\s*(\S+)/gm)) {
-    if (!slugs.has(match[1])) errors.push(`${plan.title}: redirect ${match[1]} is outside this export. Import or add that concept first.`);
-  }
   if (errors.length) throw new Error(errors.join('\n'));
   const conceptIds = new Set(nodes.map(n => n.conceptId));
   const resourceIds = new Set(nodes.flatMap(n => n.resources));
@@ -213,7 +228,7 @@ garage.get('/curriculum', handle(async (_req, res) => {
 // These expose Garage data in the shape the AI tutor agent expects.
 // Call sites: /garage/concepts/:id  /garage/topics/:id/concepts  /garage/topics/:id/subject
 
-async function previewPlan(id: string, all = undefined as Awaited<ReturnType<typeof allRecords>> | undefined) {
+async function previewPlan(id: string, all = undefined as Awaited<ReturnType<typeof allRecords>> | undefined, allowMissing=false) {
   all ??= await allRecords();
   const plan = all.plans.find(p => p.id === id);
   if (!plan) throw new Error('Lesson plan not found.');
@@ -228,34 +243,47 @@ async function previewPlan(id: string, all = undefined as Awaited<ReturnType<typ
       questions.push({ ...question.data, id: question.id, ...(item.points != null ? { score: item.points } : {}) });
     }
   }
-  return { id: plan.id, nodeId: plan.nodeId, phase: plan.phase, markdown: plan.markdown, questions };
+  return { id: plan.id, nodeId: plan.nodeId, phase: plan.phase, markdown: canonicalMarkdown(plan,all,false,allowMissing), redirectsResolved:true, questions };
 }
 async function previewJourney(id: string) {
   const all = await allRecords();
-  const selected = await previewPlan(id, all);
+  const selected = await previewPlan(id, all, true);
   const start = all.nodes.find(n => n.id === selected.nodeId)!;
-  const progressionNodes=all.nodes.filter(n=>n.progressionId===start.progressionId&&n.kind==='concept');
-  const included=new Set(progressionNodes.filter(n=>n.parentId===start.parentId||n.id===start.id).map(n=>n.id));
-  let changed=true;
-  while(changed){changed=false;for(const p of all.plans.filter(p=>included.has(p.nodeId))){
-    for(const match of p.markdown.matchAll(/^redirect:\s*(\S+)/gm)){
-      const target=progressionNodes.find(n=>n.id===match[1]||n.slug===match[1]);
-      if(target&&!included.has(target.id)){included.add(target.id);changed=true;}
+  const siblings=all.nodes.filter(n=>n.progressionId===start.progressionId&&n.kind==='concept'&&(n.parentId===start.parentId||n.id===start.id));
+  const included=new Set(siblings.map(n=>n.id));
+  const warnings:PreviewWarning[]=[];
+  const mandatory=new Set(requiredPlans(all.plans.find(p=>p.id===id)!,all,warnings).map(p=>p.id));
+  const plans=[];
+  for(const nodeId of included){
+    const node=all.nodes.find(n=>n.id===nodeId);
+    for(const link of node?.prerequisites??[]){
+      if(all.nodes.some(n=>n.id===link.nodeId&&n.kind==='concept'))included.add(link.nodeId);
     }
-  }}
-  const nodes=progressionNodes.filter(n=>included.has(n.id));
-  const plans = [];
-  for (const p of all.plans.filter(p => nodes.some(n => n.id === p.nodeId))) {
-    // Incomplete neighbours do not prevent launching a valid selected lesson.
-    try { plans.push(await previewPlan(p.id, all)); } catch { /* reported if requested */ }
+    for(const p of all.plans.filter(p=>p.nodeId===nodeId)){
+      try {
+        const gaps:PreviewWarning[]=[];
+        const chain=requiredPlans(p,all,gaps);
+        const compiled=await previewPlan(p.id,all,true);
+        for(const gap of gaps)included.add(gap.to);
+        for(const target of chain)included.add(target.nodeId);
+        plans.push(compiled);
+      }catch(error){
+        if(mandatory.has(p.id))throw error;
+        // Unrelated drafts must not prevent previewing a valid lesson.
+      }
+    }
   }
-  return {...selected, scopeId:start.parentId || start.id,
+  const nodes=all.nodes.filter(n=>included.has(n.id));
+  return {...selected, warnings, scopeId:start.parentId || start.id,
     nodes:nodes.map(n=>({teacher:resolveTeachers(n,all.nodes,all.teachers).teacher,id:n.id,slug:n.slug,title:n.title,topic:n.parentId,order:n.order ?? 0,supportedPhases:n.phases ?? [],nextConcepts:[]})), plans};
 }
 garage.get('/plans/:id/preview', handle(async (req, res) => res.json(await previewJourney(req.params.id))));
 // Capability is restricted to a single saved-plan snapshot and redeemed once.
 garage.post('/plans/:id/preview-ticket', handle(async (req, res) => {
   const snapshot = await previewJourney(req.params.id);
+  if(snapshot.warnings.length&&JSON.stringify(req.body?.acceptedWarnings)!==JSON.stringify(snapshot.warnings)){
+    return res.json({warnings:snapshot.warnings});
+  }
   const ticket = randomBytes(32).toString('base64url');
   const tickets = db().collection('garage_preview_tickets');
   await tickets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
@@ -358,7 +386,16 @@ garage.post('/validate/:kind', handle(async (req, res) => {
   const doc = req.body as RecordData;
   const errors = validateShape(kind, doc);
   if (!errors.length) errors.push(...validateLinks(kind, doc, await allRecords()));
-  if (kind === 'plans' && typeof doc.markdown === 'string') errors.push(...planErrors(doc));
+  if (kind === 'plans' && typeof doc.markdown === 'string') {
+    errors.push(...planErrors(doc));
+    if (!errors.length) {
+      const all=await allRecords();
+      all.plans=all.plans.filter(p=>p.id!==doc.id).concat(doc);
+      try {
+        for(const target of requiredPlans(doc,all))if(target!==doc)await previewPlan(target.id,all);
+      }catch(err){errors.push((err as Error).message);}
+    }
+  }
   res.json({ valid: errors.length === 0, errors });
 }));
 garage.put('/:kind/:id', handle(async (req, res) => {
@@ -394,8 +431,11 @@ garage.delete('/:kind/:id', handle(async (req, res) => {
   if (!kinds.includes(kind)) return res.sendStatus(404);
   const all = await allRecords(); const id = req.params.id;
   if (kind === 'teachers' && initialTeachers.some(t => t.id === id)) return res.status(409).json({error:'Built-in teachers cannot be removed.'});
-  const refs = [...all.nodes.filter(n => kind === 'teachers' && n.teacherIds?.includes(id)), ...all.progressions.filter(d => d.objectiveId === id), ...all.nodes.filter(d => d.id !== id && (d.progressionId === id || d.conceptId === id || d.parentId === id || d.resources.includes(id) || d.prerequisites.some((p: any) => p.nodeId === id))), ...all.concepts.filter(d => d.resources.includes(id)), ...all.plans.filter(d => d.nodeId === id || d.questionResources.includes(id)), ...all.resources.filter(d => d.data?.items?.some((i: any) => i.questionId === id))];
-  if (refs.length) return res.status(409).json({ error: `Still used by: ${refs.map(r => r.title).join(', ')}. Remove those references first.` });
+  const references = deletionReferences(all,kind,id);
+  if (references.length) return res.status(409).json({
+    error: `Still used by: ${references.map(r => r.title).join(', ')}. Remove those references first.`,
+    references,
+  });
   await collection(kind).deleteOne({ id }); res.json({ deleted: true });
 }));
 export async function initializeGarage() {

@@ -1,0 +1,221 @@
+{
+  "video_id": "Pn8B0kCGArg",
+  "title": "PAIR OF LINEAR EQUATIONS IN 2 VARIABLES in 1 Shot: FULL CHAPTER (Theory + PYQs) | Class 10th Board",
+  "channel": "Physics Wallah Foundation",
+  "url": "https://www.youtube.com/watch?v=Pn8B0kCGArg",
+  "total_duration": "04:21:29",
+  "segments": [
+    {
+      "id": 1,
+      "topic": "Introduction",
+      "type": "overview",
+      "start_time": "00:00:00",
+      "end_time": "00:03:56",
+      "start_time_seconds": 0,
+      "end_time_seconds": 236,
+      "outline": [
+        "Greeting and audio/video check for the live Warrior batch lecture (3rd Maths lecture)",
+        "Overview: covering Class 10th Maths Chapter 3 (Pair of Linear Equations in Two Variables) in one shot from basics to advanced",
+        "Study advice: stick to one comprehensive source and sit with pen and paper to solve along"
+      ],
+      "questions": []
+    },
+    {
+      "id": 2,
+      "topic": "Topics to be Covered",
+      "type": "overview",
+      "start_time": "00:03:56",
+      "end_time": "00:05:30",
+      "start_time_seconds": 236,
+      "end_time_seconds": 330,
+      "outline": [
+        "Session roadmap outlining the three methods to solve a pair of linear equations: Graphical Method, Substitution Method, and Elimination Method",
+        "Preview of questions based on these methods and further chapter concepts"
+      ],
+      "questions": []
+    },
+    {
+      "id": 3,
+      "topic": "What is a Linear Equation?",
+      "type": "concept_introduction",
+      "start_time": "00:05:30",
+      "end_time": "00:11:09",
+      "start_time_seconds": 330,
+      "end_time_seconds": 669,
+      "outline": [
+        "Basic foundation of linear equations and solving for a variable so that LHS = RHS",
+        "Isolating x to find its value (demonstrated with 2x + 4 = 0 giving x = -2)",
+        "Verifying whether a solution is unique in a one-variable linear equation",
+        "Transitioning to linear equations in two variables"
+      ],
+      "questions": [
+        "Solve 2x + 4 = 0 for x so that LHS = RHS (x = -2)",
+        "Verify whether any value other than 3 can satisfy the given equation to make LHS = RHS"
+      ]
+    },
+    {
+      "id": 4,
+      "topic": "Pair of Linear Equations in Two Variables",
+      "type": "concept_introduction",
+      "start_time": "00:11:09",
+      "end_time": "00:18:50",
+      "start_time_seconds": 669,
+      "end_time_seconds": 1130,
+      "outline": [
+        "Defining a pair (system/simultaneous) of linear equations in two variables using two equations together: x + y = 2 and 2x + y = 3",
+        "Checking whether an ordered pair satisfies both equations simultaneously to be a solution of the system",
+        "Introducing the general form of a pair of linear equations (moving all terms to the LHS so RHS = 0)",
+        "Important sign rule: moving a constant from RHS to LHS flips its sign (e.g., +5 on RHS becomes c2 = -5)"
+      ],
+      "questions": [
+        "Check whether (0, 2) is a solution of the system x + y = 2 and 2x + y = 3 (satisfies x + y = 2, does not satisfy 2x + y = 3)",
+        "Find c2 by converting the given equation to general form with RHS = 0 (c2 = -5)"
+      ]
+    },
+    {
+      "id": 5,
+      "topic": "Solutions of Linear Equations",
+      "type": "concept_introduction",
+      "start_time": "00:18:50",
+      "end_time": "00:26:24",
+      "start_time_seconds": 1130,
+      "end_time_seconds": 1584,
+      "outline": [
+        "Understanding solutions of linear equations in two variables (exact subtopics not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 6,
+      "topic": "Graphical Method of Solving",
+      "type": "concept_and_practice",
+      "start_time": "00:26:24",
+      "end_time": "01:11:58",
+      "start_time_seconds": 1584,
+      "end_time_seconds": 4318,
+      "outline": [
+        "Solving a pair of linear equations using the graphical method and plotting lines (exact subtopics and practice questions not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 7,
+      "topic": "Algebraic Methods of Solutions (Overview)",
+      "type": "overview",
+      "start_time": "01:11:58",
+      "end_time": "01:12:30",
+      "start_time_seconds": 4318,
+      "end_time_seconds": 4350,
+      "outline": [
+        "Brief transition introducing algebraic methods for solving pairs of linear equations"
+      ],
+      "questions": []
+    },
+    {
+      "id": 8,
+      "topic": "Substitution Method / Elimination Method",
+      "type": "concept_and_practice",
+      "start_time": "01:12:30",
+      "end_time": "01:48:56",
+      "start_time_seconds": 4350,
+      "end_time_seconds": 6536,
+      "outline": [
+        "Solving pairs of linear equations using the Substitution Method and Elimination Method (exact subtopics and practice questions not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 9,
+      "topic": "Condition for Solvability (or Consistency)",
+      "type": "concept_and_practice",
+      "start_time": "01:48:56",
+      "end_time": "02:30:21",
+      "start_time_seconds": 6536,
+      "end_time_seconds": 9021,
+      "outline": [
+        "Conditions for solvability and consistency of a pair of linear equations (exact subtopics and practice questions not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 10,
+      "topic": "Break",
+      "type": "break",
+      "start_time": "02:30:21",
+      "end_time": "02:40:20",
+      "start_time_seconds": 9021,
+      "end_time_seconds": 9620,
+      "outline": [
+        "Mid-session break (~10 minutes)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 11,
+      "topic": "Word Problems",
+      "type": "question_practice",
+      "start_time": "02:40:20",
+      "end_time": "02:56:43",
+      "start_time_seconds": 9620,
+      "end_time_seconds": 10603,
+      "outline": [
+        "Word problems based on pairs of linear equations in two variables (exact problem statements not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 12,
+      "topic": "Two Digit Number Concept",
+      "type": "concept_and_practice",
+      "start_time": "02:56:43",
+      "end_time": "04:15:54",
+      "start_time_seconds": 10603,
+      "end_time_seconds": 15354,
+      "outline": [
+        "Two-digit number word problem concepts and extended practice session covering remaining exam-relevant word problems (exact problem statements not available in accessible transcript segment)"
+      ],
+      "questions": []
+    },
+    {
+      "id": 13,
+      "topic": "Homework",
+      "type": "homework_assignment",
+      "start_time": "04:15:54",
+      "end_time": "04:19:40",
+      "start_time_seconds": 15354,
+      "end_time_seconds": 15580,
+      "outline": [
+        "Homework assignment and syllabus clarification: work-rate and speed-time-distance problems are deleted per the CBSE syllabus, so they are not covered in this session",
+        "Pointer on how to look up optional upstream/downstream or tap questions separately if desired"
+      ],
+      "questions": []
+    },
+    {
+      "id": 14,
+      "topic": "Where to Get Notes?",
+      "type": "resource_info",
+      "start_time": "04:19:40",
+      "end_time": "04:21:03",
+      "start_time_seconds": 15580,
+      "end_time_seconds": 15663,
+      "outline": [
+        "Instructions to find Warrior 2025 lecture notes via the 'More' section in the video description",
+        "Closing motivational lines"
+      ],
+      "questions": []
+    },
+    {
+      "id": 15,
+      "topic": "Thank You Bachhon (Outro)",
+      "type": "outro",
+      "start_time": "04:21:03",
+      "end_time": "04:21:29",
+      "start_time_seconds": 15663,
+      "end_time_seconds": 15689,
+      "outline": [
+        "Sign-off and reminder to complete practice sheets, in-class questions, and revision notes to target 95% in board exams"
+      ],
+      "questions": []
+    }
+  ]
+}

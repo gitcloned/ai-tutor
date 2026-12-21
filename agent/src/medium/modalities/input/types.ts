@@ -9,7 +9,7 @@ export interface ImageBlob { data: string; mimeType: string; }
  * All fields are optional; at least one must be present.
  */
 export interface StudentInput {
-  activity?: GraphPointInput | ChoiceSelectedInput | OpticsAttemptInput;
+  activity?: import('../../../../../diagrams/linear/config.mjs').LinearEvent | GraphPointInput | ChoiceSelectedInput | OpticsAttemptInput;
   text?:   string;
   audio?:  AudioBlob;
   images?: ImageBlob[];

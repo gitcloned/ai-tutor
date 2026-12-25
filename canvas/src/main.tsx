@@ -1,6 +1,6 @@
 import {lazy,Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
-import {readIdentity,preview,request,rememberIdentity,refreshIdentity,type Identity} from './journey/api';
+import {devicePreview,readIdentity,preview,request,rememberIdentity,refreshIdentity,type Identity} from './journey/api';
 const App=lazy(()=>import('./App'));
 const Journey=lazy(()=>import('./journey/Journey'));
 const root=createRoot(document.getElementById('root')!);
@@ -8,6 +8,7 @@ function redirect(path:string){const url=new URL(path,location.origin);if(previe
 async function boot(){
   const identity=readIdentity(),path=location.pathname.replace(/\/$/,'')||'/';
   const garageLaunch=path==='/home'&&new URLSearchParams(location.search).has('garagePreview');
+  if(devicePreview&&path.startsWith('/sessions/'))await (await import("./devicePreview")).prepareDevice();
   const garageSession=path.startsWith('/sessions/')&&!!sessionStorage.getItem('prodigy-garage-preview-token-'+decodeURIComponent(path.split('/')[2]||''));
   if(!identity&&!garageLaunch&&!garageSession&&path!=='/login'){redirect('/login'+(location.search.includes('join=')?'?join='+new URLSearchParams(location.search).get('join'):''));return;}
   if(identity&&!preview&&!garageLaunch&&!garageSession){

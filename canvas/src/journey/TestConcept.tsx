@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {request} from './api';
+import {devicePreview,request} from './api';
 import type {CurriculumSubject} from './learning';
 import type {LessonBinding} from '../notebookStorage';
 
@@ -40,10 +40,11 @@ export function DirectGaragePreview(){
   const [error,setError]=useState('');
   useEffect(()=>{
     if(!directPreview)directPreview=(async()=>{
-      const ticket=new URLSearchParams(location.hash.slice(1)).get('ticket');
+      const params=new URLSearchParams(location.hash.slice(1));
+      const ticket=params.get('ticket'),plan=devicePreview&&params.get('plan');
       history.replaceState(null,'',location.pathname+location.search);
-      if(!ticket)throw new Error('Preview link expired. Return to Garage and Save & try with tutor again.');
-      const session=await request<LessonBinding&{previewToken:string}>('/garage-preview-sessions',{ticket},'agent');
+      if(!plan&&!ticket)throw new Error('Preview link expired. Return to Garage and Save & try with tutor again.');
+      const session=await request<LessonBinding&{previewToken:string}>(plan?'/device-sessions/'+encodeURIComponent(plan):'/garage-preview-sessions',plan?{}:{ticket},'agent');
       sessionStorage.setItem('prodigy-garage-preview-token-'+session.sessionId,session.previewToken);
       sessionStorage.setItem('prodigy-journey-lesson',JSON.stringify(session));
       sessionStorage.setItem('prodigy-session-'+session.sessionId,JSON.stringify(session));

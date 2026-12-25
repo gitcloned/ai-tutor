@@ -21,8 +21,10 @@ export function rememberIdentity(identity:Identity|null,remember=false){
   localStorage.removeItem(identityKey);sessionStorage.removeItem(identityKey);
   if(identity)(remember?localStorage:sessionStorage).setItem(identityKey,JSON.stringify(identity));
 }
+export const devicePreview=import.meta.env.DEV && (location.hostname.endsWith('.trycloudflare.com')||location.port==='32008');
 type Service='erp'|'agent'|'cms'|'learning';
 function apiBase(service:Service){
+  if(devicePreview&&service==='agent')return location.origin+'/api/agent';
   const configured={erp:import.meta.env.VITE_ERP_API_URL,agent:import.meta.env.VITE_AGENT_API_URL,cms:import.meta.env.VITE_CMS_API_URL,learning:import.meta.env.VITE_LEARNING_API_URL}[service];
   if(configured)return configured.replace(/\/$/,'');
   if(location.protocol==='https:')throw new Error('This service is not connected yet. Please try again once setup is complete.');
@@ -50,6 +52,12 @@ export async function request<T>(path:string,body?:unknown,service:Service='erp'
     if(!response.ok)throw new Error(data.error||'That did not work. Please try again.');
     if(service==='agent'&&path==='/sessions'&&data.sessionId&&!data.wsUrl){
       const ws=new URL(apiBase('agent'));ws.protocol=ws.protocol==='https:'?'wss:':'ws:';ws.searchParams.set('sessionId',data.sessionId);data.wsUrl=ws.href;
+    }
+    if(devicePreview&&service==='agent'&&data?.wsUrl){
+      const socket=new URL('/api/agent/socket',location.origin);
+      socket.protocol=location.protocol==='https:'?'wss:':'ws:';
+      socket.search=new URL(data.wsUrl).search;
+      data.wsUrl=socket.href;
     }
     return data as T;
   }catch(error){

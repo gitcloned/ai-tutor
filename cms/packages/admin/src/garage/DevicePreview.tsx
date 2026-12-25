@@ -1,0 +1,28 @@
+import {QRCodeSVG} from 'qrcode.react';
+
+export const localGarage=['localhost','127.0.0.1'].includes(location.hostname);
+export type DeviceLink={url:string};
+
+export async function deviceOrigin(id:string,warnings:unknown[] = []){
+  try{
+    const result=await fetch('http://127.0.0.1:32009/plans/'+encodeURIComponent(id),{method:'POST',body:JSON.stringify(warnings),signal:AbortSignal.timeout(3500)});
+    const {origin}=await result.json();
+    if(result.ok&&typeof origin==='string'&&/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin))return origin;
+  }catch{/* Show the launch command when discovery is offline. */}
+  return '';
+}
+
+export function DevicePreview({link,close,retry,busy}:{link:DeviceLink;close:()=>void;retry:()=>void;busy:boolean}){
+  return <dialog className="gg-dialog cg-device" aria-labelledby="device-title"
+    ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}>
+    <h2 id="device-title">Try on another device</h2>
+    {!link.url?<><p>Your plan is saved. To open an HTTPS tunnel, run this from the project root and keep it running.</p>
+      <pre>cd canvas{('\n')}npm run device:preview</pre>
+      <p>Once the terminal says Ready, try again.</p></>:<><p>Scan with your camera, then tap Start lesson. Turn your device sideways if needed.</p>
+      <QRCodeSVG value={link.url} level="M" size={248} marginSize={4} title="Reusable lesson preview"/>
+      <p>Scan again to start a fresh session with the latest saved lesson.</p>
+      <small>Anyone with this code can preview this plan while the tunnel is running. Student progress is unaffected.</small></>}
+    <footer><button onClick={close}>Close</button>
+      {!link.url&&<button className="cg-primary" disabled={busy} onClick={retry}>Try again</button>}</footer>
+  </dialog>;
+}

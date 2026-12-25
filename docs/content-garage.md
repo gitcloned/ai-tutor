@@ -91,3 +91,18 @@ Use **Save & try with tutor** in the plan editor. The tutor starts automatically
 Preview sessions capture all valid saved plans and selected questions for the chapter and its referenced prerequisites. They start at the selected phase, follow normal phase transitions and prerequisite return points, and offer Continue to the next eligible concept. Edits made afterward apply to the next preview. The snapshot is stored with sessions across phase changes and prerequisite hops. Missing plans produce an unavailable message; they do not fall back to older exported files. Legacy redirect slugs are resolved to Garage node IDs at runtime. Normal learning also loads saved Garage plans and continues through actively assigned topics within the subject.
 
 Local admin previews open the tutor on port 32000. For hosted environments, configure the admin build’s `VITE_TUTOR_URL` with the tutor application URL. No authentication credentials are passed in the URL.
+
+### Try a lesson on a phone or tablet
+
+Keep the Canvas dev server (32000), CMS, tutor agent and learning progression running. With `cloudflared` installed, run these commands from the repository root.
+
+```sh
+cd canvas
+npm run device:preview
+```
+
+Wait for **Ready**, then click **Try on device** in the local Garage plan editor. This saves the plan and shows a reusable QR code. Scan it with any internet-connected device, tap **Start lesson** and allow microphone access for voice replies. Rotate manually if the browser cannot lock landscape orientation.
+
+Each scan starts a new test session with the latest saved plan. If a change introduces new missing-plan warnings, review them in **Try on device**. The link stays valid while the tunnel runs. Restarting the tunnel changes its address and requires a new code.
+
+The local proxy on 32008 forwards live Canvas modules, lesson assets and tutor HTTP and WebSocket requests through a temporary Cloudflare Quick Tunnel. Garage on localhost port 32001 or 32006 registers plans through a separate loopback listener on 32009. Anyone with the QR can run the selected plan. The tunnel also serves frontend source modules. Keep the link private and stop the command with Ctrl+C when finished.

@@ -105,7 +105,14 @@ check_http_follow "CMS API " "https://$DOMAIN/api/cms/health"
 check_http_follow "LP API  " "https://$DOMAIN/api/lp/health"
 check_http_follow "ERP API " "https://$DOMAIN/api/erp/health"
 check_http_follow "Agent API" "https://$DOMAIN/api/agent/health"
-check_http_follow "LP Admin" "https://$DOMAIN/lp-admin"
+for path in /admin/garage /lp-admin /api/lp/students /api/erp/students/all; do
+  headers=$(curl -sS --max-time "$TIMEOUT" -o /dev/null -D - "https://$DOMAIN$path") || headers=""
+  if grep -Eiq '^HTTP/[^ ]+ 401' <<<"$headers" && grep -Eiq '^www-authenticate: Basic realm="Prodigy Garage"' <<<"$headers"; then
+    ok "$path requires staff login"
+  else
+    fail "$path should challenge anonymous requests with HTTP 401 and Garage Basic Auth"
+  fi
+done
 
 echo ""
 

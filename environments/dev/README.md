@@ -65,6 +65,12 @@ Install is a full bootstrap. It installs dependencies, builds the services and U
 | agent-server | 32004 | /health and authenticated session socket |
 | erp-server | 32005 | /health with MongoDB connected |
 
+### LP Admin and Content Garage access
+
+The hosted [LP Admin](https://dev-prodigy.leadschool.in/lp-admin) and Content Garage share the same Basic Auth accounts. Every account can view student access codes, learning records and session media, and delete students. Issue accounts only to staff authorised for both portals. Keep ports 32001, 32002 and 32005 private. Direct backend connections bypass nginx.
+
+When upgrading an existing site, back up the site and route include. Remove the old LP Admin, admin.css and /api/lp/ location blocks from the site and install the updated route include below. Retain the existing password file. After reload, run `bash environments/dev/check-external.sh` and check both portals with the same staff login. Student home and next-lesson requests keep their normal bearer authentication.
+
 ### Content Garage and device previews
 
 **Local development** — Leave `VITE_GARAGE_PREVIEW_ORIGIN` unset. Open `http://localhost:32001/admin/garage` with the local admin build or use the admin dev server. Desktop previews open local Canvas on 32000 by default. For **Try on device**, run `pnpm run device:preview` from `canvas/` and keep it running. Garage discovers the local Cloudflare bridge on 32009. This flow uses local data.

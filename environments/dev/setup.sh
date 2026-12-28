@@ -52,7 +52,7 @@ write_nginx_config() {
   fi
   sudo install -m 644 "$REPO_DIR/environments/dev/garage.nginx.conf" /etc/nginx/prodigy-garage.routes
   if ! sudo test -s /etc/nginx/prodigy-garage.htpasswd; then
-    warn "Garage authoring is locked. Set up /etc/nginx/prodigy-garage.htpasswd as described in environments/dev/README.md."
+    warn "Garage and LP Admin are locked. Set up /etc/nginx/prodigy-garage.htpasswd as described in environments/dev/README.md."
   fi
   sudo tee /etc/nginx/sites-available/prodigy > /dev/null <<NGINXEOF
 # Prodigy — managed by setup.sh
@@ -78,24 +78,6 @@ server {
         proxy_send_timeout 3600s;
     }
 
-    # The relative stylesheet resolves differently with a trailing slash.
-    location ~ ^/(?:lp-admin/)?admin\.css\$ {
-        rewrite ^ /admin.css break;
-        proxy_pass http://127.0.0.1:32002;
-        proxy_set_header Authorization "";
-    }
-
-    # LP Admin UI  →  /lp-admin
-    location /lp-admin {
-        rewrite ^/lp-admin(/.*)?$ /admin\$1 break;
-        proxy_pass         http://localhost:32002;
-        proxy_http_version 1.1;
-        proxy_set_header   Host \$host;
-        proxy_set_header   X-Real-IP \$remote_addr;
-        proxy_set_header   X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto \$scheme;
-    }
-
     # Tutor session HTTP API; session sockets use /ws above.
     location /api/agent/ {
         proxy_pass         http://localhost:32004/;
@@ -105,16 +87,6 @@ server {
         proxy_set_header   X-Forwarded-For \$proxy_add_x_forwarded_for;
         proxy_set_header   X-Forwarded-Proto \$scheme;
         proxy_read_timeout 120s;
-    }
-
-    # API proxies — used by LP Admin when accessed via domain
-    location /api/lp/ {
-        proxy_pass         http://localhost:32002/;
-        proxy_http_version 1.1;
-        proxy_set_header   Host \$host;
-        proxy_set_header   X-Real-IP \$remote_addr;
-        proxy_set_header   X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto \$scheme;
     }
 
     include /etc/nginx/prodigy-garage.routes;

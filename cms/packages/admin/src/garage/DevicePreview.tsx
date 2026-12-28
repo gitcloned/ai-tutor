@@ -1,7 +1,6 @@
 import {QRCodeSVG} from 'qrcode.react';
 
-export const localGarage=['localhost','127.0.0.1'].includes(location.hostname);
-export type DeviceLink={url:string};
+export type DeviceLink={url:string;expiresAt?:string};
 
 export async function deviceOrigin(id:string,warnings:unknown[] = []){
   try{
@@ -21,8 +20,11 @@ export function DevicePreview({link,close,retry,busy}:{link:DeviceLink;close:()=
       <p>Once the terminal says Ready, try again.</p></>:<><p>Scan with your camera to open the lesson. Use portrait or landscape.</p>
       <QRCodeSVG value={link.url} level="M" size={248} marginSize={4} title="Reusable lesson preview"/>
       <p>Scan again to start a fresh session with the latest saved lesson.</p>
-      <small>Anyone with this code can preview this plan while the tunnel is running. Student progress is unaffected.</small></>}
+      {link.expiresAt ? <>
+        <small>Valid until {new Date(link.expiresAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}. Anyone with this link can preview the lesson. Student progress is unaffected.</small>
+        <a href={link.url} target="_blank" rel="noopener noreferrer">Open preview</a>
+      </> : <small>Anyone with this code can preview this plan while the tunnel is running. Student progress is unaffected.</small>}</>}
     <footer><button onClick={close}>Close</button>
-      {!link.url&&<button className="cg-primary" disabled={busy} onClick={retry}>Try again</button>}</footer>
+      {(!link.url||link.expiresAt)&&<button className="cg-primary" disabled={busy} onClick={retry}>{link.url?'New QR code':'Try again'}</button>}</footer>
   </dialog>;
 }

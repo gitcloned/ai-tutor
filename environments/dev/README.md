@@ -65,7 +65,26 @@ Install is a full bootstrap. It installs dependencies, builds the services and U
 | agent-server | 32004 | /health and authenticated session socket |
 | erp-server | 32005 | /health with MongoDB connected |
 
-For private Garage access, forward the CMS port through SSH and open `http://localhost:32001/admin/garage` on the workstation. Choose a free local port if occupied. Keep admin routes behind appropriate access controls. The local QR development tools on 32008 and 32009 are optional. Phones and tablets can use the dev HTTPS origin directly.
+### Content Garage and device previews
+
+**Local development** — Leave `VITE_GARAGE_PREVIEW_ORIGIN` unset. Open `http://localhost:32001/admin/garage` with the local admin build or use the admin dev server. Desktop previews open local Canvas on 32000 by default. For **Try on device**, run `pnpm run device:preview` from `canvas/` and keep it running. Garage discovers the local Cloudflare bridge on 32009. This flow uses local data.
+
+**Hosted dev** — Open `https://dev-prodigy.leadschool.in/admin/garage`. The editor requires a separate author account. The dev build uses the same HTTPS Canvas origin even if an author accesses the CMS through a private IP or SSH tunnel. Keep port 32001 private because direct access bypasses nginx authentication. No Cloudflare process is needed.
+
+1. Confirm the load balancer redirects HTTP to HTTPS and forwards the existing paths and WebSocket upgrades. Keep the internal CMS URL for agent, LP and ERP. Back up the active nginx site and current application release.
+2. On Ubuntu, install `apache2-utils` if needed. Create the first author interactively with the following commands. Replace `author` with a personal account name. **Omit `-c` for subsequent users** to preserve the password file.
+
+   ```sh
+   sudo htpasswd -cB /etc/nginx/prodigy-garage.htpasswd author
+   sudo chown root:www-data /etc/nginx/prodigy-garage.htpasswd
+   sudo chmod 640 /etc/nginx/prodigy-garage.htpasswd
+   ```
+
+3. From the release root run `(cd cms && VITE_GARAGE_PREVIEW_ORIGIN=https://dev-prodigy.leadschool.in pnpm build)`. This is a build-time value. Deploy the admin bundle and matching CMS backend together, then restart the CMS process from the correct release. The existing preview ticket collection and TTL index are reused. No data sync or migration is needed.
+4. Full bootstrap installs the route include automatically. For an existing site, run `sudo install -m 644 environments/dev/garage.nginx.conf /etc/nginx/prodigy-garage.routes`. Replace the old Garage-specific location in the active server block with `include /etc/nginx/prodigy-garage.routes;` before the general CMS proxy. Preserve other routes. Run `sudo nginx -t && sudo systemctl reload nginx`.
+5. In a private browser, verify that `/admin/garage` and `/api/garage/workspace` require authentication, `/api/cms/garage/workspace` is forbidden, and `/api/cms/garage/learning-objectives` remains available. Sign in as an author and open a saved lesson plan. Test desktop launch and scan the same QR on a phone and tablet. Confirm each starts a separate test learner without an author login. Verify teacher audio, drawing and touch input on both.
+
+Anyone with a hosted QR link can launch the latest saved version of that plan for 15 minutes. New warnings require review in Garage. **New QR code** creates another link and the preceding link stays valid until its own expiry. Desktop tickets retain their two-minute, single-use snapshot behavior. Avoid logging or sharing QR links.
 
 ## 4. Verify the deployed app from the workstation
 

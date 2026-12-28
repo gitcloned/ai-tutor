@@ -50,6 +50,10 @@ write_nginx_config() {
     sudo install -d -m 755 /var/www/prodigy
     sudo install -m 644 "$report_file" /var/www/prodigy/growth-report.html
   fi
+  sudo install -m 644 "$REPO_DIR/environments/dev/garage.nginx.conf" /etc/nginx/prodigy-garage.routes
+  if ! sudo test -s /etc/nginx/prodigy-garage.htpasswd; then
+    warn "Garage authoring is locked. Set up /etc/nginx/prodigy-garage.htpasswd as described in environments/dev/README.md."
+  fi
   sudo tee /etc/nginx/sites-available/prodigy > /dev/null <<NGINXEOF
 # Prodigy — managed by setup.sh
 # HTTP: certbot ACME + redirect to HTTPS once cert exists
@@ -106,13 +110,7 @@ server {
         proxy_set_header   X-Forwarded-Proto \$scheme;
     }
 
-    # Keep Garage authoring on the private CMS port.
-    location ~* ^/api/cms/(?:api/)?garage(?:/|$) {
-        limit_except GET OPTIONS { deny all; }
-        rewrite ^/api/cms/(.*)$ /\$1 break;
-        proxy_pass http://127.0.0.1:32001;
-        proxy_set_header Host \$host;
-    }
+    include /etc/nginx/prodigy-garage.routes;
 
     location /api/cms/ {
         client_max_body_size 4m;
@@ -521,7 +519,7 @@ ENVEOF
   cd "$REPO_DIR/agent" && pnpm build
 
   log "Building cms packages..."
-  cd "$REPO_DIR/cms" && pnpm build
+  cd "$REPO_DIR/cms" && VITE_GARAGE_PREVIEW_ORIGIN="https://$DOMAIN" pnpm build
 
   log "Building erp..."
   cd "$REPO_DIR/cms/packages/erp" && pnpm build

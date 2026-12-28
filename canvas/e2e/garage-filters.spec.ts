@@ -92,9 +92,9 @@ test('device preview keeps tutor and notebook traffic on the preview host',async
      await r.fulfill({contentType:'application/json',body:'null'});
    });
    await page.routeWebSocket(origin.replace('http','ws')+'/api/agent/socket'+query,()=>{connected=true;});
-   await page.setViewportSize({width:844,height:390});
+   await page.setViewportSize(letter==='a'?{width:844,height:390}:{width:390,height:844});
    await page.goto(origin+'/home?garagePreview=1#plan=preview-plan');
-   await page.getByRole('button',{name:'Start lesson'}).click();
+   await expect(page).toHaveURL(origin+'/sessions/'+sessionId);
    await expect.poll(()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('prodigy-journey-lesson')||'{}').wsUrl)).toBe(origin.replace('http','ws')+'/api/agent/socket'+query);
    await expect.poll(()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('prodigy-journey-lesson')||'{}').sessionId)).toBe(sessionId);
    await expect.poll(async()=>failures.length?failures:await page.locator('.tl-canvas').isVisible()).toBe(true);

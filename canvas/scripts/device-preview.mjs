@@ -95,7 +95,8 @@ async function guard(req,res,next){
   if(get&&(['/', '/login','/home','/home?garagePreview=1'].includes(path)||/^\/sessions\/[a-f0-9]{24}$/.test(path))){
     req.url='/index.html';return next();
   }
-  if(get&&(path==='/images/coach/coach-sprites.png'||/^\/(assets|images)\/[\w.-]+$/.test(path)||
+  if(get&&(path==='/manifest.webmanifest'||/^\/icons\/prodigy-(192|512)\.png$/.test(path)||
+    path==='/images/coach/coach-sprites.png'||/^\/(assets|images)\/[\w.-]+$/.test(path)||
     /^\/api\/models\/[\w-]+\/manifest\.json$/.test(path)||
     /^\/api\/content\/garage\/sprites\/[\w-]+\.png$/.test(path)))return next();
   const launchId=path.match(/^\/api\/agent\/device-sessions\/([\w-]+)$/)?.[1];

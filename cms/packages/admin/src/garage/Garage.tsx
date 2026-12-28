@@ -1,9 +1,9 @@
 import {questionRefs} from '../../../../lesson-questions.mjs';
 import { Link } from 'react-router-dom';
-import {tutorPreviewUrl} from './tutorPreview';
+import {tutorPreviewUrl,localGarage,canPreviewDevice} from './tutorPreview';
 import { useEffect, useState } from 'react';
 import './garage.css';
-import {DevicePreview,deviceOrigin,localGarage,type DeviceLink} from './DevicePreview';
+import {DevicePreview,deviceOrigin,type DeviceLink} from './DevicePreview';
 
 export type Kind = 'objectives' | 'progressions' | 'concepts' | 'nodes' | 'resources' | 'plans';
 export type Doc = { id: string; title: string; updatedAt?: string; [key: string]: any };
@@ -183,18 +183,21 @@ export default function Garage(props: EditorProps = {}) {
   const [device,setDevice]=useState<DeviceLink|null>(null);
   const [deviceWarning,setDeviceWarning]=useState(false);
   async function launch(tab:Window|null,id:string,acceptedWarnings?:PreviewWarning[]){
-    const response=tab
-      ? await request('/plans/'+id+'/preview-ticket','POST',{acceptedWarnings})
-      : await request('/plans/'+id+'/preview');
+    const path='/plans/'+encodeURIComponent(id);
+    const response=!tab && localGarage
+      ? await request(path+'/preview')
+      : await request(path+(tab?'/preview-ticket':'/device-ticket'),'POST',{acceptedWarnings});
     if(response.warnings?.length&&JSON.stringify(response.warnings)!==JSON.stringify(acceptedWarnings)){
       tab?.close();
       setDeviceWarning(!tab);
       setGaps(response.warnings);
       return;
     }
-    if(tab){
+    if(tab || !localGarage){
       if(!response.ticket)throw Error('Garage could not prepare this preview.');
-      tab.location.href=tutorPreviewUrl(response.ticket);
+      const url=tutorPreviewUrl(response.ticket);
+      if(tab)tab.location.href=url;
+      else setDevice({url,expiresAt:response.expiresAt});
     }else{
       const origin=await deviceOrigin(id,acceptedWarnings);
       setDevice({url:origin?tutorPreviewUrl(id,origin):''});
@@ -360,7 +363,7 @@ export default function Garage(props: EditorProps = {}) {
       {!workspace ? <div className="cg-empty"><h1>Connecting to your workspace</h1><button onClick={() => perform(async () => { await refresh(); })}>Retry</button></div> : !selection ? <div className="cg-empty"><span className="cg-eyebrow">A place to build learning</span><h1>Start with an idea.<br />Shape it into a lesson.</h1><p>Organise a progression, collect reusable resources, and write in Markdown or JSON. Preview as you go.</p><div><button className="cg-primary" onClick={() => beginCreate(workspace.objectives.length ? 'progressions' : 'objectives')}>{workspace.objectives.length ? 'Create a progression' : 'Create your first objective'}</button><button onClick={() => { setLibrary(true); beginCreate('resources'); }}>Create a resource</button></div></div> : <>
         {!props.embedded && <div className="cg-document-heading"><div><span className="cg-eyebrow">{selection.kind === 'resources' ? selection.doc.type : progression?.title || selection.kind}</span><h1>{selection.doc.title}</h1><small className="cg-muted">{dirty ? 'Unsaved changes' : selection.doc.updatedAt ? `Saved ${new Date(selection.doc.updatedAt).toLocaleString()}` : 'New document'}</small></div><div className="cg-toolbar"><button onClick={restoreDraft}>Recover draft</button><button disabled={busy || !dirty} className="cg-primary" onClick={()=>save()}>{busy ? 'Saving…' : 'Save'}</button></div></div>}
         {node && <div className="cg-tabs"><button className={selection.kind === 'nodes' ? 'active' : ''} onClick={() => open('nodes', node)}>Node</button>{concept && <button onClick={() => open('concepts', concept)}>Shared concept</button>}{node.phases.map((p: string) => <button key={p} className={selection.kind === 'plans' && selection.doc.phase === p ? 'active' : ''} onClick={() => openPlan(node, p)}>{phaseNames[p]}{workspace.plans.some(plan => plan.nodeId === node.id && plan.phase === p) ? '' : ' ＋'}</button>)}</div>}
-        <div className="cg-editor-bar"><div>{selection.kind === 'plans' ? ['markdown', 'outline', 'scratchpad', 'json'].map(f => <button className={field === f ? 'active' : ''} key={f} onClick={() => open(selection.kind, selection.doc, f)}>{({ markdown: 'Lesson', outline: 'Outline', scratchpad: 'Scratchpad', json: 'Settings / questions' } as any)[f]}</button>) : selection.kind === 'resources' && selection.doc.data?.markdown != null ? ['content', 'json'].map(f => <button key={f} className={field === f ? 'active' : ''} onClick={() => open(selection.kind, selection.doc, f)}>{f === 'content' ? 'Content' : 'Settings'}</button>) : <span>{field === 'json' ? 'JSON' : 'Markdown'}</span>}</div><div className="cg-editor-actions">{selection.kind==='plans'&&<button disabled={busy||selection.doc.phase==='getExamReady'} onClick={()=>save(true)}>Save &amp; try with tutor</button>}{localGarage&&selection.kind==='plans'&&<button disabled={busy||selection.doc.phase==='getExamReady'} onClick={()=>save('device')} title="Save and show a QR code for another device">Try on device</button>}{props.embedded && <><small className="cg-save-state" title={selection.doc.updatedAt}>{dirty ? 'Unsaved' : 'Saved'}</small><button onClick={restoreDraft} title="Restore unsaved browser draft">Recover draft</button><button disabled={busy || !dirty} className="cg-primary" onClick={()=>save()}>{busy ? 'Saving…' : 'Save'}</button></>}{['edit', 'split', 'preview'].map(v => <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div></div>
+        <div className="cg-editor-bar"><div>{selection.kind === 'plans' ? ['markdown', 'outline', 'scratchpad', 'json'].map(f => <button className={field === f ? 'active' : ''} key={f} onClick={() => open(selection.kind, selection.doc, f)}>{({ markdown: 'Lesson', outline: 'Outline', scratchpad: 'Scratchpad', json: 'Settings / questions' } as any)[f]}</button>) : selection.kind === 'resources' && selection.doc.data?.markdown != null ? ['content', 'json'].map(f => <button key={f} className={field === f ? 'active' : ''} onClick={() => open(selection.kind, selection.doc, f)}>{f === 'content' ? 'Content' : 'Settings'}</button>) : <span>{field === 'json' ? 'JSON' : 'Markdown'}</span>}</div><div className="cg-editor-actions">{selection.kind==='plans'&&<button disabled={busy||selection.doc.phase==='getExamReady'} onClick={()=>save(true)}>Save &amp; try with tutor</button>}{canPreviewDevice&&selection.kind==='plans'&&<button disabled={busy||selection.doc.phase==='getExamReady'} onClick={()=>save('device')} title="Save and show a QR code for another device">Try on device</button>}{props.embedded && <><small className="cg-save-state" title={selection.doc.updatedAt}>{dirty ? 'Unsaved' : 'Saved'}</small><button onClick={restoreDraft} title="Restore unsaved browser draft">Recover draft</button><button disabled={busy || !dirty} className="cg-primary" onClick={()=>save()}>{busy ? 'Saving…' : 'Save'}</button></>}{['edit', 'split', 'preview'].map(v => <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div></div>
         <div className={`cg-editor-area ${view}`}>{view !== 'preview' && <textarea aria-label="Document editor" spellCheck={field !== 'json'} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } if (e.key === 'Tab') { e.preventDefault(); const el = e.currentTarget; const start = el.selectionStart, end = el.selectionEnd; setDraft(draft.slice(0, start) + '  ' + draft.slice(end)); requestAnimationFrame(() => { el.selectionStart = el.selectionEnd = start + 2; }); } }} />}{view !== 'edit' && <article className="cg-preview">{preview()}</article>}</div>
         {(!props.embedded || field === 'json' || selection.kind === 'plans') && <footer className="cg-editor-footer"><div>{['nodes', 'concepts', 'plans'].includes(selection.kind) && <button disabled={!doc} onClick={() => { setPicker(true); setQuery(''); setFilter(''); }}>{selection.kind === 'plans' ? '＋ Select questions' : '＋ Link resource'}</button>}<button onClick={() => navigator.clipboard.writeText(selection.doc.id).then(() => setNotice('ID copied')).catch(() => setError('Clipboard unavailable. ID: ' + selection.doc.id))}>Copy ID</button><span className="cg-muted">{field === 'json' ? 'Edit fields directly · references use IDs' : 'Markdown · numbered steps match Prodigy plans'}</span></div><button className="cg-danger" disabled={busy} onClick={() => { if (window.confirm(`Delete “${selection.doc.title}”? This cannot be undone.`)) perform(async () => { await request(`/${selection.kind}/${selection.doc.id}`, 'DELETE'); setSelection(undefined); await refresh(); props.onDeleted?.(selection.kind); }); }}>Delete</button></footer>}
       </>}

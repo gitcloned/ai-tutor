@@ -315,22 +315,42 @@ async function previewJourney(id: string) {
     nodes:nodes.map(n=>({teacher:resolveTeachers(n,all.nodes,all.teachers).teacher,id:n.id,slug:n.slug,title:n.title,topic:n.parentId,order:n.order ?? 0,supportedPhases:n.phases ?? [],nextConcepts:[]})), plans};
 }
 garage.get('/plans/:id/preview', handle(async (req, res) => res.json(await previewJourney(req.params.id))));
-// Capability is restricted to a single saved-plan snapshot and redeemed once.
-garage.post('/plans/:id/preview-ticket', handle(async (req, res) => {
-  const snapshot = await previewJourney(req.params.id);
-  if(snapshot.warnings.length&&JSON.stringify(req.body?.acceptedWarnings)!==JSON.stringify(snapshot.warnings)){
-    return res.json({warnings:snapshot.warnings});
-  }
-  const ticket = randomBytes(32).toString('base64url');
-  const tickets = db().collection('garage_preview_tickets');
-  await tickets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-  await tickets.insertOne({ ticket, snapshot, expiresAt: new Date(Date.now() + 120000) });
-  res.json({ ticket });
-}));
+// Desktop previews consume a snapshot once. A device grant can fetch only
+// its saved plan, with a fresh warning check and a new test learner per scan.
+for (const device of [false,true]) {
+  const route=device?'/plans/:id/device-ticket':'/plans/:id/preview-ticket';
+  garage.post(route, handle(async (req, res) => {
+    res.set('Cache-Control','no-store');
+    const snapshot = await previewJourney(req.params.id);
+    if(snapshot.warnings.length && JSON.stringify(req.body?.acceptedWarnings)!==JSON.stringify(snapshot.warnings)){
+      return res.json({warnings:snapshot.warnings});
+    }
+    const ticket = (device?'qr.':'') + randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + (device?15:2)*60_000);
+    const tickets = db().collection('garage_preview_tickets');
+    await tickets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    const grant=device?{planId:req.params.id,warnings:snapshot.warnings}:{snapshot};
+    await tickets.insertOne({ticket,expiresAt,...grant});
+    res.json(device?{ticket,expiresAt}:{ticket});
+  }));
+}
 garage.post('/preview-tickets/redeem', handle(async (req, res) => {
-  if (typeof req.body.ticket !== 'string') return res.status(400).json({error:'Missing preview ticket.'});
-  const record = await db().collection('garage_preview_tickets').findOneAndDelete({ ticket: req.body.ticket, expiresAt: { $gt: new Date() } });
-  if (!record) return res.status(403).json({error:'Preview link expired or was already used. Save and try again from Garage.'});
+  res.set('Cache-Control','no-store');
+  const ticket=req.body?.ticket;
+  if(typeof ticket!=='string')return res.status(400).json({error:'Missing preview ticket.'});
+  const tickets=db().collection('garage_preview_tickets');
+  const active={ticket,expiresAt:{$gt:new Date()}};
+  if(ticket.startsWith('qr.')){
+    const grant=await tickets.findOne(active);
+    if(!grant)return res.status(403).json({error:'QR code expired. Create a new QR code in Garage.'});
+    const snapshot=await previewJourney(grant.planId);
+    if(snapshot.warnings.length && JSON.stringify(snapshot.warnings)!==JSON.stringify(grant.warnings)){
+      return res.status(409).json({error:'The lesson has new warnings. Review them in Garage using Try on device.'});
+    }
+    return res.json(snapshot);
+  }
+  const record=await tickets.findOneAndDelete(active);
+  if(!record)return res.status(403).json({error:'Preview link expired or was already used. Save and try again from Garage.'});
   res.json(record.snapshot);
 }));
 

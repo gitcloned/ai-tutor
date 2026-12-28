@@ -5,6 +5,10 @@ const studentSchema = new Schema({
   name:             { type: String, required: true },
   age:              { type: Number },
   grade:            { type: String },
+  learningRoute: {type:[{
+    _id:false, objectiveId:String,objective:String,progressionId:String,subjectId:String,topicId:String,
+    assessmentId:String,previousTopicId:String,nextTopicId:String,grade:Number,title:String
+  }],default:undefined},
   encryptedCode:    { type: String },
   hashedCode:       { type: String, required: true },
   createdByUserId:  { type: String, required: true },

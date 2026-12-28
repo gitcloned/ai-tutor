@@ -1,3 +1,4 @@
+import {objectiveRoute,type Objective} from './objectives.js';
 import express from 'express';
 import {issueToken,identityForToken,revokeToken} from './auth-session.js';
 import {encryptCode,decryptCode} from './code-vault.js';
@@ -8,7 +9,7 @@ import { User }       from './models/user.js';
 import { Classroom }  from './models/classroom.js';
 import { Enrollment }      from './models/enrollment.js';
 import { ClassAssignment } from './models/class-assignment.js';
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 
 // Verify Google sign-in with Firebase; initialize lazily.
 let firebaseAdmin: typeof import('firebase-admin') | null = null;
@@ -61,6 +62,11 @@ app.use((_req, res, next) => {
 
 app.options('*', (_req, res) => { res.sendStatus(204); });
 
+app.get('/health', (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
+});
+
 // Browser identities are backed by expiring, opaque login tokens.
 app.use(async(req,res,next)=>{
   if(req.path==='/health'||req.path.startsWith('/auth/')||req.path==='/students/all'||req.path.startsWith('/admin/')||(req.method==='DELETE'&&req.path.startsWith('/students/')))return next();
@@ -70,7 +76,8 @@ app.use(async(req,res,next)=>{
     if(!auth||!auth.subjectId)return res.status(401).json({error:'Please sign in again.'});
     res.locals.auth=auth;
     if(auth.kind==='student'){
-      if(!['/me','/concepts','/classrooms','/classrooms/join'].includes(req.path))return res.status(403).json({error:'This page is for a parent or teacher.'});
+      const classTopics=req.method==='GET'&&/^\/students\/[a-f0-9]{24}\/classes\/[a-f0-9]{24}\/topics$/.test(req.path);
+      if(!classTopics&&!['/me','/concepts','/classrooms','/classrooms/join'].includes(req.path))return res.status(403).json({error:'This page is for a parent or teacher.'});
       req.query.studentId=auth.subjectId;req.body={...req.body,studentId:auth.subjectId};
       if(req.method!=='GET'&&req.path!=='/classrooms/join')return res.status(403).json({error:'Not allowed.'});
     }else{
@@ -198,35 +205,31 @@ app.post('/students', wrap(async (req, res) => {
   };
   if (!name) return res.status(400).json({ error: 'name is required' });
 
-  // Idempotency: if key supplied, return existing student if one was already created with this key
-  // We store the idempotency key in the student doc to detect retries
-  if (idempotencyKey) {
-    const existing = await Student.findOne({ idempotencyKey, createdByUserId: user.id }).lean();
-    if (existing) {
-      // Return partial result — also ensure personal class and code are returned
-      const pClass = setupContext === 'parent'
-        ? await Classroom.findOne({ personalStudentId: existing.id, kind: 'personal' }).lean()
-        : null;
-      return res.json({
-        studentId: existing.id,
-        name: existing.name,
-        grade: existing.grade,
-        code: decryptCode(existing.encryptedCode),
-        personalClassId: (pClass as any)?.id ?? null,
-        resumed: true,
-      });
-    }
+  // Persist the resolved route so retries and assignment repairs use the same entry.
+  const existing = idempotencyKey
+    ? await Student.findOne({idempotencyKey,createdByUserId:user.id}).lean() : null;
+  const {objectiveId}=req.body;
+  let route=existing?.learningRoute as ReturnType<typeof objectiveRoute>|undefined;
+  if(!existing&&objectiveId!==undefined){
+    if(setupContext!=='parent'||typeof objectiveId!=='string'||typeof grade!=='string')
+      return res.status(400).json({error:'Choose a grade and learning objective.'});
+    const response=await fetch(CMS_URL+'/garage/learning-objectives',{signal:AbortSignal.timeout(8000)});
+    if(!response.ok)return res.status(503).json({error:'Learning objectives are unavailable. Please try again.'});
+    const objective=(await response.json() as Objective[]).find(o=>o.id===objectiveId);
+    route=objective?objectiveRoute(objective,grade):[];
+    if(!route.length)return res.status(400).json({error:'Choose a supported grade and objective.'});
   }
-
-  const code       = generateCode();
-  const hashedCode = await hashCode(code);
-
-  const studentData: Record<string, unknown> = {
-    name, age, grade, hashedCode, encryptedCode: encryptCode(code), createdByUserId: user.id,
-  };
-  if (idempotencyKey) studentData['idempotencyKey'] = idempotencyKey;
-
-  const student = await Student.create(studentData);
+  if(existing&&!route?.length){
+    const personal=await Classroom.findOne({personalStudentId:existing.id,kind:'personal'}).lean();
+    return res.json({studentId:existing.id,name:existing.name,grade:existing.grade,
+      code:decryptCode(existing.encryptedCode),personalClassId:personal?.id??null,resumed:true});
+  }
+  const code=existing?decryptCode(existing.encryptedCode):generateCode();
+  if(!code)return res.status(409).json({error:"This profile needs a new access code."});
+  const student=existing??await Student.create({
+    name,age,grade,hashedCode:await hashCode(code),encryptedCode:encryptCode(code),
+    createdByUserId:user.id,idempotencyKey,learningRoute:route
+  });
 
   let personalClassId: string | null = null;
   let setupStatus: 'ready' | 'partial' = 'ready';
@@ -234,7 +237,7 @@ app.post('/students', wrap(async (req, res) => {
   // Parent setup: create personal class and sync LP
   if (setupContext === 'parent') {
     try {
-      const pClass = await Classroom.create({
+      const pClass = await Classroom.findOne({kind:'personal',personalStudentId:student.id}) ?? await Classroom.create({
         name:              `${student.name}'s Class`,
         ownerUserId:       user.id,
         kind:              'personal',
@@ -243,10 +246,10 @@ app.post('/students', wrap(async (req, res) => {
       });
       personalClassId = pClass.id;
 
-      await Enrollment.create({ classroomId: pClass.id, studentId: student.id });
+      await Enrollment.updateOne({ classroomId:pClass.id,studentId:student.id },{$setOnInsert:{joinedAt:new Date()}},{upsert:true});
 
       // Use provided topics (selected from Garage in the topic picker)
-      const selectedTopics = Array.isArray(topics) ? topics : [];
+      const selectedTopics = route ?? (Array.isArray(topics) ? topics.map(({subjectId,topicId})=>({subjectId,topicId})) : []);
 
       if (selectedTopics.length > 0) {
         for (const t of selectedTopics) {
@@ -269,7 +272,8 @@ app.post('/students', wrap(async (req, res) => {
     }
   }
 
-  return res.status(201).json({
+  return res.status(existing?200:201).json({
+    ...(existing?{resumed:true}:{}),
     studentId: student.id,
     name: student.name,
     grade: student.grade,
@@ -454,7 +458,8 @@ app.post('/students/:id/resync', wrap(async (req, res) => {
       continue;
     }
     try {
-      await lpSyncClassAssignments(student.id, enrollment.classroomId, payload, revision);
+      const personal=student.learningRoute?.length&&await Classroom.exists({id:enrollment.classroomId,personalStudentId:student.id,kind:'personal'});
+      await lpSyncClassAssignments(student.id,enrollment.classroomId,personal?student.learningRoute as ReturnType<typeof objectiveRoute>:payload,revision);
       results.push({ classroomId: enrollment.classroomId, status: 'ok' });
     } catch (err: any) {
       results.push({ classroomId: enrollment.classroomId, status: 'error', error: err.message });

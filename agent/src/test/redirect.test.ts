@@ -27,7 +27,7 @@ import { update_step } from '../tools/plan.js';
 // ── Mock API clients ──────────────────────────────────────────────────────────
 
 vi.mock('../api.js', () => ({
-  lp:  { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
+  lp:  { evaluateAssessment:vi.fn(async()=>{}), get: vi.fn(), post: vi.fn(), patch: vi.fn() },
   cms: { get: vi.fn() },
 }));
 
@@ -88,6 +88,21 @@ describe('prereq redirect — triggered by update_step when next step is teach-t
       return { probe, ctx };
     }
 
+    it('saves a diagnosis without opening an unfinished teaching plan',async()=>{
+      const {probe,ctx}=setup();
+      ctx.concept={...ctx.concept,entryAssessment:true,topic:'entry-topic'};
+      ctx.journeyNode.state='assessing';
+      vi.mocked(lp.get).mockResolvedValueOnce([]);
+      vi.mocked(cms.get).mockResolvedValueOnce({...CONCEPT_ORDERED_PAIRS,garagePlans:[]});
+      vi.mocked(lp.post).mockResolvedValueOnce(makeNode({state:'needs_learning'}));
+      const result=await update_step.run({id:probe.id,outcome:'fail'},ctx);
+      expect(result).toMatchObject({ok:true,allDone:true});
+      expect(lp.post).toHaveBeenCalledWith('/journey-nodes',expect.objectContaining({state:'needs_learning',conceptId:CONCEPT_ORDERED_PAIRS.id}));
+      expect(ctx.journeyNode.preReqToLearn).toBe(CONCEPT_ORDERED_PAIRS.id);
+      expect(ctx.session.status).toBe('completed');
+      expect(lp.evaluateAssessment).toHaveBeenCalledOnce();
+    });
+
     it('stops a Garage preview on a missing Learn plan without advancing the journey',async()=>{
       const {probe,ctx}=setup();
       vi.mocked(lp.get).mockResolvedValueOnce([]);
@@ -138,7 +153,7 @@ describe('prereq redirect — triggered by update_step when next step is teach-t
       vi.mocked(lp.patch).mockResolvedValue({});
       vi.mocked(cms.get).mockResolvedValueOnce(CONCEPT_ORDERED_PAIRS);
       const result=await update_step.run({id:probe.id,outcome:'fail',observation},ctx) as any;
-      expect(lp.post).toHaveBeenCalledWith('/sessions',expect.objectContaining({observationToStartWith:observation}));
+      expect(lp.post).toHaveBeenCalledWith('/sessions',expect.objectContaining({status:'started',observationToStartWith:observation}));
       expect(ctx.session.observationToStartWith).toBe(observation);
       expect(result.action).toEqual({type:'send-ok'});
       vi.mocked(lp.post).mockReset();

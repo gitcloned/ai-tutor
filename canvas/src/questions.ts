@@ -172,9 +172,25 @@ export class Questions {
     const targets=mark?this.targets(step,block.attrs.target?.trim()||undefined):[];
     const meta={author:'tutor',kind:'annotate',stepId:step.id,questionId:step.meta.questionId??'',mark:mark??'',target:block.attrs.target??''};
     const previous=this.editor.getCurrentPageShapes().filter(s=>s.meta.stepId===step.id&&s.type==='text');
-    const noteY=previous.length?Math.max(...previous.map(s=>s.y+this.editor.getShapeGeometry(s).bounds.h))+24:step.y;
-    const noteX=step.x+NOTE_X-PADDING;
-    if(note)this.editor.createShape({id:createShapeId(),type:'text',parentId:step.parentId,x:noteX,y:noteY,meta,props:{richText:toRichText(note),...textStyle('ask'),autoSize:false,w:NOTE_WIDTH}});
+    if(note){
+      const phone=this.editor.getViewportScreenBounds().w<=600;
+      const noteId=createShapeId();
+      const x=phone?step.x:step.x+NOTE_X-PADDING;
+      const y=phone?step.y+this.editor.getShapeGeometry(step).bounds.maxY+18:
+        previous.length?Math.max(...previous.map(s=>s.y+this.editor.getShapeGeometry(s).bounds.h))+24:step.y;
+      const style=textStyle('ask');
+      this.editor.createShape({id:noteId,type:'text',parentId:step.parentId,x,y,meta,
+        props:{richText:toRichText(note),...style,size:phone?'m':style.size,autoSize:false,w:phone?step.props.w:NOTE_WIDTH}});
+      if(phone){
+        // Work in page coordinates so late notes also avoid student ink outside the frame.
+        const box=this.editor.getShapePageBounds(noteId)!;
+        const obstacles=this.editor.getCurrentPageShapes()
+          .filter(s=>s.id!==noteId&&s.type!=='frame'&&s.type!=='group')
+          .map(s=>this.editor.getShapePageBounds(s.id)).filter((b):b is Box=>!!b);
+        const placed=resolvePlacement({},box.w,box.h,box,obstacles);
+        if(placed.y!==box.y)this.editor.updateShape({id:noteId,type:'text',y:y+placed.y-box.y});
+      }
+    }
     if(mark){
       for(const box of targets){
         const w=box.w+16,h=box.h+16;
@@ -188,9 +204,16 @@ export class Questions {
     this.resize(step.id);return step.id;
   }
   rowBounds(id:TLShapeId){
-    const shape=this.editor.getShape(id);if(!shape||typeof shape.meta.questionStep!=='number')return null;
+    const shape=this.editor.getShape(id);
+    const phone=this.editor.getViewportScreenBounds().w<=600;
+    if(!shape||(typeof shape.meta.questionStep!=='number'&&!(phone&&shape.meta.kind==='write')))return null;
     const shapes=this.editor.getCurrentPageShapes().filter(s=>s.id===id||s.meta.stepId===id);
     const boxes=shapes.map(s=>this.editor.getShapePageBounds(s.id)).filter((b):b is Box=>!!b);
-    return boxes.length?union(boxes):null;
+    if(!boxes.length)return null;
+    const row=union(boxes);
+    // Marks can extend into the phone's side margins. Keep the original
+    // writing width as the zoom reference even when a circle adds padding.
+    const step=phone&&this.editor.getShapePageBounds(id);
+    return step?new Box(step.x,step.y,step.w,row.maxY-step.y):row;
   }
 }

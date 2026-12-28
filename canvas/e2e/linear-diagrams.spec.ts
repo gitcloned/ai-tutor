@@ -48,7 +48,8 @@ test('Studio supports staged plotting, case answers and exploring k',async({page
  await expect(card).toContainText('One solution');
 });
 
-test('lesson Canvas sends a structured intersection answer and keeps the solution',async({page})=>{
+for(const width of [1440,390])test('lesson Canvas sends a structured intersection answer and keeps the solution at '+width,async({page})=>{
+ await page.setViewportSize({width,height:width===390?844:1000});
  if(process.env.LINEAR_DIST){
   const root=resolve(process.env.LINEAR_DIST);
   await page.route('**/*',r=>{
@@ -76,6 +77,10 @@ test('lesson Canvas sends a structured intersection answer and keeps the solutio
  const card=page.locator('.linear-graph');
  await expect(card).toContainText('Mark the intersection');
  await expect(card.getByText('No intersection')).toBeEnabled();
+ if(width===390){
+   await expect(card).toBeInViewport();
+   expect((await card.boundingBox())!.width).toBeGreaterThan(290);
+ }
  await mark(page,2,2);
  await expect.poll(()=>messages.find(m=>m.activity)?.activity).toMatchObject({type:'graph-intersection',activityId:'pair',correct:true,x:2,y:2});
  show('reveal-solution');

@@ -1,5 +1,6 @@
 import type {Editor, TLRecord, TLPageId, TLShapeId} from 'tldraw';
 import {request} from './journey/api';
+import {focusPhoneWork,focusStem} from './questionCamera';
 import {activityCamera} from './layout';
 
 export type LessonBinding={garageJourney?:boolean;test?:{conceptId:string;stage:string};sessionId:string;studentId:string;notebookId?:string;resumed?:boolean;completed?:boolean;topicId?:string;wsUrl:string};
@@ -51,8 +52,13 @@ export function focusNotebookEnd(editor:Editor):TLShapeId|null {
   if(!target)return null;
   const bounds=editor.getShapePageBounds(target.id);if(!bounds)return null;
   const screen=editor.getViewportScreenBounds();
-  const toolbar=editor.getContainer().closest('.app')?.querySelector('.toolbar')?.getBoundingClientRect();
-  const left=Math.max(24,toolbar?toolbar.right-screen.x+24:100);
+  if(screen.w<=600&&!models.length&&target.type==='text'&&focusPhoneWork(editor,bounds))return target.id;
+  if(screen.w<=600&&target.type==='practice-question'&&!models.length){
+    focusStem(editor,target.id);
+    return target.id;
+  }
+  const toolbar=screen.w<=600?undefined:editor.getContainer().closest('.app')?.querySelector('.toolbar')?.getBoundingClientRect();
+  const left=Math.max(24,toolbar?toolbar.right-screen.x+24:screen.w<=600?16:100);
   const area={x:left,y:40,w:Math.max(100,screen.w-left-32),h:Math.max(100,screen.h-240)};
   const model=models[0];
   let content={x:bounds.x,y:bounds.y,w:bounds.w,h:bounds.h};

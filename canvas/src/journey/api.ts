@@ -21,10 +21,10 @@ export function rememberIdentity(identity:Identity|null,remember=false){
   localStorage.removeItem(identityKey);sessionStorage.removeItem(identityKey);
   if(identity)(remember?localStorage:sessionStorage).setItem(identityKey,JSON.stringify(identity));
 }
-export const devicePreview=import.meta.env.DEV && (location.hostname.endsWith('.trycloudflare.com')||location.port==='32008');
+export const devicePreview=import.meta.env.MODE==='device';
 type Service='erp'|'agent'|'cms'|'learning';
 function apiBase(service:Service){
-  if(devicePreview&&service==='agent')return location.origin+'/api/agent';
+  if(devicePreview)return location.origin+'/api/'+service;
   const configured={erp:import.meta.env.VITE_ERP_API_URL,agent:import.meta.env.VITE_AGENT_API_URL,cms:import.meta.env.VITE_CMS_API_URL,learning:import.meta.env.VITE_LEARNING_API_URL}[service];
   if(configured)return configured.replace(/\/$/,'');
   if(location.protocol==='https:')throw new Error('This service is not connected yet. Please try again once setup is complete.');
@@ -66,7 +66,7 @@ export async function request<T>(path:string,body?:unknown,service:Service='erp'
     throw error;
   }finally{clearTimeout(timer);}
 }
-type DemoData={students:(Student&{userId:string;code:string})[];adults:Adult[];classes:(Classroom&{code:string})[];enrollments:{studentId:string;classroomId:string}[]};
+type DemoData={students:(Student&{objectiveId?:string;userId:string;code:string})[];adults:Adult[];classes:(Classroom&{code:string})[];enrollments:{studentId:string;classroomId:string}[]};
 const concepts:Concept[]=[
   {id:'2-variable-linear-equations-graphs',title:'Two-variable linear equations',description:'Explore how an equation becomes a line. Plot points and find the pattern.'},
   {id:'graphing-solutions-to-2-variable-linear-equations-1',title:'Graphing solutions',description:'Connect equations, coordinate pairs, and the points on a graph.'},
@@ -81,11 +81,23 @@ function demoRequest(path:string,body:any):unknown{
   const data=demoData(),url=new URL(path,'http://preview'),p=url.pathname,q=url.searchParams;
   const save=()=>localStorage.setItem(demoKey,JSON.stringify(data));
   const curriculum=[{subjectId:'mathematics',title:'Mathematics',strands:[{id:'algebra',title:'Algebra',units:[{id:'equations',title:'Equations and graphs',topics:concepts.map((c,i)=>({id:c.id,title:c.title,recommended:i<2,recommendedGrades:[7],concepts:[c]}))}]}]},{subjectId:'science',title:'Science',strands:[{id:'living',title:'Living things',units:[{id:'plants',title:'Plants',topics:[{id:'plant-growth',title:'How plants grow',recommended:false,recommendedGrades:[6],concepts:[]}]}]}]}];
+  if(p==='/garage/assignable')return curriculum.map(s=>({id:s.subjectId,title:s.title,
+    nodes:s.strands.flatMap(st=>st.units.flatMap(u=>u.topics.map((c,order)=>({id:c.id,title:c.title,order,parentId:null,kind:'concept',phases:['learn'],path:[st.title,u.title],topicId:c.id,subjectId:s.subjectId}))))}));
+  if(p==='/garage/learning-objectives')return [{id:'demo-board',title:'Board',subject:'Mathematics',topics:[{grade:9,title:'Linear Equations in Two Variables'},{grade:10,title:'Pair of Linear Equations in Two Variables'}]}];
   if(p==='/curriculum')return curriculum;
   if(p.endsWith('/home')){
     const studentId=p.split('/')[2];
+    const child=data.students.find(s=>s.studentId===studentId);
+    if(child?.objectiveId==='demo-board'){
+      const pair=Number(child.grade.split(' ')[1])>=10;
+      const stops=(pair?['Form a pair of equations','Solve by substitution']:['Write an equation','Find ordered pairs','Plot the line']).map((title,i)=>({conceptId:'sample-'+i,title,complete:false}));
+      return {subjects:[{subjectId:'mathematics',title:'Mathematics',topics:[{topicId:'sample-board',title:pair?'Pair of Linear Equations in Two Variables':'Linear Equations in Two Variables',assessmentId:'sample-0',firstConceptId:'sample-0',status:'not_started',stops}]}],continueWith:null};
+    }
     const assigned=data.classes.filter(c=>data.enrollments.some(e=>e.studentId===studentId&&e.classroomId===c.id)).flatMap(c=>c.topics??concepts.slice(0,2).map(t=>({subjectId:'mathematics',topicId:t.id})));
-    return {subjects:curriculum.map(s=>({subjectId:s.subjectId,title:s.title,topics:s.strands.flatMap(st=>st.units.flatMap(u=>u.topics.filter(t=>assigned.some(a=>a.subjectId===s.subjectId&&a.topicId===t.id)).map(t=>({topicId:t.id,title:t.title,strandTitle:st.title,unitTitle:u.title,status:'not_started'}))))})).filter(s=>s.topics.length),continueWith:null};
+    return {subjects:curriculum.map(s=>({subjectId:s.subjectId,title:s.title,topics:s.strands.flatMap(st=>st.units.flatMap(u=>u.topics.filter(t=>assigned.some(a=>a.subjectId===s.subjectId&&a.topicId===t.id)).map(t=>({topicId:t.id,title:t.title,strandTitle:st.title,unitTitle:u.title,status:'not_started',
+      stops:t.id==='2-variable-linear-equations-graphs'
+        ? ['Write an equation','Find ordered pairs','Plot the line'].map((title,i)=>({conceptId:'sample-'+i,title,complete:false}))
+        : t.concepts.map(c=>({conceptId:c.id,title:c.title,complete:false}))}))))})).filter(s=>s.topics.length),continueWith:null};
   }
   if(p.endsWith('/topics')&&!body){const c=data.classes.find(c=>c.id===p.split('/')[p.startsWith('/students/')?4:2]);return {topics:c?.topics??concepts.slice(0,2).map(t=>({subjectId:'mathematics',topicId:t.id}))};}
   if(p.endsWith('/topics')&&body){const c=data.classes.find(c=>c.id===p.split('/')[2]);if(c)c.topics=body.topics;save();return {status:'ready'};}

@@ -181,7 +181,10 @@ export async function createSession(
     ...(observationToStartWith ? { observationToStartWith } : {}),
     ...(originTopicId         ? { originTopicId }          : {}),
     studentId, conceptId, journeyNodeId,
-    status: 'initialised', conceptStateAtStart: state, conceptStateAtEnd: null,
+    // A live handoff is already in progress. Resume it even if the connection
+    // drops before the destination teacher produces the first response.
+    status: observationToStartWith ? 'started' : 'initialised',
+    conceptStateAtStart: state, conceptStateAtEnd: null,
     teachingPlan: { content: '', createdAt: now, updatedAt: now },
     planHistory: [],
     history: [], memory: [], createdAt: now, endedAt: null,

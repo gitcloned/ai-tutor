@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prodigy · Phone view</title>
+<style>
+body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#e8e7df}
+iframe{width:min(390px,100vw);height:min(844px,100dvh);border:0;background:#fffbf2;box-shadow:0 14px 60px #17253c20}
+@media(max-width:600px){iframe{width:100vw;height:100dvh}}
+</style>
+</head>
+<body><iframe title="Prodigy student app" allow="camera; microphone; screen-wake-lock"></iframe>
+<script>
+ const preview = new URLSearchParams(location.search).get('preview') === '1';
+ document.querySelector('iframe').src = preview ? '/login?preview=1' : '/login';
+</script>
+</body>
+</html>

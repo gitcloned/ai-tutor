@@ -1,3 +1,4 @@
+import type {Route} from './models/learning-journey-topic.js';
 import {registerAssessments} from './assessment/routes.js';
 import {Evaluations} from './assessment/store.js';
 import express from 'express';
@@ -7,7 +8,7 @@ import { fileURLToPath } from 'url';
 import { connectDb } from './db.js';
 import { LearningJourney, LearningJourneyNode, LearningJourneyTopic, Session, Memory } from './models/index.js';
 import {
-  selectNextConcept,
+  selectNextConcept, nextStateFor,
   sessionActivity, withSessionActivity, resumableSession,
   isTerminalForConcept,
   type ConceptSummary,
@@ -130,7 +131,7 @@ app.put('/students/:studentId/class-assignments/:classId', wrap(async (req, res)
   }
 
   // Validate all topic→subject memberships via CMS
-  const validatedAssignments: Array<{ subjectId: string; topicId: string }> = [];
+  const validatedAssignments: Array<{ subjectId: string; topicId: string } & Partial<Route>> = [];
   for (const a of assignments) {
     if (typeof a.subjectId !== 'string' || typeof a.topicId !== 'string') continue;
     try {
@@ -190,6 +191,13 @@ app.put('/students/:studentId/class-assignments/:classId', wrap(async (req, res)
         );
         updated++;
       }
+      const a=validatedAssignments.find(item=>item.topicId===topicId);
+      if(a?.objectiveId && a.assessmentId && a.progressionId && a.grade && a.objective){
+        const {objectiveId,objective,assessmentId,progressionId,grade,previousTopicId,nextTopicId}=a;
+        const route:Route={classId,objectiveId,objective,assessmentId,progressionId,grade,previousTopicId,nextTopicId};
+        await LearningJourneyTopic.updateOne({journeyId:journey.id,topicId},{$set:{route}});
+        await LearningJourney.updateOne({id:journey.id},{$set:{objective}});
+      }
     }
   }
 
@@ -244,12 +252,13 @@ async function verifyStudentAccess(req: express.Request, studentId: string): Pro
 
 // ── CMS helpers ────────────────────────────────────────────────────────────────
 
-async function cmsGetConcepts(topicId: string): Promise<ConceptSummary[]> {
+async function cmsGetConcepts(topicId: string): Promise<(ConceptSummary & {title:string})[]> {
   const r = await fetch(`${CMS_URL_LP}/garage/topics/${encodeURIComponent(topicId)}/concepts`, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`CMS concepts for topic '${topicId}' → ${r.status}`);
   const docs: any[] = await r.json();
   return docs.map((d: any) => ({
     id:              d.id,
+    title:           d.title ?? "",
     order:           d.order ?? 0,
     supportedPhases: Array.isArray(d.supportedPhases) ? d.supportedPhases : [],
     tieBreakId:      d.id,
@@ -265,11 +274,32 @@ async function cmsGetTopicTitle(topicId: string): Promise<string> {
   } catch { return topicId; }
 }
 
-async function resolveTopicContinuation(topicId:string, nodes:any[], sessions:any[]) {
+function chooseConcept(topicId:string,concepts:ConceptSummary[],nodes:NodeSummary[],assessmentId?:string):NextLearningResult{
+  const byId=new Map(nodes.map(n=>[n.conceptId,n]));
+  const result=selectNextConcept(topicId,concepts,byId,nodes);
+  if(!assessmentId||result.status!=='continue'||result.state!=='not_assessed')return result;
+  // Keep active lessons, diagnoses and detours. Only change the fresh concept fallback.
+  const fresh=concepts.filter(c=>(byId.get(c.id)?.state??'not_assessed')==='not_assessed');
+  const entry=fresh.find(c=>c.id===assessmentId&&c.supportedPhases.includes('assess'));
+  if(fresh.length===concepts.length&&!entry)return {status:'unavailable',reason:'The first assessment is being prepared.'};
+  const first=entry??fresh[0];
+  return first&&!result.isPrereqHop?{...result,conceptId:first.id}:result;
+}
+
+async function resolveTopicContinuation(topicId:string, nodes:any[], sessions:any[],assessmentId?:string) {
   const concepts=await cmsGetConcepts(topicId);
   const enriched=withSessionActivity(nodes,sessions);
-  const result=selectNextConcept(topicId,concepts,new Map(enriched.map(n=>[n.conceptId,n])),enriched);
+  const result=chooseConcept(topicId,concepts,enriched,assessmentId);
   if(result.status!=='continue')return result;
+  if(assessmentId){
+    const target=await cmsGetRaw('/garage/concepts/'+encodeURIComponent(result.conceptId));
+    const state=['clarity','mastered'].includes(result.state)?nextStateFor(result.state,target.supportedPhases):result.state;
+    const phase=state==='assessing'||(state==='not_assessed'&&target.supportedPhases.includes('assess'))?'assess':
+      state==='not_assessed'||state==='needs_learning'||state==='learning'?'learn':
+      state==='mastering'?'master':'getExamReady';
+    if(!target.garagePlans?.some((p:{phase:string})=>p.phase===phase))
+      return {status:'unavailable' as const,reason:'Your progress is saved. The next lesson on “'+target.title+'” is being prepared.'};
+  }
   const node=enriched.find(n=>n.conceptId===result.conceptId);
   return {status:'continue' as const,topicId,conceptId:result.conceptId,state:result.state,resumeSessionId:node?resumableSession(sessions,node)?.id??null:null};
 }
@@ -299,27 +329,21 @@ app.get('/students/:studentId/home', wrap(async (req, res) => {
 
   // Load all nodes and journey topics in one pass
   const allNodes: any[] = await LearningJourneyNode.find({ journeyId: { $in: journeyIds } }).lean();
-  const allNodesByConceptId = new Map<string, any>(allNodes.map(n => [n.conceptId, n]));
-  const allNodeSummaries: NodeSummary[] = allNodes.map(n => ({
-    conceptId:     n.conceptId,
-    topicId:       n.topicId ?? null,
-    state:         n.state,
-    lastActivity:  n.lastActivity ?? null,
-    cameFrom:      n.cameFrom ?? null,
-    preReqToLearn: n.preReqToLearn ?? null,
-  }));
-
   // For each journey, load assigned topics and compute status
-  const subjects = await Promise.all(
+  const groups = await Promise.all(
     journeys.map(async (journey: any) => {
+      const allNodesByConceptId=new Map(allNodes.filter(n=>n.journeyId===journey.id).map(n=>[n.conceptId,n]));
       const jTopics: any[] = await LearningJourneyTopic.find({ journeyId: journey.id }).sort({ assignedAt: 1 }).lean();
       // Only show topics with at least one source class
       const activeTopics = jTopics.filter((jt: any) => jt.sourceClassIds.length > 0);
 
       const topicsWithStatus = await Promise.all(
         activeTopics.map(async (jt: any) => {
+          const route:Route|undefined=jt.sourceClassIds.includes(jt.route?.classId)?jt.route:undefined;
           let status: 'not_started' | 'in_progress' | 'completed' | 'unavailable' = 'not_started';
           let conceptCount = 0;
+          let firstConceptId:string|undefined;
+          let stops: {conceptId:string;title:string;complete:boolean}[] = [];
           try {
             const concepts = await cmsGetConcepts(jt.topicId);
             conceptCount = concepts.length;
@@ -335,9 +359,17 @@ app.get('/students/:studentId/home', wrap(async (req, res) => {
                     lastActivity: n.lastActivity, cameFrom: n.cameFrom, preReqToLearn: n.preReqToLearn,
                   }])
               );
-              const allDone = concepts.every(c => isTerminalForConcept(nodeMap.get(c.id)?.state, c.supportedPhases));
+              stops = [...concepts].sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id)).map(c=>({
+                conceptId:c.id, title:c.title, complete:isTerminalForConcept(nodeMap.get(c.id)?.state,c.supportedPhases),
+              }));
+              const allDone = stops.every(stop=>stop.complete);
               const anyStarted = concepts.some(c => nodeMap.has(c.id) && nodeMap.get(c.id)!.state !== 'not_assessed');
               status = allDone ? 'completed' : anyStarted ? 'in_progress' : 'not_started';
+              if(status==='not_started'){
+                const first=chooseConcept(jt.topicId,concepts,[...nodeMap.values()],route?.assessmentId);
+                if(first.status==='continue')firstConceptId=first.conceptId;
+                else if(first.status==='unavailable')status='unavailable';
+              }
             }
           } catch {
             status = 'unavailable';
@@ -348,6 +380,8 @@ app.get('/students/:studentId/home', wrap(async (req, res) => {
             assignedAt:     jt.assignedAt,
             status,
             conceptCount,
+            stops,
+            firstConceptId,assessmentId:route?.assessmentId,previousTopicId:route?.previousTopicId,grade:route?.grade,
           };
         })
       );
@@ -360,10 +394,16 @@ app.get('/students/:studentId/home', wrap(async (req, res) => {
     })
   );
 
+  const completed=new Set(groups.flatMap(g=>g.topics.filter(t=>t.status==='completed').map(t=>t.topicId)));
+  const subjects=groups.map(g=>({...g,topics:g.topics.filter(t=>!t.previousTopicId||completed.has(t.previousTopicId)||t.sourceClassIds.length>1)}))
+    .filter(g=>g.topics.length);
+  const activeGrade=subjects.findIndex(g=>g.topics.some(t=>t.previousTopicId&&completed.has(t.previousTopicId)&&t.status!=='completed'));
+  if(activeGrade>0)subjects.unshift(...subjects.splice(activeGrade,1));
+
   // Rank previously visited assigned topics by actual conversation activity.
   // Missing node timestamps must not hide unfinished sessions.
   const sessions:any[]=await Session.find({studentId}).lean();
-  const ranked: {topicId:string;journeyId:string;activity:number}[]=[];
+  const ranked: {topicId:string;journeyId:string;activity:number;assessmentId?:string}[]=[];
   for(const subject of subjects){
     for(const topic of subject.topics.filter(t=>t.status==='in_progress')){
       const journeyNodes=allNodes.filter(n=>n.journeyId===subject.journeyId);
@@ -371,13 +411,13 @@ app.get('/students/:studentId/home', wrap(async (req, res) => {
       const ids=new Set(concepts.map(c=>c.id));
       const enriched=withSessionActivity(journeyNodes,sessions);
       const activity=Math.max(0,...enriched.filter(n=>ids.has(n.conceptId)).map(n=>new Date(n.lastActivity??0).getTime()),...sessions.filter(s=>s.originTopicId===topic.topicId&&journeyNodes.some(n=>n.id===s.journeyNodeId)).map(sessionActivity));
-      if(activity>0)ranked.push({topicId:topic.topicId,journeyId:subject.journeyId,activity});
+      if(activity>0)ranked.push({topicId:topic.topicId,journeyId:subject.journeyId,activity,assessmentId:topic.assessmentId});
     }
   }
   ranked.sort((a,b)=>b.activity-a.activity||a.topicId.localeCompare(b.topicId));
   let continueWith:any=null;
   for(const topic of ranked){
-    const result=await resolveTopicContinuation(topic.topicId,allNodes.filter(n=>n.journeyId===topic.journeyId),sessions);
+    const result=await resolveTopicContinuation(topic.topicId,allNodes.filter(n=>n.journeyId===topic.journeyId),sessions,topic.assessmentId);
     if(result.status==='continue'){continueWith=result;break;}
   }
 
@@ -417,14 +457,23 @@ app.get('/students/:studentId/topics/:topicId/next', wrap(async (req, res) => {
     LearningJourneyNode.find({journeyId:jt.journeyId}).lean(),
     Session.find({studentId}).lean(),
   ]);
-  const current=await resolveTopicContinuation(topicId,nodes,sessions);
+  const route=jt.route&&jt.sourceClassIds.includes(jt.route.classId)?jt.route:undefined;
+  async function sibling(id:string){
+    const other=await LearningJourneyTopic.findOne({journeyId:{$in:journeyIds},topicId:id,sourceClassIds:route!.classId}).lean();
+    if(!other)return {status:'unavailable' as const,reason:'This topic is not assigned.'};
+    return resolveTopicContinuation(id,await LearningJourneyNode.find({journeyId:other.journeyId}).lean(),sessions,other.route?.assessmentId);
+  }
+  if(route?.previousTopicId&&jt.sourceClassIds.length===1&&(await sibling(route.previousTopicId)).status!=='completed')
+    return res.json({status:'unavailable',reason:'Finish the previous topic first.'});
+  const current=await resolveTopicContinuation(topicId,nodes,sessions,route?.assessmentId);
+  if(route&&current.status==='completed')return res.json(route.nextTopicId?await sibling(route.nextTopicId):current);
   if(current.status!=='completed')return res.json(current);
   // Leaf assignments still belong to the same subject journey. Continue only
   // through actively assigned topics, never arbitrary CMS siblings.
   const assigned=await LearningJourneyTopic.find({journeyId:jt.journeyId,sourceClassIds:{$not:{$size:0}}}).sort({assignedAt:1,topicId:1}).lean();
   for(const topic of assigned){
-    if(topic.topicId===topicId)continue;
-    const next=await resolveTopicContinuation(topic.topicId,nodes,sessions);
+    if(topic.topicId===topicId||topic.route?.previousTopicId)continue;
+    const next=await resolveTopicContinuation(topic.topicId,nodes,sessions,topic.route?.assessmentId);
     if(next.status==='continue')return res.json(next);
   }
   res.json(current);

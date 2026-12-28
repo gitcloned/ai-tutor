@@ -132,3 +132,23 @@ test('socket loss preserves the video and records disconnect diagnostics',async(
   await viewer.getByRole('button',{name:"I’m done watching"}).click();
   await expect(viewer).toHaveCount(0);
 });
+
+test('YouTube receives just the app origin under the device preview referrer policy',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>sessionStorage.setItem('prodigy-journey-preview-identity',JSON.stringify({type:'student',studentId:'phone',name:'Test'})));
+  await page.route('**/test-session?preview=1',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,headers:{...response.headers(),'referrer-policy':'no-referrer'}});
+  });
+  let socket:WebSocketRoute;
+  await page.routeWebSocket('**/video-referrer',ws=>{socket=ws;});
+  await page.route('https://www.youtube.com/embed/**',route=>route.fulfill({contentType:'text/html',body:'Video provider'}));
+  await page.goto('/test-session?preview=1');
+  await page.getByLabel('Tutor address').fill('wss://tutor.invalid/video-referrer');
+  await page.getByRole('button',{name:'Connect to tutor',exact:true}).click();
+  await expect(page.locator('.connection')).toContainText('Connected');
+  const embed=page.waitForRequest('https://www.youtube.com/embed/**');
+  socket!.send(JSON.stringify({type:'play',content:'https://www.youtube.com/watch?v=AOxMJRtoR2A',attrs:{}}));
+  socket!.send(JSON.stringify({type:'event',event:{type:'tutor-ended'}}));
+  expect(await (await embed).headerValue('referer')).toBe(new URL(page.url()).origin+'/');
+});

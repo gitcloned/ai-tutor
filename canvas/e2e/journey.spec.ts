@@ -136,8 +136,8 @@ test('topic statuses come from LP and stale completion never creates a session',
 test('parent selection creates a personal learning space; teacher edits preserve selected topics',async({page})=>{
   await page.goto('/login?preview=1');await adultLogin(page,'parent');
   await page.getByRole('button',{name:'Add a child',exact:true}).click();await page.getByLabel('What should we call your child?').fill('Mira');await expect(page.getByRole('tab',{name:'Mathematics'})).toHaveCount(0);await page.getByRole('button',{name:'Choose topics',exact:true}).click();
-  await expect(page.getByRole('checkbox',{name:/Two-variable linear equations/})).toBeChecked();
-  await page.getByRole('checkbox',{name:/Graphing solutions/}).uncheck();await page.getByRole('tab',{name:'Science',exact:true}).click();await page.getByRole('checkbox',{name:'Show topics from all grades'}).check();await page.getByRole('checkbox',{name:'How plants grow'}).check();
+  await page.getByRole('checkbox',{name:/Two-variable linear equations/}).check();
+  await page.getByRole('tab',{name:'Science',exact:true}).click();await page.getByRole('checkbox',{name:'How plants grow'}).check();
   await page.getByRole('button',{name:'Create child profile'}).click();await page.getByRole('button',{name:'I’ve saved it'}).click();
   await page.locator('.j-child-card').filter({hasText:'Mira'}).getByRole('button',{name:'Open learning space'}).click();
   await expect(page.getByRole('tab',{name:'Science'})).toBeVisible();await page.getByRole('tab',{name:'Science'}).click();await expect(page.getByRole('heading',{name:'How plants grow'})).toBeVisible();
@@ -173,4 +173,27 @@ test('topic picker search and bulk selection preserve choices outside the filter
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await expect(page.getByRole('button',{name:'Create child profile'})).toBeVisible();
   const create=await page.getByRole('button',{name:'Create child profile'}).boundingBox();expect(create!.y+create!.height).toBeLessThan(844);
+});
+
+test('parent selects Board Maths and the child opens the Grade 10 assessment map',async({page})=>{
+  await page.goto('/home?preview=1');
+  await adultLogin(page,'parent');
+  await page.getByRole('button',{name:'Add a child',exact:true}).click();
+  await page.getByLabel('What should we call your child?').fill('Raghu');
+  await page.getByLabel('Learning objective').selectOption('demo-board');
+  await page.getByRole('combobox',{name:'Grade',exact:true}).selectOption('Grade 8');
+  await expect(page.getByText(/First assessment · Grade 9/)).toBeVisible();
+  await page.getByRole('combobox',{name:'Grade',exact:true}).selectOption('Grade 10');
+  await expect(page.getByText(/First assessment · Grade 10/)).toBeVisible();
+  await page.getByRole('button',{name:'Create child profile'}).click();
+  const code=await page.locator('.j-access-slip strong').innerText();
+  await page.getByRole('button',{name:'I’ve saved it'}).click();
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await studentLogin(page,code);
+  await expect(page.getByRole('button',{name:'Start assessment'})).toBeVisible();
+  await page.setViewportSize({width:360,height:780});
+  await expect(page.locator('.ml [aria-current=step]')).toContainText('First assessment');
+  await expect(page.locator('.ml li button')).toHaveText('Form a pair of equations');
+  await expect(page.locator('.ml h2').first()).toBeAttached();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

@@ -25,6 +25,11 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
 export PATH="$HOME/.local/bin:$PATH"
 
+node_supported() {
+  node -e 'const [major,minor]=process.versions.node.split(".").map(Number);
+    process.exit((major===20 && minor>=19) || (major===22 && minor>=12) || major>22 ? 0 : 1)'
+}
+
 # ── Read agent/.env into env ─────────────────────────────────────────────────
 load_dotenv() {
   local env_file="$REPO_DIR/agent/.env"
@@ -101,6 +106,14 @@ server {
         proxy_set_header   X-Forwarded-Proto \$scheme;
     }
 
+    # Keep Garage authoring on the private CMS port.
+    location ~* ^/api/cms/(?:api/)?garage(?:/|$) {
+        limit_except GET OPTIONS { deny all; }
+        rewrite ^/api/cms/(.*)$ /\$1 break;
+        proxy_pass http://127.0.0.1:32001;
+        proxy_set_header Host \$host;
+    }
+
     location /api/cms/ {
         client_max_body_size 4m;
         proxy_pass         http://localhost:32001/;
@@ -165,8 +178,7 @@ health() {
   # --- Tools ---
   echo "Tools:"
   if command -v node &>/dev/null; then
-    NODE_MAJOR=$(node -e "console.log(parseInt(process.version.slice(1)))")
-    [ "$NODE_MAJOR" -ge 18 ] && ok "Node.js $(node -v)" || fail "Node.js $(node -v) — need >= 18"
+    node_supported && ok "Node.js $(node -v)" || fail "Node.js $(node -v) — Vite requires 20.19+ on 20.x or >=22.12"
   else
     fail "Node.js not found — run: bash setup.sh"
   fi
@@ -220,7 +232,7 @@ health() {
   [ -f "$REPO_DIR/cms/packages/backend/dist/server.js" ]              && ok "cms-backend dist" || fail "cms-backend dist missing — cd cms && pnpm build"
   [ -f "$REPO_DIR/cms/packages/learning-progression/dist/server.js" ] && ok "lp-server dist"  || fail "lp-server dist missing — cd cms && pnpm build"
   [ -f "$REPO_DIR/cms/packages/erp/dist/server.js" ]                  && ok "erp dist"         || fail "erp dist missing — cd cms/packages/erp && pnpm build"
-  [ -d "$REPO_DIR/canvas/dist" ] && ok "canvas dist" || skip "canvas dist not built (OK — vite dev is used)"
+  [ -d "$REPO_DIR/canvas/dist" ] && ok "canvas dist" || skip "canvas dist not built"
 
   echo ""
 
@@ -252,6 +264,7 @@ health() {
     check_pm2 cms-backend
     check_pm2 lp-server
     check_pm2 erp-server
+    check_pm2 model-resources
     check_pm2 canvas
     check_pm2 agent-server
   else
@@ -273,6 +286,8 @@ health() {
   check_http "ERP API" "http://localhost:32005/health"
   check_http "Agent API" "http://localhost:32004/health"
   check_http "Public agent API" "https://$DOMAIN/api/agent/health"
+  check_http "Model resources" "http://127.0.0.1:32003/interactive-models/catalog.json"
+  check_http "Garage Admin" "http://127.0.0.1:32001/admin/garage"
   check_http "Canvas " "http://localhost:32000"
 
   echo ""
@@ -437,12 +452,12 @@ https://repo.mongodb.org/apt/ubuntu ${MONGO_CODENAME}/mongodb-org/7.0 multiverse
   echo ""
 
   # ── Node.js via nvm ──────────────────────────────────────────────────────────
-  if ! command -v node &>/dev/null || [ "$(node -e "console.log(parseInt(process.version.slice(1)))")" -lt 18 ]; then
-    log "Installing Node.js 20 via nvm..."
+  if ! command -v node &>/dev/null || ! node_supported; then
+    log "Installing Node.js 22 via nvm..."
     curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
     # shellcheck disable=SC1091
     source "$NVM_DIR/nvm.sh"
-    nvm install 20 && nvm use 20 && nvm alias default 20
+    nvm install 22 && nvm use 22 && nvm alias default 22
   else
     log "Node.js $(node -v) — OK"
   fi
@@ -521,12 +536,16 @@ ENVEOF
 
   echo ""
 
+  cp phone.html dist/phone.html
+
   # ── PM2 ecosystem ────────────────────────────────────────────────────────────
   ECOSYSTEM="$REPO_DIR/ecosystem.config.cjs"
   MONGO_URL_VAL="${MONGO_URL:-mongodb://localhost:27017}"
   DB_NAME_VAL="${DB_NAME:-prodigy}"
 
   log "Writing ecosystem.config.cjs..."
+  touch "$ECOSYSTEM"
+  chmod 600 "$ECOSYSTEM"
   cat > "$ECOSYSTEM" <<ECOEOF
 // ecosystem.config.cjs — managed by setup.sh (re-run setup.sh to regenerate)
 module.exports = {
@@ -583,18 +602,16 @@ module.exports = {
       },
     },
     {
+      name: 'model-resources',
+      script: 'start.mjs',
+      cwd: '$REPO_DIR/cms/packages/resources',
+      env: { NODE_ENV: 'production', PORT: 32003 },
+    },
+    {
       name: 'canvas',
-      script: '$REPO_DIR/canvas/node_modules/.bin/vite',
-      cwd: '$REPO_DIR/canvas',
-      interpreter: 'none',
-      env: {
-        NODE_ENV: 'development',
-        VITE_TUTOR_WS_URL:    'wss://$DOMAIN/ws',
-        VITE_AGENT_API_URL:   'https://$DOMAIN/api/agent',
-        VITE_ERP_API_URL:     'https://$DOMAIN/api/erp',
-        VITE_CMS_API_URL:     'https://$DOMAIN/api/cms',
-        VITE_LEARNING_API_URL:'https://$DOMAIN/api/lp',
-      },
+      script: '$REPO_DIR/serve-canvas.cjs',
+      cwd: '$REPO_DIR',
+      env: { NODE_ENV: 'production', PORT: 32000 },
     },
   ],
 };
@@ -602,7 +619,7 @@ ECOEOF
 
   log "Starting services with pm2..."
   cd "$REPO_DIR"
-  pm2 stop ecosystem.config.cjs 2>/dev/null || true
+  node --check ecosystem.config.cjs
   pm2 startOrRestart ecosystem.config.cjs --update-env
   pm2 save
 

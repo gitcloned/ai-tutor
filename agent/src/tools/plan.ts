@@ -1,3 +1,4 @@
+import {transitionObservation} from '../learning/lessonTransition.js';
 import {tutorContent} from '../learning/stepPresentation.js';
 import {evaluateOnExit} from '../learning/assessmentExit.js';
 import {loadPractice} from '../context.js';
@@ -73,7 +74,7 @@ export const update_step: Tool = {
       },
       observation: {
         type: 'string',
-        description: 'Optional observation to acknowledge when redirecting to another concept. Describe one specific thing seen in the student’s work so the next session can start naturally. Do not invent praise or success.',
+        description: 'When changing phase or concept, include one specific observation from the student’s work relevant to the next activity if available. Omit it when uncertain.',
       },
       nextStep: {
         type:        'string',
@@ -124,6 +125,8 @@ export const update_step: Tool = {
 
     // ── redirect step OR plan exhausted — unified navigation path ─────────────
     if (next === null || next.type === 'redirect') {
+      const evidence = transitionObservation(observation,ctx.session.rawHistory);
+      const opening = evidence ?? `Previous activity: ${ctx.journeyNode.state} on ${ctx.concept.title}.`;
       const conceptId   = next?.content?.conceptId as string | undefined;
       const targetState = next?.content?.state     as ConceptState | undefined;
 
@@ -159,13 +162,17 @@ export const update_step: Tool = {
         const resumeStep   = next!.content.resumeStep as string | undefined;
         const reason       = next!.content.reason     as string | null ?? null;
 
-        await redirectToPrereq(conceptId, conceptTitle, ctx, prereqNode, prereqMode, resumeStep, typeof observation === 'string' ? observation.trim() || undefined : undefined, () => {
+        const redirect=await redirectToPrereq(conceptId, conceptTitle, ctx, prereqNode, prereqMode, resumeStep, prereqMode === 'teach' ? opening : evidence, () => {
           finishStep();
           if (next && next !== step) {
             next.status = 'done';
             next.outcome = 'done';
           }
         });
+        if(redirect==='pending'){
+          await completeSession(ctx);
+          return {ok:true,allDone:true,message:'Assessment saved. The recommended lesson is being prepared.'};
+        }
         const firstStep = ctx.plan.find(s => s.status === 'in_progress')
                        ?? ctx.plan.find(s => s.status === 'pending');
         if (firstStep) firstStep.status = 'in_progress';
@@ -208,7 +215,10 @@ export const update_step: Tool = {
           ctx.diagrams = diagrams;
           ctx.modelPrompt = buildModelPrompt(models);
           ctx.session.planHistory.push({ conceptId: ctx.concept.id, conceptTitle: ctx.concept.title, plan, diagrams, startedAt: new Date().toISOString() });
-          await lp.patch(`/sessions/${ctx.session.id}`, { planHistory: ctx.session.planHistory });
+          ctx.session.observationToStartWith = opening;
+          await lp.patch(`/sessions/${ctx.session.id}`, {
+            planHistory: ctx.session.planHistory, observationToStartWith: opening,
+          });
           const firstStep = ctx.plan.find(s => s.status === 'in_progress')
                          ?? ctx.plan.find(s => s.status === 'pending');
           if (firstStep) firstStep.status = 'in_progress';
@@ -224,7 +234,7 @@ export const update_step: Tool = {
         }
         // Checkpoint state — check if the next state is a transition (e.g. clarity → mastering).
         // If so, advance immediately and continue in the same session.
-        const hasPlan = await transitionState(ctx);
+        const hasPlan = await transitionState(ctx,opening);
         if (hasPlan) {
           const redirected = await resolvePendingRedirect(ctx);
           if (redirected) return redirected;
@@ -246,7 +256,7 @@ export const update_step: Tool = {
       }
 
       // ── plan exhausted naturally — let whatIsNext decide ───────────────────
-      const hasPlan = await transitionState(ctx);
+      const hasPlan = await transitionState(ctx,opening);
       if (hasPlan) {
         const redirected = await resolvePendingRedirect(ctx);
         if (redirected) return redirected;

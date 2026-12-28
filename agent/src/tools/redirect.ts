@@ -27,15 +27,23 @@ export async function redirectToPrereq(
   resumeStep?:        string,
   observation?:       string,
   onValidated?:       () => void,
-): Promise<void> {
+): Promise<'pending' | void> {
   const originConceptId = ctx.journeyNode.conceptId;
   const prereqNodeState = mode === 'probe' ? CS.NOT_ASSESSED : CS.LEARNING;
   const snapshot=ctx.session.garagePreview;
   const saved=snapshot?.nodes?.find(n=>n.id===prereqConceptId);
   if(snapshot?.nodes&&!saved)throw Error('Prerequisite is missing from this preview. Open a new Garage preview.');
   const prereqConcept=withPreview(saved??await cms.get<Concept>(`/garage/concepts/${encodeURIComponent(prereqConceptId)}`),snapshot);
-  const {plan:prereqPlan,models:prereqModels,diagrams}=buildConceptPlan(prereqConcept,prereqNodeState);
-  if(!prereqPlan.length)throw Error('The prerequisite lesson has no steps.');
+  // The first diagnostic may identify a lesson still being authored. Save
+  // its routing links without opening an empty teaching session.
+  const pending=!snapshot && ctx.concept.entryAssessment && mode==='teach' &&
+    ctx.journeyNode.state===CS.ASSESSING && prereqConcept.garagePlans &&
+    !prereqConcept.garagePlans.some(plan=>plan.phase==='learn') &&
+    (!existingNode||existingNode.state===CS.NOT_ASSESSED||existingNode.state===CS.NEEDS_LEARNING);
+  const {plan:prereqPlan,models:prereqModels,diagrams}=pending
+    ? {plan:[],models:[],diagrams:undefined}
+    : buildConceptPlan(prereqConcept,prereqNodeState);
+  if(!pending&&!prereqPlan.length)throw Error('The prerequisite lesson has no steps.');
   prereqConceptTitle=prereqConcept.title;
   onValidated?.();
 
@@ -55,7 +63,7 @@ export async function redirectToPrereq(
   }
 
   // mode overrides the prereq start state: probe starts at not_assessed, teach at learning
-  const prereqNodePatch = { ...(move.updateToNextNode ?? {}), state: prereqNodeState };
+  const prereqNodePatch = { ...(move.updateToNextNode ?? {}), state: pending?CS.NEEDS_LEARNING:prereqNodeState };
 
   let prereqNode = existingNode;
   if (!prereqNode) {
@@ -79,6 +87,8 @@ export async function redirectToPrereq(
     // Once ctx swaps, the normal end-of-turn save only sees the destination.
     history: ctx.session.history, rawHistory: ctx.session.rawHistory,
   });
+
+  if(pending)return 'pending';
 
   // Create a new session for the prereq, preserving originTopicId across hops.
   const prereqSession = await createSession(
@@ -122,7 +132,7 @@ export async function redirectToPrereq(
 
 // ── returnToOrigin ────────────────────────────────────────────────────────────
 
-export async function returnToOrigin(ctx: AgentContext, knownOriginId?: string): Promise<boolean> {
+export async function returnToOrigin(ctx: AgentContext, knownOriginId?: string, observation?: string): Promise<boolean> {
   const originConceptId = knownOriginId ?? ctx.journeyNode.goTo;
   if (!originConceptId) return false;
 
@@ -205,7 +215,9 @@ export async function returnToOrigin(ctx: AgentContext, knownOriginId?: string):
   const resumedContent = `Returned to: ${originConcept.title}\nPrereq covered: ${prereqConceptTitle}`;
   originSession.teachingPlan = { content: resumedContent, updatedAt: new Date().toISOString() };
 
+  originSession.observationToStartWith = restoredState === CS.LEARNING ? observation : undefined;
   await lp.patch(`/sessions/${originSession.id}`, {
+    observationToStartWith: originSession.observationToStartWith ?? '',
     planHistory:    originSession.planHistory,
     teachingPlan:   originSession.teachingPlan,
     resumeFromStep: null,

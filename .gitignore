@@ -23,3 +23,6 @@ agent/data/notebooks/
 scripts/ka-import/exports/*
 !scripts/ka-import/exports/.gitkeep
 khan-content/
+
+# Generated PM2 configuration can contain server credentials
+/ecosystem.config.cjs

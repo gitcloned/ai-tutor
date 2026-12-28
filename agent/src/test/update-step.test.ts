@@ -284,7 +284,12 @@ describe('update_step — navigating the learning plan', () => {
 
         step.status   = 'in_progress';
         const outcome = step.type === 'resource' ? 'done' : 'pass';
-        lastResult = await update_step.run({ id: step.id, outcome }, ctx) as any;
+        const wasLearning=ctx.journeyNode.state==='learning';
+        const observation='The student isolated x independently.';
+        lastResult = await update_step.run({ id: step.id, outcome, observation }, ctx) as any;
+        if(wasLearning&&ctx.journeyNode.state==='mastering'){
+          expect(lp.post).toHaveBeenCalledWith('/sessions',expect.objectContaining({status:'started',observationToStartWith:observation}));
+        }
 
         if (lastResult?.allDone) break;
       }
@@ -297,4 +302,42 @@ describe('update_step — navigating the learning plan', () => {
     });
   });
 
+});
+
+describe('Assess to Learn in the same session',()=>{
+  async function route(observation?:string,memory?:string){
+    const ctx=makeLearningCtx();
+    ctx.journeyNode.state='assessing';
+    const session=ctx.session;
+    const timestamp=new Date().toISOString();
+    session.rawHistory=[
+      {role:'tool_call',name:'store_memory',content:{content:'Older unrelated evidence'},timestamp},
+      {role:'student',content:'I am not sure',timestamp},
+    ];
+    if(memory)session.rawHistory.push({role:'tool_call',name:'store_memory',content:{content:memory},timestamp});
+    ctx.plan=[
+      {id:'10',type:'step',status:'in_progress',content:{},ifWrong:null,ifCorrect:null},
+      {id:'12',type:'redirect',status:'pending',content:{state:'learning'},ifWrong:null,ifCorrect:null},
+    ];
+    vi.mocked(lp.patch).mockResolvedValue({});
+    const result=await update_step.run({id:'10',nextStep:'12',outcome:'done',observation},ctx);
+    expect(result).toMatchObject({action:{type:'send-ok'}});
+    expect(ctx.session).toBe(session);
+    expect(lp.patch).toHaveBeenCalledWith(`/sessions/${session.id}`,expect.objectContaining({
+      observationToStartWith:session.observationToStartWith,planHistory:session.planHistory,
+    }));
+    expect(session.observationToStartWith).not.toContain('Older unrelated evidence');
+    return session.observationToStartWith;
+  }
+  it('uses the routing observation before a scripted first step',async()=>{
+    const prompt=await route('Sign changed during substitution','Different evidence');
+    expect(prompt).toContain('Sign changed during substitution');
+    expect(prompt).not.toContain('Different evidence');
+  });
+  it('uses memory from the current turn across a decision step',async()=>{
+    expect(await route(undefined,'Needed help choosing variables')).toContain('Needed help choosing variables');
+  });
+  it('can introduce the activity without claiming a difficulty',async()=>{
+    expect(await route()).toContain('Previous activity: assessing');
+  });
 });

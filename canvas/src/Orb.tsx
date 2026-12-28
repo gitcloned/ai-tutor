@@ -86,6 +86,6 @@ export function Orb({cameraCue=0,tutorBusy=false,phase,submission='idle',prepari
       <span className="orb-voice" aria-hidden="true"><i/><i/><i/><i/><i/></span>
       <span className="orb-icon">{listening?<Mic size={22}/>:submission==='sent'?<Check size={25}/>:preparing||submission==='waiting'?<LoaderCircle className="orb-spinner" size={22}/>:null}</span>
     </button>
-    <span className="orb-hint">{listening?'Release to send · Slide away to cancel':submission==='sent'?'Your work is on its way':unavailable?'You can keep working on the canvas':phase==='offline'?'Tap to connect':pageCount?`${pageCount} pages · Tap to send`:'Tap to send · Hold to talk · Double-tap for camera'}</span>
+    <span className="orb-hint">{listening?'Release to send · Slide away to cancel':submission==='sent'?'Your work is on its way':unavailable?'You can keep working on the canvas':phase==='offline'?'Tap to connect':pageCount?`${pageCount} pages · Tap to send`:<><span className="orb-full-tip">Tap to send · Hold to talk · Double-tap for camera</span><span className="orb-short-tip">Tap to send · Hold to talk · 2 taps for camera</span></>}</span>
   </div>;
 }

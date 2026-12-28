@@ -14,7 +14,7 @@
 import type { AgentContext } from '../context.js';
 import type { PlanHistoryEntry } from '../types.js';
 import { lp } from '../api.js';
-import { buildConceptPlan } from '../learning/stateManagement.js';
+import { buildConceptPlan, phaseForState } from '../learning/stateManagement.js';
 import { buildModelPrompt } from '../learning/modelPrompt.js';
 import { whatIsNext, isTransitionState } from '../learning/what-is-next.js';
 import { createSession, loadPractice } from '../context.js';
@@ -26,7 +26,7 @@ import { returnToOrigin } from './redirect.js';
  * Returns true  if there is a new plan ready (caller should show nextStep).
  * Returns false if the journey is complete or nothing changed.
  */
-export async function transitionState(ctx: AgentContext): Promise<boolean> {
+export async function transitionState(ctx: AgentContext, observation?: string): Promise<boolean> {
   const result = whatIsNext({
     currentNode: {
       conceptId: ctx.concept.id,
@@ -37,6 +37,16 @@ export async function transitionState(ctx: AgentContext): Promise<boolean> {
     supportedPhases: ctx.concept.supportedPhases ?? [],
     resuming: false,
   });
+
+  // Keep the checkpoint intact if a Board assessment is ready before
+  // its next phase. LP can offer the phase once the author publishes it.
+  const upcoming=result.updateToCurrentNode?.state;
+  if(ctx.concept.entryAssessment&&!ctx.session.garagePreview&&result.typeOfMove==='advance-state'&&
+     upcoming&&isTransitionState(upcoming)&&ctx.concept.garagePlans&&
+     !ctx.concept.garagePlans.some(p=>p.phase===phaseForState(upcoming))){
+    await lp.patch('/sessions/'+ctx.session.id,{conceptStateAtEnd:ctx.journeyNode.state});
+    return false;
+  }
 
   // Apply patch to current journey node (always).
   if (result.updateToCurrentNode) {
@@ -68,7 +78,7 @@ export async function transitionState(ctx: AgentContext): Promise<boolean> {
         ctx.concept.id,
         ctx.journeyNode.id,
         newState,
-        undefined,
+        observation,
         ctx.session.originTopicId,
         ctx.session.garagePreview,
         ctx.session.teacher ?? ctx.concept.teacher,
@@ -114,7 +124,7 @@ export async function transitionState(ctx: AgentContext): Promise<boolean> {
         await lp.patch(`/sessions/${ctx.session.id}`, { conceptStateAtEnd: ctx.journeyNode.state });
       }
       // Pass nextConceptId explicitly since goTo was cleared in the node patch above.
-      return returnToOrigin(ctx, result.nextConceptId ?? undefined);
+      return returnToOrigin(ctx, result.nextConceptId ?? undefined, observation);
     }
 
     case 'go-to-next-concept': {

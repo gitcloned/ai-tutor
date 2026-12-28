@@ -4,8 +4,9 @@ for(const name of ['a finger tap on MCQ option text sends the selected answer','
   await page.emulateMedia({reducedMotion:'reduce'});
   let socket:WebSocketRoute;const messages:any[]=[];
   await page.routeWebSocket('**/touch-mcq',ws=>{socket=ws;ws.onMessage(data=>messages.push(JSON.parse(String(data))));});
-  await page.goto('/');await page.getByRole('button',{name:'Start learning'}).tap();
-  await page.getByLabel('Tutor address').fill('ws://localhost:32004/touch-mcq');
+  await page.addInitScript(()=>sessionStorage.setItem('prodigy-journey-preview-identity',JSON.stringify({type:'student',studentId:'tablet',name:'Test'})));
+  await page.goto('/test-session?preview=1');
+  await page.getByLabel('Tutor address').fill('wss://tutor.invalid/touch-mcq');
   await page.getByRole('button',{name:'Connect to tutor',exact:true}).tap();
   await expect(page.locator('.connection')).toContainText('Connected');
   socket!.send(JSON.stringify({type:'question',content:'Q1',attrs:{stem:'Find x: x + 2 = 5','choice-a':'3','choice-b':'5',answer:'a'}}));

@@ -6,6 +6,11 @@ test('coach follows audio and sits on the canvas edge without card chrome',async
  await page.goto('/test-session?preview=1');
  await page.getByLabel('Tutor address').fill('ws://localhost:32004/coach-test');
  await page.getByRole('button',{name:'Connect to tutor',exact:true}).click();
+ await expect(page.locator('.connection')).toContainText('Connected');
+ const samples=Buffer.alloc(24000*3*2);for(let i=0;i<24000*3;i++)samples.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*220/24000)*8000),i*2);
+ socket!.send(JSON.stringify({type:'event',event:{type:'tutor-started'}}));
+ socket!.send(JSON.stringify({type:'audio_chunk',content:samples.toString('base64'),attrs:{mimeType:'audio/pcm',sampleRate:'24000',streamId:'voice',sentence:'Let us work through this together.'}}));
+ socket!.send(JSON.stringify({type:'audio_chunk',content:'',attrs:{mimeType:'audio/pcm',sampleRate:'24000',streamId:'voice',streamEnd:'true'}}));
  const coach=page.getByRole('complementary',{name:'AI tutor coach'});
  await expect(coach).toBeVisible();
  await expect(page.locator('.coach-portrait')).toHaveCSS('background-image',/coach-sprites/);
@@ -18,10 +23,6 @@ test('coach follows audio and sits on the canvas edge without card chrome',async
  await expect(coach.getByRole('button')).toHaveCount(0);
  await expect(coach).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await page.screenshot({path:'artifacts/coach-desktop.png'});
- const samples=Buffer.alloc(24000*3*2);for(let i=0;i<24000*3;i++)samples.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*220/24000)*8000),i*2);
- socket!.send(JSON.stringify({type:'event',event:{type:'tutor-started'}}));
- socket!.send(JSON.stringify({type:'audio_chunk',content:samples.toString('base64'),attrs:{mimeType:'audio/pcm',sampleRate:'24000',streamId:'voice',sentence:'Let us work through this together.'}}));
- socket!.send(JSON.stringify({type:'audio_chunk',content:'',attrs:{mimeType:'audio/pcm',sampleRate:'24000',streamId:'voice',streamEnd:'true'}}));
  await expect(coach).toHaveAttribute('data-mood','speaking');
  await expect(page.locator('.coach-portrait')).toHaveAttribute('data-frame',/[12]/);
  await page.screenshot({path:'artifacts/coach-speaking.png'});
@@ -32,14 +33,30 @@ test('coach follows audio and sits on the canvas edge without card chrome',async
  const helpBounds=await help.boundingBox(),portrait=await coach.boundingBox();
  expect(helpBounds!.y+helpBounds!.height).toBeLessThan(portrait!.y);
  await page.screenshot({path:'artifacts/coach-help-desktop.png'});
+ for(const width of [320,361,390,430]){
+   await page.setViewportSize({width,height:width===320?640:812});
+   await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   await page.screenshot({path:test.info().outputPath('dock-'+width+'.png')});
+   const bubble=(await help.boundingBox())!,teacher=(await coach.boundingBox())!;
+   expect(bubble.height).toBeLessThan(90);
+   expect(bubble.x+bubble.width).toBeLessThanOrEqual(width);
+   expect(teacher.y+teacher.height).toBe(page.viewportSize()!.height);
+   expect(teacher.y-bubble.y-bubble.height).toBeLessThan(22);
+ }
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:'artifacts/coach-mobile.png'});
  const mobileHelp=await help.boundingBox();
  const bounds=await coach.boundingBox(),mobileFooter=await page.locator('.tutor-space').boundingBox();expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(390);
- expect(Math.abs(bounds!.y+bounds!.height-mobileFooter!.y)).toBeLessThan(2);
+ expect(bounds!.y).toBeGreaterThanOrEqual(mobileFooter!.y);
+ const tools=page.getByRole('navigation',{name:'Quick drawing tools'});
+ await expect(tools.getByRole('button')).toHaveCount(3);
+ const strip=await tools.boundingBox();
+ expect(bounds!.x+bounds!.width).toBeLessThan(strip!.x);
+ await tools.getByRole('button',{name:'Eraser'}).click();
+ await expect(tools.getByRole('button',{name:'Eraser'})).toHaveAttribute('aria-pressed','true');
  expect(mobileHelp!.y+mobileHelp!.height).toBeLessThan(bounds!.y);
  const mobileOrb=await page.locator('.tutor-space .orb').boundingBox();
- expect(bounds!.x+bounds!.width).toBeLessThan(mobileOrb!.x);
+ expect(strip!.x+strip!.width).toBeLessThan(mobileOrb!.x);
  await page.emulateMedia({reducedMotion:'reduce'});
  await expect(page.locator('.coach-portrait')).toHaveAttribute('data-frame','0');
 });

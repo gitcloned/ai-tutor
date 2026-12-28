@@ -1,4 +1,4 @@
-import {endReview,focusStem,reviewingQuestion} from './questionCamera';
+import {endReview,focusPhoneWork,focusStem,reviewingGraph,reviewingQuestion} from './questionCamera';
 import {renderPractice,type PracticeShape,type PracticePresentation} from './PracticeQuestion';
 import {cleanNotebookCache,focusNotebookEnd} from './notebookStorage';
 import {appreciate,isPraise} from './appreciation';
@@ -48,6 +48,9 @@ export class CanvasRenderer {
     if(!this.follow||reviewingQuestion.has(this.editor))return;
     const model=this.teachingModels()[0];
     if(!model)return;
+    // Phones follow one object at a time. Leave the graph in page space
+    // so a student can pan between it and the teacher's working.
+    if(this.editor.getViewportScreenBounds().w<=600)return;
     let y=this.editor.getViewportPageBounds().y+80/this.editor.getZoomLevel();
     for(const item of this.teachingModels()){if(Math.abs(item.y-y)>.01||item.x!==model.x)this.editor.updateShape({id:item.id,type:item.type,x:model.x,y});y+=item.props.h+24;}
   };
@@ -110,12 +113,31 @@ export class CanvasRenderer {
     if(block.kind!=='model3d'&&block.kind!=='model')this.cursor=Math.max(this.cursor,point.y+h+50); return point;
   }
   private focus(id:TLShapeId) {
+    const phone=this.editor.getViewportScreenBounds().w<=600;
+    const question=this.editor.getShape(id);
+    if(phone){
+      const viewing=reviewingGraph.get(this.editor);
+      const graph=viewing&&this.editor.getShape(viewing);
+      if(graph&&graph.meta.unpinned!==true&&this.editor.getCurrentPageShapeIds().has(graph.id))return;
+      if(viewing)reviewingGraph.delete(this.editor);
+      // Leave the working in place when the tutor updates a pinned graph.
+      if(question?.type==='function-graph'&&this.focused){
+        const work=this.editor.getShape(this.focused);
+        if(work&&work.type!=='function-graph')return;
+      }
+    }
     const page=this.editor.getCurrentPage();
     if(page.meta.lessonFocusId!==id)this.editor.updatePage({id:page.id,meta:{...page.meta,lessonFocusId:id}});
     if(!this.follow||reviewingQuestion.has(this.editor)) return;
     const model=this.teachingModels()[0];
-    const question=this.editor.getShape(id);
-    if(!model&&question?.type==='practice-question'){
+    if(phone&&model&&question&&isTeachingModel(question)){
+      const screen=this.editor.getViewportScreenBounds();
+      const z=Math.min(1,(screen.w-20)/question.props.w,(screen.h-64)/question.props.h);
+      this.focused=id;
+      this.editor.setCamera({x:(screen.w/z-question.props.w)/2-question.x,y:18/z-question.y,z});
+      return;
+    }
+    if((phone||!model)&&question?.type==='practice-question'){
       this.focused=id;
       focusStem(this.editor,question.id);
       return;
@@ -130,9 +152,9 @@ export class CanvasRenderer {
         const left=Math.min(...boxes.map(b=>b.x)),top=Math.min(...boxes.map(b=>b.y));
         const content={x:left,y:top,w:Math.max(...boxes.map(b=>b.maxX))-left,h:Math.max(...boxes.map(b=>b.maxY))-top};
         const screen=this.editor.getViewportScreenBounds();
-        const toolbar=this.editor.getContainer().closest('.app')?.querySelector('.toolbar')?.getBoundingClientRect();
+        const toolbar=screen.w<=600?undefined:this.editor.getContainer().closest('.app')?.querySelector('.toolbar')?.getBoundingClientRect();
         const visible=window.visualViewport;
-        const x=Math.max(24,toolbar?toolbar.right-screen.x+24:100,visible?visible.offsetLeft-screen.x+24:0);
+        const x=Math.max(24,toolbar?toolbar.right-screen.x+24:screen.w<=600?16:100,visible?visible.offsetLeft-screen.x+24:0);
         const y=Math.max(24,visible?visible.offsetTop-screen.y+24:0);
         const right=Math.min(screen.w,visible?visible.offsetLeft+visible.width-screen.x:screen.w)-24;
         const bottom=Math.min(screen.h,visible?visible.offsetTop+visible.height-screen.y:screen.h)-32;
@@ -147,7 +169,7 @@ export class CanvasRenderer {
     if(id!==model?.id)this.focused=id;
     const screenBounds=this.editor.getViewportScreenBounds();
     const tabletInset=matchMedia('(pointer: coarse)').matches&&screenBounds.w>=600?60:0;
-    if(model) {
+    if(model&&!phone) {
       const screen=this.editor.getViewportScreenBounds();
       const zoom=Math.min(1,(screen.w-140-tabletInset)/(Math.max(...this.teachingModels().map(s=>s.props.w))+40+Math.max(560,id===model.id?0:bounds.w)),(screen.h-180)/Math.max(this.teachingModels().reduce((sum,s)=>sum+s.props.h+24,0)-24,bounds.h));
       const z=Math.max(.1,zoom),view=this.editor.getViewportPageBounds();
@@ -160,6 +182,12 @@ export class CanvasRenderer {
       // coordinates, so earlier work scrolls away while the model stays beside it.
       this.editor.setCamera({x:(100+tabletInset)/z-model.x,y:-top,z},{animation});
       this.keepModelVisible();
+      return;
+    }
+    if(phone){
+      if(!model&&question?.type==='text'&&focusPhoneWork(this.editor,bounds))return;
+      const z=Math.min(1,(screenBounds.w-32)/Math.max(1,bounds.w));
+      this.editor.setCamera({x:16/z-bounds.x,y:Math.min(90,screenBounds.h*.18)/z-bounds.y,z});
       return;
     }
     if(row){const camera=this.editor.getCamera(),screen=this.editor.getViewportScreenBounds();const z=Math.min(camera.z,(screen.w-120-tabletInset)/(bounds.w+80));if(z<camera.z)this.editor.setCamera({...camera,z});}
@@ -211,14 +239,21 @@ export class CanvasRenderer {
       }
       const id=this.questions.start(block.content,block.attrs);
       if(id){
-        if(!this.editor.getShape(id)?.meta.cardWork)endReview(this.editor);
-        this.focus(id);
+        const cardWork=this.editor.getShape(id)?.meta.cardWork;
+        if(!cardWork)endReview(this.editor);
+        // An empty worksheet frame includes unused annotation space. Wait for ink.
+        if(!cardWork||this.editor.getViewportScreenBounds().w>600)this.focus(id);
       }
       const bounds=this.editor.getCurrentPageBounds();if(bounds)this.cursor=Math.max(this.cursor,bounds.maxY+60);
       return;
     }
     if(block.kind==='annotate'){
-      const id=this.questions.annotate(block);this.focus(id);return;
+      const id=this.questions.annotate(block);
+      if(this.editor.getViewportScreenBounds().w<=600){
+        const row=this.questions.rowBounds(id);
+        if(row)this.cursor=Math.max(this.cursor,row.maxY+47);
+      }
+      this.focus(id);return;
     }
     if(block.kind==='model3d') {
       await playModel(this.editor,block,signal,this.paused,(w,h)=>this.locate(block,w,h),id=>this.focus(id));

@@ -108,6 +108,8 @@ export class TurnEngine {
     const chatHistory = resumed ? history : history.slice(0, -1);
     const lastMessage = resumed ? '[Internal session event: student resumed the lesson. Follow the resume instruction.]' : history.at(-1)?.parts?.[0]?.text ?? 'Begin the session.';
 
+    const session = ctx.session;
+    const observation = session.observationToStartWith?.trim();
     const systemInstruction = [
       this.basePrompt,
       ctx.session.teacher ? `AI tutor display name: ${ctx.session.teacher.title}. Use the following style only within the lesson plan and skill rules. Do not claim to be a real person.\n${ctx.session.teacher.persona}` : null,
@@ -117,8 +119,8 @@ export class TurnEngine {
       usesCards ? 'Steps with questionId have a displayedQuestion in the plan. Canvas automatically displays its stem when that step becomes active. Never call get_next_question for it. Use speech alone to introduce it briefly, then wait. Do not emit a question tag, write the question, narrate the full stem or write commentary. Keep the answer and evaluation guidance private. Use the existing update_step routing only after the attempt. Other steps follow their normal presentation rules.' : null,
       ctx.modelPrompt || null,
       ctx.diagrams?.length ? presetPrompt(ctx.diagrams) : null,
-      ctx.session.observationToStartWith?.trim()
-        ? `Session opening observation (context about the student's work): ${JSON.stringify(ctx.session.observationToStartWith)}\nWhen starting this session, briefly acknowledge this observation, then introduce the lesson naturally. Do not invent praise or ask for confirmation. If it has already been acknowledged in the conversation, continue without repeating it.`
+      observation
+        ? `Session opening observation (context about the student's work): ${JSON.stringify(observation)}\nBefore starting the next learning activity, briefly acknowledge this observation, then introduce the lesson naturally. Do not invent praise or ask for confirmation. If it has already been acknowledged in the conversation, continue without repeating it.`
         : null,
     ].filter(Boolean).join('\n\n---\n\n');
     // Record the system prompt the first time a turn runs in this session.
@@ -171,7 +173,14 @@ export class TurnEngine {
 
       if (calls.length === 0 || closing) {
         // No tool calls — streaming is done, emit full text for history accumulation
-        if (accText) yield { type: 'text', content: accText };
+        if (accText) {
+          // Leave the opening pending on failure, tool-only turns and redirects.
+          if (observation && accText.trim() && ctx.session === session &&
+              session.observationToStartWith?.trim() === observation) {
+            session.observationToStartWith = '';
+          }
+          yield { type: 'text', content: accText };
+        }
         break;
       }
 

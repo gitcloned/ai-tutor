@@ -1,11 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Phase} from './useLesson';
 import './tutorCoach.css';
+import {deviceCoach} from './devicePreview';
 
 export function TutorCoach({teacher,phase,sampleLevel,completed=false}:{teacher?:{title:string;avatar:string};phase:Phase;sampleLevel:()=>number;completed?:boolean}){
   const avatar = teacher?.avatar.startsWith('/garage/sprites/')
     ? (import.meta.env.VITE_CMS_API_URL || '/api/content').replace(/\/$/,'') + teacher.avatar
-    : teacher?.avatar;
+    : import.meta.env.MODE==='device'&&teacher?.avatar==='/images/coach/coach-sprites.png'
+      ? deviceCoach : teacher?.avatar;
   const [frame,setFrame]=useState(0),[voicing,setVoicing]=useState(false);
   const read=useRef(sampleLevel);read.current=sampleLevel;
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);

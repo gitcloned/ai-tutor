@@ -1,0 +1,89 @@
+.phone-tools,.orb-short-tip{display:none}
+@media(max-width:600px){
+ .app{--tutor-space-height:calc(134px + env(safe-area-inset-bottom));--pen:#194ebb;--header-gap:10px;--badge-width:56px;--badge-space:calc(var(--badge-width) + var(--header-gap))}
+ .app .canvas-area{top:52px}
+ .app .tutor-space{display:block;padding:0;background:#fffbf3;border-top:1px solid #dedbd2}
+ .app .tutor-space .canvas-back,.app .tutor-space .lesson-tools{position:fixed;top:5px;left:6px;height:42px;width:42px}
+ .app .tutor-space .lesson-tools{left:48px;right:calc(12px + var(--badge-space));width:auto;justify-content:center}
+ .app .tutor-space .lesson-breadcrumb{align-items:center;gap:var(--header-gap);height:42px}
+ .app .tutor-space .lesson-breadcrumb svg{flex:none}
+ .app .lesson-tools-actions,.app .canvas-caption{display:none}
+ .app .tutor-space .lesson-breadcrumb strong{font-size:14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .app .tutor-space .caption{padding:0;margin:0;position:absolute;inset:5px 14px auto;width:auto}
+ .app .tutor-space .caption>p{margin:0;font-size:14px;line-height:19px;max-height:38px;overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:none;overscroll-behavior:contain}
+ .app .tutor-space .caption>p::-webkit-scrollbar{display:none}
+ .app .tutor-coach{left:4px;right:auto;bottom:env(safe-area-inset-bottom);z-index:36;width:82px;height:82px}
+ .app .tutor-space .orb-wrap{top:48px;right:6px;width:80px;gap:2px}
+ .app .tutor-space .orb{width:50px;height:50px;box-shadow:0 2px 8px #304b3912}
+ .app .tutor-space .orb-label{font-size:10px;line-height:12px;margin-top:0}
+ .app .tutor-space .orb-hint{display:block;position:fixed;bottom:calc(4px + env(safe-area-inset-bottom));left:86px;max-width:none;width:calc(100% - 90px);font-size:11px;line-height:13px;color:#475867;opacity:1}
+ .app .phone-tools{display:flex;position:absolute;top:51px;left:50%;transform:translateX(-50%);padding:3px;border-radius:16px;border:1px solid #dddcd5;background:white;box-shadow:0 3px 8px #403e3410}
+ .phone-tools button{height:44px;width:44px;color:#394966;border-radius:12px}
+ .phone-tools [aria-pressed=true]{background:#e3edff;color:var(--pen)}
+ .app .toolbar{flex-direction:row;gap:8px;background:transparent;top:auto;bottom:8px;left:8px;transform:none;padding:0;border:none}
+ .app .toolbar:empty,.app .toolbar>button[title]:not(.question-jump),.app .toolbar>.swatch,.app .toolbar>.tool-divider{display:none}
+ .app .practice-card{container-type:inline-size}
+ .app .practice-card .practice-stem{font-size:clamp(30px,5.3cqw,49px);line-height:1.4;color:#1b3048}
+ .app .practice-card .mcq-option{font-size:5cqw;min-height:14cqw;padding:1.5cqw 3cqw}
+ .app .practice-card .taxi-layout{display:block}
+ .app .taxi-picture{display:flex;justify-content:center;margin-top:2cqw;gap:4cqw}
+ .app .taxi-picture img{width:32%;max-height:none}
+ .app .taxi-picture figcaption{font-size:4cqw;max-width:50%}
+ .app .practice-summary{top:56px;left:12px;padding:6px 10px}
+ .app .practice-total{top:56px;right:12px}
+ .app .notebook-resume{bottom:calc(var(--tutor-space-height) + 12px);max-height:calc(100dvh - var(--tutor-space-height) - 80px);overflow:auto}
+ /* The quiet warning has a larger touch area than its glyph. */
+ .app .lesson-warnings{top:auto;bottom:calc(40px + env(safe-area-inset-bottom));right:74px}
+ .app .warning-toggle{display:flex;align-items:center;justify-content:center;min-width:0;width:36px;height:40px;padding:0;color:#897452}
+ .app .warning-toggle svg{width:15px;height:15px;stroke-width:1.75}
+ .app .warning-toggle span{display:none}
+ .app .warning-toggle[aria-expanded=true]{background:#f5eddd}
+ .app .warning-history{position:fixed;inset:auto 10px calc(var(--tutor-space-height) + 6px) auto;width:min(360px,calc(100vw - 20px));max-height:calc(100dvh - var(--tutor-space-height) - 66px);overflow:auto;overscroll-behavior:contain}
+ .app .warning-history button{min-height:40px}
+ .app .warning-history header button{min-width:40px}
+ .app .clap-counter,.app .assessment-stars{top:9px;width:var(--badge-width);height:34px;display:flex;align-items:center;justify-content:center;padding:0;gap:5px;font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
+ .app .clap-counter{right:12px}
+ .app .clap-counter>span:first-child{font-size:17px}
+ .app .assessment-stars{right:calc(12px + var(--badge-space))}
+ .app:has(.assessment-stars):not(:has(.practice-total)) .lesson-tools{right:calc(12px + 2 * var(--badge-space))}
+ .app .toolbar .question-jump{background:#fffaf0;border:1px solid #d5dce5;min-width:40px;height:40px}
+ /* Reserve room between the pen tools and the orb on narrow screens. */
+ .app:has(.lesson-warnings) .phone-tools{left:min(50%,calc(100% - 184px))}
+
+ .app .coach-stage{mask-image:linear-gradient(black 85%,#000a 98%,#0006)}
+ .app .coach-name{left:0;right:auto;max-width:82px;white-space:normal;padding:4px}
+ .orb-short-tip{display:inline}
+ .orb-full-tip{display:none}
+ /* The idle prompt occupies the caption slot until the student interacts. */
+ .app:has(.tutor-coach):has(.help-chips) .caption{visibility:hidden}
+ .app:has(.tutor-coach) .help-chips{
+   left:8px;right:auto;bottom:calc(96px + env(safe-area-inset-bottom));
+   width:max-content;max-width:calc(100% - 16px);padding:6px 8px 7px;
+   border-radius:16px;border:1px solid #b1c3a9;box-shadow:0 3px 10px #37493c0c;
+ }
+ .app:has(.tutor-coach) .help-chips::after{left:30px;right:auto;bottom:-7px;width:12px;height:12px;border-color:#b1c3a9}
+ .app:has(.tutor-coach) .coach-help-prompt{margin:0 0 3px 5px;font-size:14px}
+ .app:has(.tutor-coach) .help-chips>div{gap:4px}
+ .app:has(.tutor-coach) .help-chips button{padding:0 clamp(6px,2.5vw,12px);min-height:40px;gap:4px;font-size:12px}
+ .app:has(.tutor-coach) .help-chips button svg{display:none}
+ .app:has(.help-chips) .toolbar{bottom:54px}
+}
+@media(max-width:350px){
+ .app .lesson-warnings{right:68px}
+ .app:has(.lesson-warnings) .tutor-space .orb-wrap{right:0}
+ .app:has(.lesson-warnings) .phone-tools{left:calc(100% - 172px)}
+ .app:has(.lesson-warnings) .phone-tools button{width:40px}
+ .app .tutor-space .orb-hint{font-size:10px}
+ .app:has(.tutor-coach) .coach-help-prompt{display:none}
+ .app:has(.tutor-coach) .help-chips{bottom:calc(90px + env(safe-area-inset-bottom));padding:2px 5px}
+ .app:has(.help-chips) .toolbar{bottom:10px}
+}
+@media(max-width:600px){
+ .app .toolbar .graph-jump{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;height:40px;padding:0 12px;background:#fffaf0;border:1px solid #aabfab;color:#2e513e;font-size:14px;font-weight:600}
+ .app .toolbar:has(.graph-jump[aria-pressed=true]) .question-jump{display:none}
+ .app .toolbar .graph-jump[aria-pressed=true]{background:#edf4e9}
+}
+@media(max-width:600px) and (prefers-reduced-motion:no-preference){
+ .app .graph-jump[aria-pressed=false]{animation:graph-hint 2.4s ease-out infinite}
+}
+@keyframes graph-hint{0%{box-shadow:0 0 0 0 #50826a52}65%,100%{box-shadow:0 0 0 7px #50826a00}}

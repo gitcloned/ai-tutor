@@ -1,3 +1,4 @@
+import {useLessonWakeLock} from './useLessonWakeLock';
 import {ConnectingTutor} from './LessonPresentation';
 import {TutorCoach} from './TutorCoach';
 import {launchTest} from './journey/TestConcept';
@@ -17,7 +18,7 @@ import {QuestionFrameUtil} from './QuestionFrame';
 import {VideoLesson} from './VideoLesson';
 import {upgradeQuestionLayout} from './questions';
 import { ArrowUpRight, ArrowLeft, BookOpen, X, Send, Focus, Minus, Plus, Download, Leaf } from 'lucide-react';
-import { Toolbar } from './Toolbar';
+import { Toolbar, PhoneTools } from './Toolbar';
 import {LessonNotifications} from './LessonNotifications';
 import { Orb } from './Orb';
 import {HelpChips} from './HelpChips';
@@ -39,6 +40,7 @@ import { useLesson } from './useLesson';
 import 'tldraw/tldraw.css';
 import './styles.css';
 import './tutorSpace.css';
+import './phone.css';
 function LessonName({editor}:{editor:Editor}) {
   const name=useValue('lesson name',()=>editor.getCurrentPage().name,[editor]);
   return <strong>{name==='Page 1'?'Your canvas':name}</strong>;
@@ -78,6 +80,7 @@ export default function App() {
   const [binding]=useState<LessonBinding|null>(()=>location.pathname==='/test-session'?null:JSON.parse(sessionStorage.getItem('prodigy-journey-lesson')||'null'));
   const [finished,setFinished]=useState(!!binding?.completed),[nextLearning,setNextLearning]=useState<NextLearning|null>(null),[completionError,setCompletionError]=useState(''),[startingNext,setStartingNext]=useState(false),[completionRetry,setCompletionRetry]=useState(0);
   const isComplete=finished||lesson.completed;
+  useLessonWakeLock(!isComplete&&(lesson.connected||lesson.phase==='connecting'));
   const previewStop=lesson.previewStopReason||(nextLearning?.status==='unavailable'&&nextLearning.previewStopped?nextLearning.reason:'');
   useEffect(()=>{
     if(lesson.previewStopReason||!isComplete||!binding||(binding.test&&!binding.garageJourney))return;
@@ -189,7 +192,7 @@ export default function App() {
       <VideoCardContext.Provider value={{enabled:!lesson.tutorBusy&&!preparing&&!lesson.video,open:lesson.rewatch}}>
       <McqContext.Provider value={{enabled:!isComplete&&lesson.connected&&!lesson.tutorBusy&&lesson.submission==='idle'&&!preparing,submit:choice=>sendWork(undefined,choice)}}>
       <GraphActivityContext.Provider value={{enabled:!isComplete&&lesson.connected&&!lesson.tutorBusy&&lesson.submission==='idle',submit:activity=>lesson.send({activity})}}>
-        <Tldraw options={{maxPages:1000}} hideUi shapeUtils={modelShapeUtils} persistenceKey={location.pathname==='/test-session'?'prodigy-canvas-test-sessions':'prodigy-canvas-student-'+binding?.studentId} onMount={ed=>{applyCanvasTheme(ed);ed.user.updateUserPreferences({colorScheme:'light'});ed.updateInstanceState({isGridMode:true});upgradeQuestionLayout(ed);ed.setCurrentTool('draw');ed.setStyleForNextShapes(DefaultColorStyle,'blue');setEditor(ed);}}><Toolbar/></Tldraw>
+        <Tldraw licenseKey={import.meta.env.VITE_TLDRAW_LICENSE_KEY} options={{maxPages:1000}} hideUi shapeUtils={modelShapeUtils} persistenceKey={location.pathname==='/test-session'?'prodigy-canvas-test-sessions':'prodigy-canvas-student-'+binding?.studentId} onMount={ed=>{applyCanvasTheme(ed);ed.user.updateUserPreferences({colorScheme:'light'});ed.updateInstanceState({isGridMode:true});upgradeQuestionLayout(ed);ed.setCurrentTool('draw');ed.setStyleForNextShapes(DefaultColorStyle,'blue');setEditor(ed);}}><Toolbar/></Tldraw>
       </GraphActivityContext.Provider>
       </McqContext.Provider>
       </VideoCardContext.Provider>
@@ -197,7 +200,7 @@ export default function App() {
       {lesson.opening&&<ConnectingTutor connected={lesson.connected}/>}
     </section>
 
-    {(binding ? lesson.teacher !== undefined : lesson.connected)&&!lesson.opening&&!lesson.video&&<TutorCoach teacher={lesson.teacher ?? undefined} phase={lesson.phase} sampleLevel={lesson.sampleVoiceLevel} completed={isComplete}/>}
+    {(binding ? lesson.teacher !== undefined : lesson.connected)&&!lesson.video&&<TutorCoach teacher={lesson.teacher ?? undefined} phase={lesson.phase} sampleLevel={lesson.sampleVoiceLevel} completed={isComplete}/>}
     {editor&&<PracticeHeader editor={editor}/>}
     {!hasContent && !lesson.connected && !openingNotebook && !reviewNotebook && !notebookError && <div className="welcome"><span className="welcome-mark"><Leaf size={28} strokeWidth={1.3}/></span><p className="welcome-kicker">Let curiosity lead.</p><h1>Big ideas start<br/>with a little scribble.</h1><p>A space to wonder, work things out,<br/>and learn together with your tutor.</p><button className="primary" onClick={connectTutor}>Start learning <ArrowUpRight size={17}/></button><span className="welcome-note">Or pick up a pencil and make this space yours.</span></div>}
     {hasContent && <div className="canvas-caption"><span className="tiny-leaf"><Leaf size={14}/></span><span>Your thinking belongs here.</span></div>}
@@ -221,6 +224,7 @@ export default function App() {
       </div>
     </div>
     {lesson.caption&&lesson.connected&&<div className={`caption ${lesson.phase==='waiting'?'question-caption':''}`} aria-live="polite"><span>{lesson.phase==='waiting'?'Take your time':lesson.simulated?'Replay narration':'Your tutor'}</span><p ref={captionText} tabIndex={0} aria-label="Tutor captions">{lesson.caption}</p></div>}
+    {editor&&<PhoneTools editor={editor}/>}
     <Orb cameraCue={cameraCue} pageCount={cameraPages.length} onCamera={()=>{setCameraCue(0);setCamera(true);}} tutorBusy={lesson.tutorBusy} phase={lesson.phase} submission={lesson.submission} preparing={preparing} watching={!!lesson.video} onTap={tapOrb} onAudio={audio=>{learnedInput('speak');void sendWork(audio);}} onRecording={lesson.recording} notify={lesson.notify}/>
     </footer>
     {editor&&<Appreciation editor={editor}/>}

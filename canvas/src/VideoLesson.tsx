@@ -27,7 +27,7 @@ export function VideoLesson({media,onDone,rewatching=false}:{media:LessonVideo;o
   return <dialog ref={dialog} className="video-lesson" aria-labelledby="video-title" onCancel={e=>{e.preventDefault();done();}}>
     <header><h2 id="video-title">Watch together</h2><button aria-label="Make video fullscreen" onClick={()=>{void dialog.current?.requestFullscreen?.().catch(()=>{});}}><Maximize size={18}/></button></header>
     <div className="video-stage">
-      {media.kind==='youtube'?<iframe ref={iframe} src={embed} title="Lesson video" allow="autoplay; picture-in-picture"/>:
+      {media.kind==='youtube'?<iframe ref={iframe} referrerPolicy="strict-origin-when-cross-origin" src={embed} title="Lesson video" allow="autoplay; picture-in-picture"/>:
         <video ref={video} src={media.url} controls controlsList="nofullscreen" autoPlay playsInline onPlaying={()=>setBlocked(false)} onError={()=>setFailed(true)}/>}
       {blocked&&!failed&&<button className="video-start" onClick={()=>{void video.current?.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}}><Play size={22}/>Play video</button>}
       {failed&&<p className="video-failed">This video couldn’t load. You can return to your tutor.</p>}

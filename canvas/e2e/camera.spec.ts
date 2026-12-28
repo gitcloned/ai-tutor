@@ -105,3 +105,27 @@ test('tutor shows a camera cue after turn end and waits for the student double t
   await expect(page.getByRole('button',{name:'Capture page',exact:true})).toBeEnabled();
   expect(messages).toHaveLength(0);
 });
+
+for(const mode of ['tap','hold']){
+  test('phone orb sends a single captured page by '+mode,async({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    const {messages,event}=await connect(page);
+    event({type:'event',event:{type:'tutor-ended'}});
+    await doubleTap(page);
+    await page.getByRole('button',{name:'Capture page',exact:true}).tap();
+    await expect(page.getByLabel('Preview page 1')).toBeVisible();
+    await page.getByLabel('Close camera').tap();
+    expect(messages).toHaveLength(0);
+    const orb=page.locator('.tutor-space .orb');
+    if(mode==='tap')await orb.tap();
+    else{
+      await orb.hover();await page.mouse.down();
+      await expect(orb).toHaveAttribute('data-state','listening');
+      await page.waitForTimeout(500);
+      await page.mouse.up();
+    }
+    await expect.poll(()=>messages.length).toBe(1);
+    expect(messages[0].images).toHaveLength(1);
+    expect(!!messages[0].audio?.data).toBe(mode==='hold');
+  });
+}

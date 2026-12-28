@@ -249,6 +249,39 @@ async function previewPlan(id: string, all = undefined as Awaited<ReturnType<typ
   }
   return { id: plan.id, nodeId: plan.nodeId, phase: plan.phase, markdown: canonicalMarkdown(plan,all,false,allowMissing), redirectsResolved:true, questions };
 }
+// Only offer the two chapters approved for the linear-equations demo.
+const boardTopics=['b9-linear-equations-two-variables','b10-pair-of-linear-equations'];
+function boardEntry(all:Awaited<ReturnType<typeof allRecords>>,topicId:string){
+  if(!boardTopics.includes(topicId))return;
+  return all.nodes.filter(n=>n.parentId===topicId&&n.kind==='concept'&&n.phases?.includes('assess'))
+    .sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id))
+    .find(n=>all.plans.some(p=>p.nodeId===n.id&&p.phase==='assess'));
+}
+
+garage.get('/learning-objectives',handle(async(_req,res)=>{
+  const all=await allRecords();
+  const goal=all.objectives.find(o=>o.id==='demo-board');
+  const topics=[];
+  for(const topicId of boardTopics){
+    const topic=all.nodes.find(n=>n.id===topicId);
+    const progression=all.progressions.find(p=>p.id===topic?.progressionId&&p.objectiveId===goal?.id);
+    const grade=Number(progression?.audience?.match(/\d+/)?.[0]);
+    if(!topic||!progression||!grade)continue;
+    let subject=topic;
+    while(subject.parentId&&subject.groupType!=='subject'){
+      const parent=all.nodes.find(n=>n.id===subject.parentId);
+      if(!parent)break;
+      subject=parent;
+    }
+    const entry=boardEntry(all,topicId);
+    if(!entry)continue;
+    const plan=all.plans.find(p=>p.nodeId===entry.id&&p.phase==='assess')!;
+    await previewPlan(plan.id,all,true);
+    topics.push({grade,topicId,title:topic.title,subjectId:subject.id,progressionId:progression.id,assessmentId:entry.id});
+  }
+  res.json(goal&&topics.length?[{id:goal.id,title:goal.title,subject:'Mathematics',topics}]:[]);
+}));
+
 async function previewJourney(id: string) {
   const all = await allRecords();
   const selected = await previewPlan(id, all, true);
@@ -319,8 +352,9 @@ garage.get('/concepts/:id', handle(async (req, res) => {
   const node = await nodes.findOne<RecordData>({ id: req.params.id });
   if (!node) return res.status(404).json({ error: 'Not found' });
   const records = await allRecords();
+  const entryAssessment=boardEntry(records,node.parentId)?.id===node.id;
   const savedPlans = [];
-  for (const p of records.plans.filter(p => p.nodeId === node.id)) { try { savedPlans.push(await previewPlan(p.id,records)); } catch { /* unavailable when requested */ } }
+  for (const p of records.plans.filter(p => p.nodeId === node.id)) { try { savedPlans.push(await previewPlan(p.id,records,entryAssessment&&p.phase==='assess')); } catch { /* unavailable when requested */ } }
   // Next sibling by order (used by session-manager for goTo link)
   const nextSibling = await nodes.findOne(
     { parentId: node.parentId, kind: 'concept', order: { $gt: node.order } },
@@ -334,6 +368,7 @@ garage.get('/concepts/:id', handle(async (req, res) => {
     supportedPhases:  node.phases ?? [],
     teacher: resolveTeachers(node, records.nodes, records.teachers).teacher,
     garagePlans: savedPlans,
+    entryAssessment,
     garageAliases:Object.fromEntries(records.nodes.filter(n=>n.progressionId===node.progressionId).map(n=>[n.slug||n.id,n.id])),
     nextConcepts:     nextSibling ? [nextSibling.id] : [],
     prerequisites:    node.prerequisites ?? [],

@@ -21,6 +21,7 @@ async function persistSession(ctx: import('./context.js').AgentContext): Promise
     history:      ctx.session.history,
     rawHistory:   ctx.session.rawHistory,
     systemPrompt: ctx.session.systemPrompt,
+    observationToStartWith: ctx.session.observationToStartWith,
     planHistory:  ctx.session.planHistory,
     teachingPlan: ctx.session.teachingPlan,
   }).catch(error => { console.error('Could not persist session',ctx.session.id,error instanceof Error?error.message:String(error)); });
@@ -103,7 +104,8 @@ export class SessionManager {
         journeyId:     journey.id,
         conceptId,
         order:         1,
-        state:         forceState ?? CS.NOT_ASSESSED,
+        state:         forceState ?? (concept.supportedPhases?.includes('learn') &&
+          !concept.supportedPhases.includes('assess') ? CS.LEARNING : CS.NOT_ASSESSED),
         masteryLevel:  null,
         goTo,
         cameFrom:      null,
@@ -254,6 +256,7 @@ export class SessionManager {
         history:      ctx.session.history,
         rawHistory:   ctx.session.rawHistory,
         systemPrompt: ctx.session.systemPrompt,
+        observationToStartWith: ctx.session.observationToStartWith,
         planHistory:  ctx.session.planHistory,
         teachingPlan: ctx.session.teachingPlan,
         ...(statusToSave === 'completed' ? { endedAt: new Date().toISOString() } : {}),

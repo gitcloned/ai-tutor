@@ -81,6 +81,7 @@ export interface Teacher {
 export interface Concept {
   teacher?: Teacher;
   garagePreview?: GaragePreview;
+  entryAssessment?: boolean;
   garagePlans?: GaragePreview[];
   garageAliases?: Record<string,string>;
   slug?:string;

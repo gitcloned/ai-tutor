@@ -1,5 +1,7 @@
 # Prodigy
 
+[Dev deployment, database backups and device checks](environments/dev/README.md)
+
 AI-powered tutoring platform. Two sub-systems:
 - **CMS** (`cms/`) — content management for concepts, questions, and resources
 - **Agent** (`agent/`) — AI teaching harness (Gemini-powered, session-based)
@@ -67,6 +69,26 @@ node scripts/cli.mjs --concept graphing-solutions-to-2-variable-linear-equations
 Type your messages and press Enter. Type `/exit` to end the session.
 
 ---
+
+### Student app and Garage on a phone
+
+Start MongoDB and the local CMS, ERP, learning progression and tutor services.
+Install `cloudflared` and set `VITE_TLDRAW_LICENSE_KEY` in `canvas/.env.production.local` to a license valid for the preview domain. Run the following from the repository root.
+
+```bash
+cd canvas
+pnpm run device:preview
+```
+
+Scan the terminal QR code or open its HTTPS link. Use a student access code
+created locally in the parent portal. Tap the highlighted Learn step to open the lesson. Allow the microphone or camera when prompted. For a separate
+lesson preview, use **Try on device** in Garage while the same command runs.
+
+The temporary link is public. Share it only with testers and keep student codes
+private. Parent setup and admin pages stay local. Leave the computer awake and
+the terminal running. Ctrl+C closes the tunnel. Restart after frontend changes
+to build a fresh copy and get a new link. For local testing without Cloudflare,
+run `pnpm run device:preview --local-only` and open `http://127.0.0.1:32008`.
 
 ## Environment variables
 

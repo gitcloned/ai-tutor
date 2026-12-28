@@ -18,7 +18,7 @@ export function DevicePreview({link,close,retry,busy}:{link:DeviceLink;close:()=
     <h2 id="device-title">Try on another device</h2>
     {!link.url?<><p>Your plan is saved. To open an HTTPS tunnel, run this from the project root and keep it running.</p>
       <pre>cd canvas{('\n')}npm run device:preview</pre>
-      <p>Once the terminal says Ready, try again.</p></>:<><p>Scan with your camera, then tap Start lesson. Turn your device sideways if needed.</p>
+      <p>Once the terminal says Ready, try again.</p></>:<><p>Scan with your camera to open the lesson. Use portrait or landscape.</p>
       <QRCodeSVG value={link.url} level="M" size={248} marginSize={4} title="Reusable lesson preview"/>
       <p>Scan again to start a fresh session with the latest saved lesson.</p>
       <small>Anyone with this code can preview this plan while the tunnel is running. Student progress is unaffected.</small></>}

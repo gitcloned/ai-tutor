@@ -78,6 +78,13 @@ server {
         proxy_send_timeout 3600s;
     }
 
+    # The relative stylesheet resolves differently with a trailing slash.
+    location ~ ^/(?:lp-admin/)?admin\.css\$ {
+        rewrite ^ /admin.css break;
+        proxy_pass http://127.0.0.1:32002;
+        proxy_set_header Authorization "";
+    }
+
     # LP Admin UI  →  /lp-admin
     location /lp-admin {
         rewrite ^/lp-admin(/.*)?$ /admin\$1 break;

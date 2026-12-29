@@ -30,8 +30,8 @@ function apiBase(service:Service){
   if(location.protocol==='https:')throw new Error('This service is not connected yet. Please try again once setup is complete.');
   return `http://${location.hostname.includes(':')?'['+location.hostname+']':location.hostname}:${{erp:32005,agent:32004,cms:32001,learning:32002}[service]}`;
 }
-export async function request<T>(path:string,body?:unknown,service:Service='erp',method?:'PUT'|'POST'|'PATCH',options?:{keepalive?:boolean}):Promise<T>{
-  if(preview)return demoRequest(path,body) as T;
+export async function request<T>(path:string,body?:unknown,service:Service='erp',method?:'PUT'|'POST'|'PATCH'|'DELETE',options?:{keepalive?:boolean}):Promise<T>{
+  if(preview)return demoRequest(path,body,method) as T;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{
     const headers:Record<string,string>={'Content-Type':'application/json'};
@@ -77,9 +77,20 @@ function demoData():DemoData{
   return {students:[{studentId:'preview-student',name:'Aarav',grade:'Grade 7',userId:'preview-adult',code:'K7M9R2'}],adults:[{userId:'preview-adult',name:'Meera',email:'meera@example.com',roles:[]}],classes:[{id:'preview-class',name:'Grade 7 Maths',subject:'Mathematics',grade:'Grade 7',createdByUserId:'preview-adult',status:'active',code:'B3MN8P'}],enrollments:[{studentId:'preview-student',classroomId:'preview-class'}]};
 }
 function code(data:DemoData){let value='';do{value=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>alphabet[n%alphabet.length]).join('');}while([...data.students,...data.classes].some(item=>item.code===value));return value;}
-function demoRequest(path:string,body:any):unknown{
+function demoRequest(path:string,body:any,method?:string):unknown{
   const data=demoData(),url=new URL(path,'http://preview'),p=url.pathname,q=url.searchParams;
   const save=()=>localStorage.setItem(demoKey,JSON.stringify(data));
+  if(method==='DELETE'&&p.startsWith('/children/')){
+    const identity=readIdentity(),id=decodeURIComponent(p.split('/')[2]);
+    if(identity?.type!=='adult'||!identity.roles.includes('parent')||
+      !data.students.some(s=>s.studentId===id&&s.userId===identity.userId))throw Error('Child profile not found.');
+    const rooms=data.enrollments.filter(e=>e.studentId===id).map(e=>e.classroomId);
+    data.students=data.students.filter(s=>s.studentId!==id);
+    data.enrollments=data.enrollments.filter(e=>e.studentId!==id);
+    data.classes=data.classes.filter(c=>c.kind!=='personal'||!rooms.includes(c.id));
+    save();
+    return {deleted:{student:id}};
+  }
   const curriculum=[{subjectId:'mathematics',title:'Mathematics',strands:[{id:'algebra',title:'Algebra',units:[{id:'equations',title:'Equations and graphs',topics:concepts.map((c,i)=>({id:c.id,title:c.title,recommended:i<2,recommendedGrades:[7],concepts:[c]}))}]}]},{subjectId:'science',title:'Science',strands:[{id:'living',title:'Living things',units:[{id:'plants',title:'Plants',topics:[{id:'plant-growth',title:'How plants grow',recommended:false,recommendedGrades:[6],concepts:[]}]}]}]}];
   if(p==='/garage/assignable')return curriculum.map(s=>({id:s.subjectId,title:s.title,
     nodes:s.strands.flatMap(st=>st.units.flatMap(u=>u.topics.map((c,order)=>({id:c.id,title:c.title,order,parentId:null,kind:'concept',phases:['learn'],path:[st.title,u.title],topicId:c.id,subjectId:s.subjectId}))))}));

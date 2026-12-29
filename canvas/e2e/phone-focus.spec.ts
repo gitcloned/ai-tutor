@@ -101,6 +101,19 @@ test('phone warnings stay clear of captions and controls',async({page},info)=>{
   await page.getByRole('button',{name:'Connect to tutor',exact:true}).click();
   await expect(page.locator('.connection')).toContainText('Connected');
   const send=(type:string,content:string,attrs={})=>socket.send(JSON.stringify({type,content,attrs}));
+  for(const width of [1280,820,390,320]){
+    await page.setViewportSize({width,height:840});
+    const orb=(await page.locator('.orb').boundingBox())!;
+    const footer=(await page.locator('.tutor-space').boundingBox())!;
+    expect(orb.y).toBeLessThan(footer.y);
+    expect(orb.y+orb.height).toBeGreaterThan(footer.y);
+    if(width<=600){
+      expect(orb.width).toBe(64);
+      const caption=(await page.locator('.caption').boundingBox())!;
+      expect(caption.x+caption.width).toBeLessThanOrEqual(orb.x);
+    }
+  }
+  await page.setViewportSize({width:390,height:820});
   send('annotate','',{target:'missing',mark:'circle'});
   send('ask','Look at the equation and substitute the value of y. You can write on your screen whenever you are ready to find that missing number.');
   const warning=page.getByRole('button',{name:/Lesson warnings/});
@@ -119,13 +132,15 @@ test('phone warnings stay clear of captions and controls',async({page},info)=>{
     }).toBe(true);
     const caption=await bounds('.caption p'),orb=await bounds('.orb'),button=await warning.boundingBox();
     const tools=await bounds('.phone-tools');
-    expect(button!.x).toBeGreaterThanOrEqual(tools.x+tools.width);
+    expect(button!.y+button!.height).toBeLessThan(tools.y);
     expect(button!.x+button!.width).toBeLessThanOrEqual(orb.x);
     expect(Math.abs(button!.y+button!.height/2-orb.y-orb.height/2)).toBeLessThan(2);
     const header=await page.locator('.canvas-back,.lesson-breadcrumb,.assessment-stars,.clap-counter').evaluateAll(els=>els.map(el=>el.getBoundingClientRect()).sort((a,b)=>a.x-b.x));
     for(const rect of header)expect(Math.abs(rect.y+rect.height/2-26)).toBeLessThan(1);
     for(let i=2;i<header.length;i++)expect(header[i].left-header[i-1].right).toBe(10);
-    expect(caption.y+caption.height).toBeLessThan(orb.y);
+    expect(caption.x+caption.width).toBeLessThanOrEqual(button!.x);
+    expect(orb.width).toBe(64);
+    expect(Math.abs(orb.y+orb.height/2-(await bounds('.tutor-space')).y)).toBeLessThan(2);
     expect(await page.locator('.caption p').evaluate(p=>p.scrollWidth<=p.clientWidth&&getComputedStyle(p).scrollbarWidth==='none')).toBe(true);
     await page.screenshot({path:info.outputPath('warning-'+width+'.png')});
     await warning.click();

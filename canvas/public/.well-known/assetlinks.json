@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "in.leadschool.prodigy.dev",
+    "sha256_cert_fingerprints": ["B0:45:07:AD:6C:30:A1:57:92:60:E4:86:24:50:1A:E5:46:6E:8D:AE:26:FA:2C:B0:9B:A4:71:BF:BD:5D:7F:B7"]
+  }
+}]

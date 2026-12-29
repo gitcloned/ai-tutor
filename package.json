@@ -1,0 +1,9 @@
+{
+  "name": "prodigy-workspace",
+  "private": true,
+  "scripts": {
+    "android:setup": "bash android/pilot.sh setup",
+    "android:build": "bash android/pilot.sh build",
+    "android:install": "bash android/pilot.sh install"
+  }
+}

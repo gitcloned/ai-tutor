@@ -585,16 +585,18 @@ app.delete('/students/:studentId/all', wrap(async (req, res) => {
   const { studentId } = req.params;
   const journeys   = await LearningJourney.find({ studentId }).lean();
   const journeyIds = journeys.map((j: any) => j.id);
-  const [nodes, journeyTopics, sessions, memories, deletedJourneys] = await Promise.all([
+  const [nodes, journeyTopics, sessions, memories, evaluations] = await Promise.all([
     LearningJourneyNode.deleteMany({ journeyId: { $in: journeyIds } }),
     LearningJourneyTopic.deleteMany({ journeyId: { $in: journeyIds } }),
     Session.deleteMany({ studentId }),
     Memory.deleteMany({ studentId }),
-    LearningJourney.deleteMany({ studentId }),
     Evaluations.deleteMany({ studentId }),
   ]);
+  // Retain journey IDs until their children are removed so retries can find them.
+  const deletedJourneys = await LearningJourney.deleteMany({studentId, id:{$in:journeyIds}});
   res.json({
     deleted: {
+      evaluations: evaluations.deletedCount,
       journeys:      deletedJourneys.deletedCount,
       nodes:         nodes.deletedCount,
       journeyTopics: journeyTopics.deletedCount,

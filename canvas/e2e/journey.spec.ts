@@ -197,3 +197,48 @@ test('parent selects Board Maths and the child opens the Grade 10 assessment map
   await expect(page.locator('.ml h2').first()).toBeAttached();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test('parent can cancel or permanently delete a child on mobile',async({page},info)=>{
+  await page.setViewportSize({width:360,height:780});
+  await page.goto('/home?preview=1');
+  await adultLogin(page,'parent');
+  const remove=page.getByRole('button',{name:'Delete profile for Aarav'});
+  await remove.click();
+  const warning=page.getByRole('dialog');
+  await expect(warning).toContainText('This cannot be undone');
+  await warning.getByRole('button',{name:'Cancel'}).click();
+  await remove.click();
+  await page.screenshot({animations:'disabled',path:info.outputPath('confirmation.png')});
+  await warning.getByRole('button',{name:'Delete profile and progress'}).click();
+  await expect(page.getByRole('status')).toContainText('deleted');
+  await expect(remove).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Add your first child'})).toBeVisible();
+});
+
+test('a parent can retry failed cleanup without losing the child card',async({page})=>{
+  const parent={type:'adult',userId:'owner',name:'Parent',roles:['parent'],token:'test-parent-token'};
+  await page.route('**/me',route=>route.fulfill({json:parent}));
+  await page.addInitScript(identity=>sessionStorage.setItem('prodigy-journey-live-identity',JSON.stringify(identity)),parent);
+  let attempts=0;
+  await page.route('**/classrooms?userId=owner',route=>route.fulfill({json:[]}));
+  await page.route('**/students?userId=owner',route=>route.fulfill({json:attempts<2?[{studentId:'child',name:'Test learner',grade:'Grade 9'}]:[]}));
+  await page.route('**/children/child',route=>{
+    expect(route.request().method()).toBe('DELETE');
+    expect(route.request().headers().authorization).toBe('Bearer '+parent.token);
+    attempts++;
+    return attempts===1?route.fulfill({status:503,json:{error:'Progress cleanup failed'}}):route.fulfill({json:{deleted:{student:'child'}}});
+  });
+  await page.goto('/home');
+  const remove=page.getByRole('button',{name:'Delete profile for Test learner'});
+  await remove.click();
+  const confirm=page.getByRole('button',{name:'Delete profile and progress'});
+  await confirm.click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Progress cleanup failed');
+  await page.getByRole('button',{name:'Cancel'}).click();
+  await remove.click();
+  await confirm.click();
+  await expect(page.getByRole('status')).toContainText('deleted');
+  await expect(remove).toHaveCount(0);
+  expect(attempts).toBe(2);
+});

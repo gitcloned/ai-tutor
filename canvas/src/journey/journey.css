@@ -117,3 +117,9 @@ body{margin:0}
 .j-login-page .j-art-note{visibility:hidden}
 @media(max-width:800px){.j-login-page{--login-header-inset:24px}.j-login-tagline{font-size:20px}}
 @media(max-width:600px){.j-login-page{--login-header-inset:22px}.j-login-page .j-header{padding-bottom:54px}.j-login-tagline{top:58px;font-size:14px;letter-spacing:0}}
+
+.j-child-card{position:relative}
+.j-child-card .j-delete-child{position:absolute;top:6px;right:6px;width:44px;height:44px;color:#84645e}
+.j-child-card .j-delete-child:is(:hover,:focus-visible){background:#fff1ec;color:#a22d20}
+.journey-dialog .j-confirm-delete{margin-top:0;padding-inline:12px;background:#a43025;color:white;white-space:normal}
+.journey-dialog .j-confirm-delete:hover{background:#84251c}

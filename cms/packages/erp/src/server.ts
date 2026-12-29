@@ -1,6 +1,6 @@
 import {objectiveRoute,type Objective} from './objectives.js';
 import express from 'express';
-import {issueToken,identityForToken,revokeToken} from './auth-session.js';
+import {issueToken,identityForToken,revokeToken,revokeStudentTokens} from './auth-session.js';
 import {encryptCode,decryptCode} from './code-vault.js';
 import { connectDb } from './db.js';
 import { generateCode, hashCode, verifyCode } from './codes.js';
@@ -355,36 +355,48 @@ app.post('/students/:id/reset-code', wrap(async (req, res) => {
 
 // ── Delete student ────────────────────────────────────────────────────────────
 
-// Admin/dev endpoint — no auth required (matches LP's /students/:id/all pattern).
-app.delete('/students/:id', wrap(async (req, res) => {
-  const student = await Student.findOne({ id: req.params.id }).lean();
-  if (!student) return res.status(404).json({ error: 'Student not found' });
-
-  // Delete ERP records
-  const [enrollments, assignments, personalClassrooms] = await Promise.all([
-    Enrollment.deleteMany({ studentId: student.id }),
-    ClassAssignment.deleteMany({ studentId: student.id }),
-    Classroom.deleteMany({ personalStudentId: student.id }),
-  ]);
-  await Student.deleteOne({ id: student.id });
-
-  // Best-effort LP flush
-  let lpDeleted: Record<string, number> | null = null;
-  try {
-    const lpRes = await fetch(`${LP_URL}/students/${encodeURIComponent(student.id)}/all`, { method: 'DELETE' });
-    if (lpRes.ok) lpDeleted = (await lpRes.json()).deleted;
-  } catch {}
-
-  return res.json({
-    deleted: {
-      student: student.id,
-      enrollments:        enrollments.deletedCount,
-      assignments:        assignments.deletedCount,
-      personalClassrooms: personalClassrooms.deletedCount,
-      lp: lpDeleted,
-    },
-  });
+// Parent requests use a bearer token. Never accept an owner ID from the browser.
+app.delete('/children/:id', wrap(async (req, res) => {
+  const auth = res.locals.auth;
+  if (auth?.kind !== 'adult' || !await User.exists({id:auth.subjectId, roles:'parent'})) {
+    return res.status(403).json({error:'Only a parent can delete a child profile.'});
+  }
+  return deleteStudent(req.params.id, res, auth.subjectId);
 }));
+
+// The separate staff endpoint is protected by nginx on hosted deployments.
+app.delete('/students/:id', wrap(async (req, res) => {
+  if (req.headers.authorization) return res.status(403).json({error:'Use the parent portal to delete a child.'});
+  return deleteStudent(req.params.id, res);
+}));
+
+async function deleteStudent(id:string, res:express.Response, ownerId?:string) {
+  const filter = ownerId ? {id, createdByUserId:ownerId} : {id};
+  if (!await Student.exists(filter)) return res.status(404).json({error:'Student profile not found.'});
+
+  // Keep the profile available for retry until all dependent records are gone.
+  const personalIds = await Classroom.distinct('id', {kind:'personal', personalStudentId:id});
+  let lp: Record<string,number>;
+  try {
+    const result = await fetch(LP_URL+'/students/'+encodeURIComponent(id)+'/all', {
+      method:'DELETE', signal:AbortSignal.timeout(12000)
+    });
+    if (!result.ok) throw Error('Progress cleanup failed');
+    lp = (await result.json()).deleted;
+    if (!lp || typeof lp.journeys !== 'number') throw Error('Missing cleanup confirmation');
+  } catch {
+    return res.status(503).json({error:'Could not finish deleting learning progress. Please try again.'});
+  }
+  const [enrollments, assignments] = await Promise.all([
+    Enrollment.deleteMany({studentId:id}),
+    ClassAssignment.deleteMany({classroomId:{$in:personalIds}}),
+    revokeStudentTokens(id),
+  ]);
+  const personal = await Classroom.deleteMany({id:{$in:personalIds},personalStudentId:id});
+  await Student.deleteOne(filter);
+  return res.json({deleted:{student:id, enrollments:enrollments.deletedCount,
+    assignments:assignments.deletedCount, personalClassrooms:personal.deletedCount, lp}});
+}
 
 // Admin/dev — create student, classroom, enroll (no auth required).
 
